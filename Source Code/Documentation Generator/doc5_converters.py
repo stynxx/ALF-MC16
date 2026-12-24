@@ -97,7 +97,9 @@ d.table(
         ["<code>--toene 2,5</code>", "MOD: play these instruments as square waves"],
         ["<code>--ohne-samples</code>", "use square waves only"],
         ["<code>--oktave N</code>", "move all square waves by N octaves (-3 to 3)"],
-        ["<code>--akkorde</code>, <code>--einzeltoene</code>", "MOD, chord samples: always all tones, or only the lowest tone"],
+        ["<code>--voller</code>, <code>--einfach</code>", "MOD: always use free voices as extra waves, or never"],
+        ["<code>--ohne-instrumente 5,18</code>", "MOD: leave out these instruments"],
+        ["<code>--ohne-kanaele 1</code>", "MOD: leave out these channels"],
         ["<code>--sekunden N</code>", "convert only the first N seconds"],
         [
             "<code>--alf</code>",
@@ -187,7 +189,13 @@ g.arrow((110, 268), (110, 304), (198, 304))
 g.arrow((530, 268), (530, 304), (442, 304))
 d.fig(g, "Conversion of a module.")
 d.p(
-    "The converter finds the pitch of a melodic instrument by autocorrelation: it searches for the shift at which the waveform matches itself best. For a recorded chord this shift belongs to a tone one to three octaves below the chord, which nobody hears. The spectrum therefore decides about the octave: if the found tone is missing in it, the lowest clear partial counts, and the other partials within the next octave are the chord tones. Free voices play them if the song still fits into memory; otherwise only the lowest tone is played. Very low instruments and notes below 54 Hz are raised by octaves, because square waves are thin and unclear there. The loudness curve of the sample is measured in short steps and multiplied by the volume from the pattern. A plucked bass thus still sounds plucked, although it is now a square wave."
+    "The converter finds the pitch of a melodic instrument by autocorrelation: it searches for the shift at which the waveform matches itself best. For a recorded chord this shift belongs to a tone one to three octaves below the chord, which nobody hears. The spectrum therefore decides about the octave: if the found tone is missing in it, the lowest clear partial counts, and the other partials within the next octave are the chord tones. Very low instruments and notes below 54 Hz are raised by octaves, because square waves are thin and unclear there. The loudness curve of the sample is measured in short steps and multiplied by the volume from the pattern. A plucked bass thus still sounds plucked, although it is now a square wave."
+)
+d.p(
+    "<b>Extra waves.</b> A square wave has only odd partials and sounds hollow. Voices that no channel needs can add a second wave: the other tones of a recorded chord, fifth and octave for a power chord, or a quiet octave for sounds with a strong second partial. By default this happens only if the song does not get shorter; <code>--voller</code> always does it, <code>--einfach</code> never. The melodic instruments are also tuned to each other, because small errors of the original samples are more audible with square waves."
+)
+d.p(
+    "<b>Samples from the module.</b> Noise and drums stay samples. Their memory is shared out by use and loudness, so a frequent snare may be long and a rare effect short. The least useful pairs of sample and pitch are replaced by a similar pitch or left out, which the program reports."
 )
 d.p(
     "The program prints its decision for every instrument, for example <code>1:Sample, 4:Ton</code> (<i>Ton</i> = tone, square wave). If a sound is in the wrong group, <code>--samples</code> and <code>--toene</code> correct it."
@@ -220,7 +228,7 @@ d.p(
 d.ul(
     "Store equal sections once. For MOD files several section lengths are tried (64, 32 and 16 rows), for MIDI 1, 2, 4 and 8 bars.",
     "Make fading notes coarser, in volume steps and in time (from 11 ms to 30 ms). The start of a note always stays accurate to 11 ms.",
-    "Shorten samples taken from a module to 60 %, and use two toms instead of four.",
+    "Reduce the samples taken from a module to about two thirds of their memory, leaving out the least important ones, and use two toms instead of four.",
     "Make the fades coarser still, up to 80 ms.",
     "Cut the end of the song.",
     ol=True,
@@ -229,7 +237,7 @@ d.table(
     ["Test song", "ALF file", "New format, song only", "Pages with samples"],
     [
         ["BIGCITY (MIDI, 101 s)", "17.6 KB", "29.9 KB", "176 of 182"],
-        ["Sternenflug (test MOD, 77 s, many repeats)", "–", "20.3 KB", "103 of 182"],
+        ["Sternenflug (test MOD, 77 s, many repeats)", "–", "22.3 KB", "105 of 182"],
     ],
     "Sizes of two converted songs.",
     widths=[42, 16, 24, 18],

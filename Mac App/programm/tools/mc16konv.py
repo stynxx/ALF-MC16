@@ -26,8 +26,11 @@ QUELLE: .mid, .mod, .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --son
   --samples 1,3      MOD: diese Instrumente als Sample spielen      --toene 2,5   MOD: diese als Rechteckton
   --ohne-samples     alles mit Rechtecktoenen, ohne Schlagzeug-Samples
   --oktave N         alle Rechtecktoene um N Oktaven verschieben (-3 bis 3)
-  --akkorde          MOD: Akkord-Samples immer mehrstimmig, auch wenn der Song dadurch kuerzer wird
-  --einzeltoene      MOD: von Akkord-Samples nur den tiefsten Ton spielen
+  --voller           MOD: freie Stimmen spielen immer Zusatzwellen (Akkordtoene, Quinte, Oktave), auch wenn der Song
+                     dadurch kuerzer wird. Ohne Angabe geschieht das nur, wenn der Speicher reicht.
+  --einfach          MOD: keine Zusatzwellen, von Akkorden nur der tiefste Ton
+  --ohne-instrumente 5,18      MOD: diese Instrumente weglassen
+  --ohne-kanaele 1             MOD: diese Kanaele weglassen
   --sekunden N       hoechstens N Sekunden umwandeln"""
 
 import sys
@@ -128,7 +131,10 @@ STUFEN = [(0.011, 3), (0.011, 5), (0.016, 6), (0.022, 7), (0.03, 9), (0.04, 12),
 
 
 def sparen(st):
-    """Save memory: only two toms instead of four from the library, shorten own samples to 60 %"""
+    """Save memory: less for the samples of a module; only two toms instead of four, shorten own samples to 60 %"""
+    if getattr(st, "kuerzer", None):  # module
+        st.kuerzer()
+        return
     um = {"TOM 2": "TOM 1", "TOM 3": "TOM 4"}
     neu = []
     for n in st.samples:
@@ -182,7 +188,7 @@ def packe(st):
     b = None  # does not fit: cut the end
     while hi - lo > 1:
         m = (lo + hi) // 2
-        x = probiere(0.022, 7, G[m]) if G[m] > 1 else None
+        x = probiere(0.04, 12, G[m]) if G[m] > 1 else None
         if x:
             lo, b = m, x
         else:
@@ -190,7 +196,7 @@ def packe(st):
     if not b:
         raise Fehler("passt nicht in den Speicher")
     st.info.append(f"zu lang fuer 64K: auf {G[lo]:.0f} von {st.ende:.0f} s gekuerzt")
-    return b, 0.022, 7, G[lo]
+    return b, 0.04, 12, G[lo]
 
 
 def seiten_verteilen(wunsch, platz):
@@ -706,7 +712,7 @@ def tonhoehe(i):
     )
     y0, y1, y2 = ac[max(0, l - 1)], ac[l], ac[min(len(ac) - 1, l + 1)]
     k = y0 - 2 * y1 + y2
-    P = l + 1 + (0.5 * (y0 - y2) / k if k else 0)
+    P = l + 1 + (max(-0.5, min(0.5, 0.5 * (y0 - y2) / k)) if k else 0)
     if i["loop"] and i["ll"] <= 4 * P * 8:
         P = i["ll"] / max(1, round(i["ll"] / P))  # short loop: whole periods
     return P, mx
@@ -786,6 +792,30 @@ def tonlage(i):
     return P, (), g
 
 
+def schichten(i, P, ak):
+    """Additional square waves for an instrument: ((semitones, loudness), ...), and the benefit 0..1"""
+    p = i["pcm"]
+    if i["loop"]:
+        q = p[i["ls"] : i["ls"] + i["ll"]]
+        q = (q * (4096 // max(1, len(q)) + 1))[:4096]
+    else:
+        a = min(len(p) // 5, 1500)
+        q = p[a : a + 4096]
+    G = spektrum(q)
+    st = lambda f0: max((a for f, a in G if abs(f * P / f0 - 1) < 0.02), default=0)
+    if ak:
+        T = [h for h in range(1, 12) if st(2 ** (h / 12)) >= 0.25]
+        if len(T) > 3 or any(y - x < 3 for x, y in zip(T, T[1:])) or (T and T[0] < 3):
+            return (), 0.0  # a run of notes or a cluster, not a chord
+        mx = max(st(1), *[st(2 ** (h / 12)) for h in ak])
+        t = [(h, 0.75) for h in ak if st(2 ** (h / 12)) >= 0.3 * mx]
+        if t and len(ak) == 1:
+            t.append((12, 0.45))  # root and fifth: add the octave, as in a power chord
+        return tuple(t), 1.0 if t else 0.0
+    o2 = min(1.0, st(2) / max(st(1), 0.05))  # a square wave has no even harmonics: the octave adds 2, 6, 10 ...
+    return (((12, 0.6 * o2),), 0.4 * o2) if o2 >= 0.3 else ((), 0.0)
+
+
 def huelle(i):
     """Loudness curve of the instrument: RMS value per 128 samples"""
     p = i["pcm"]
@@ -857,11 +887,27 @@ def aus_mod(pfad, o):
     A = []
     pos = []
     for t, K, p in spiele_mod(M, maxs):
-        A.append((t, [(k["i"], k["rate"], k["av"], k["pos"], k["neu"]) for k in K]))
+        A.append(
+            (
+                t,
+                [
+                    (
+                        k["i"],
+                        k["rate"],
+                        0 if k["i"] in o.ohne_instrumente or c + 1 in o.ohne_kanaele else k["av"],
+                        k["pos"],
+                        None if k["i"] in o.ohne_instrumente or c + 1 in o.ohne_kanaele else k["neu"],
+                    )
+                    for c, k in enumerate(K)
+                ],
+            )
+        )
         if p:
             pos.append((t, p))
     if not A:
         raise Fehler("leeres Modul")
+    if not any(v > 0 for _, Z in A for _, _, v, _, _ in Z):
+        raise Fehler("alle Instrumente oder Kanaele sind weggelassen")
     ende = A[-1][0] + 0.02
     nutz = defaultdict(Counter)
     for t, Z in A:
@@ -879,6 +925,10 @@ def aus_mod(pfad, o):
         hint = any(h in x["name"].lower() for h in SCHLAG)
         hoehen = len({k[0] for k in nutz[i]})
         s = (hint and not x["loop"]) or (not x["loop"] and (hoehen <= 2 or (g < 0.55 and hoehen <= 5)))
+        if g >= 0.6 and not hint and len(x["pcm"]) / 8287 > 0.35:  # e.g. a guitar chord: cut off as a sample
+            s = False
+        if g < 0.5 and hoehen <= 12:  # noise: also with a loop it is no tone
+            s = True
         if i in o.samples:
             s = True
         if i in o.toene or o.ohne_samples:
@@ -897,8 +947,25 @@ def aus_mod(pfad, o):
                 hoch_ += 1
             if hoch_:
                 gehoben.append(f"{i} (+{hoch_})")
-            ton[i] = (P, huelle(x), akkord)
+            sch, nutzen = schichten(x, P, akkord)
+            ton[i] = (P, huelle(x), sch, nutzen)
         art.append(f"{i}:{'Sample' if s else 'Ton'}")
+    # ---- Common tuning: samples of a module are often out of tune with each other; square waves make that audible ----
+    if ton:
+        zeit_ = defaultdict(Counter)
+        for t, Z in A:
+            for i, r, v, _, _ in Z:
+                if i in ton and r > 0 and v > 2:
+                    zeit_[i][r] += 1
+        ab = {i: 12 * math.log2(c.most_common(1)[0][0] / ton[i][0] / 440) % 1 for i, c in zeit_.items()}
+        g = {i: sum(c.values()) for i, c in zeit_.items()}
+        w = sum(g[i] * cmath.exp(2j * math.pi * ab[i]) for i in ab)
+        mitte = cmath.phase(w) / 2 / math.pi
+        for i in ab:
+            d = (ab[i] - mitte + 0.5) % 1 - 0.5
+            ton[i] = (ton[i][0] * 2 ** (d / 12), *ton[i][1:])
+            if abs(d) > 0.1:
+                st.gestimmt = getattr(st, "gestimmt", []) + [f"{i} ({-100*d:+.0f})"]
     # ---- Select and convert samples: frequent ones first, while there is room ----
     kurz = "".join(c for c in st.titel if c.isalnum())[:3].ljust(3, "X")
     wunsch = []
@@ -924,33 +991,89 @@ def aus_mod(pfad, o):
     for s in schlaege:
         dauer[s[2]] = max(dauer[s[2]], s[3])
         laut[s[2]] = max(laut[s[2]], s[4])
-    wahl = [k for k, _ in zahl.most_common(12)]
-    roh = {}
-    if len(zahl) > 12:
-        st.info.append(f"{len(zahl)-12} seltene Sample/Tonhoehe-Paare weggelassen")
-    spitze = {k: max(map(abs, I[k[0]]["pcm"][k[2] :] or [1])) * laut[k] / 64 for k in wahl}
-    mxs = max(spitze.values(), default=1)
-    for grenze in (0.45, 0.32, 0.24, 0.18, 0.13):
+    # Every sample gets as many pages as it is worth: frequent and loud parts first. A key that is worth too little uses
+    # the sample of the same instrument at a pitch close by, or is left out.
+    lang = {}
+    for k in zahl:
+        x = umrechnen(I[k[0]]["pcm"], rate[k], k[2], min(0.8, dauer[k] + 0.02))
+        while len(x) > 256 and max(map(abs, x[-256:])) < 0.03 * max(map(abs, x)):
+            x = x[:-256]  # silence at the end
+        if len(x) >= 8 and any(x):
+            lang[k] = x
+    wert = {
+        k: [
+            (5 if k[0] in o.samples else 1) * zahl[k] ** 0.4 * laut[k] / 64 * math.sqrt(sum(y * y for y in x[a : a + 256]) / 256)
+            for a in range(0, len(x), 256)
+        ]
+        for k, x in lang.items()
+    }
+
+    def verteile(budget, kand=None):
+        kand = kand or sorted(lang, key=lambda k: -sum(wert[k][:6]))[:12]
+        while True:
+            n = {k: min(2, len(wert[k])) for k in kand}
+            while sum(n.values()) < budget:
+                m = [k for k in kand if n[k] < len(wert[k])]
+                if not m:
+                    break
+                n[max(m, key=lambda k: wert[k][n[k]])] += 1
+            # a sample that would be heard only in part, although it goes on loudly, is worse than none
+            arm = [k for k in kand if n[k] < min(5, len(wert[k])) and sum(wert[k][: n[k]]) < 0.4 * sum(wert[k])]
+            if not arm or len(kand) <= 3:
+                return n
+            kand.remove(min(arm, key=lambda k: sum(wert[k])))
+
+    def schneide(budget):
+        n = verteile(budget)
+        spitze = {k: max(map(abs, lang[k])) * laut[k] / 64 for k in n}
+        mxs = max(spitze.values(), default=1) or 1
         roh = {}
-        for n, k in enumerate(wahl):
-            x = umrechnen(I[k[0]]["pcm"], rate[k], k[2], min(grenze, dauer[k] + 0.02))
-            if len(x) < 8:
-                continue
-            w = (
-                min(len(x) // 3, int(0.03 * RATE))
-                if len(x) / RATE >= min(grenze, dauer[k]) * 0.98
-                else min(40, len(x) // 4)
-            )
+        for k in n:
+            x = lang[k][: 256 * n[k]]
+            w = min(len(x) // 2, int(0.05 * RATE)) if len(x) < len(lang[k]) else min(60, len(x) // 4)
             x = [y * min(1, (len(x) - j) / w) for j, y in enumerate(x)]
-            g = max(map(abs, x)) or 1
-            roh[k] = (x, g / (0.35 + 0.65 * min(1, spitze[k] / mxs)))
-        if sum(-(-len(x) // 256) for x, _ in roh.values()) <= 75:
-            break
+            roh[k] = (x, (max(map(abs, x)) or 1) / (0.35 + 0.65 * min(1, spitze[k] / mxs)))
+        return roh
+
+    roh = schneide(75)
+    ersatz = {}
+    for k in zahl:
+        if k not in roh:
+            m = [q for q in roh if q[0] == k[0] and q[2] == k[2] and abs(q[1] - k[1]) <= 5]
+            if m:
+                ersatz[k] = min(m, key=lambda q: abs(q[1] - k[1]))
+    schlaege = [(t, c, ersatz.get(k, k), d, v, r) for t, c, k, d, v, r in schlaege]
+    weg_ = len({k for k in zahl if k not in roh and k not in ersatz})
+    if weg_:
+        st.info.append(f"{weg_} seltene Sample/Tonhoehe-Paare weggelassen")
     st.samples = [f"{kurz}{n+1:02d}" for n in range(len(roh))]
     nr = {k: n for n, k in enumerate(roh)}
     for k, n in nr.items():
         x, g = roh[k]
         st.daten[st.samples[n]] = mw.sample_datei(kodiere(x, g))
+
+    def kuerzer():
+        """the same samples in about two thirds of the memory; the least important ones are left out"""
+        n = verteile(max(12, int(0.66 * sum(-(-len(x) // 256) for x, _ in roh.values()))), list(roh))
+        namen, D, um = [], {}, {}
+        for k, j in nr.items():
+            if k not in n:
+                continue
+            x, g = roh[k]
+            if 256 * n[k] < len(x):
+                x = x[: 256 * n[k]]
+                w = min(len(x) // 2, int(0.05 * RATE))
+                x = [y * min(1, (len(x) - q) / w) for q, y in enumerate(x)]
+            um[j] = len(namen)
+            namen.append(st.samples[j])
+            D[st.samples[j]] = mw.sample_datei(kodiere(x, g))
+        st.spiel = [(t, sp, um[j]) for t, sp, j in st.spiel if j in um]
+        st.samples, st.daten = namen, D
+        if len(n) < len(roh):  # correct the report
+            st.info = [z.replace(f" {len(roh)} Samples ", f" {len(n)} Samples ") for z in st.info if "seltene Sample" not in z]
+            st.info.insert(2, f"{weg_ + len(roh) - len(n)} seltene Sample/Tonhoehe-Paare weggelassen")
+
+    st.kuerzer = kuerzer
     # ---- Sample tracks: channels with the most strokes get fixed tracks ----
     heim = {c: j for j, (c, _) in enumerate(Counter(s[1] for s in schlaege if s[2] in nr).most_common(3))}
     spk = [0.0] * 3
@@ -979,57 +1102,89 @@ def aus_mod(pfad, o):
             pl[j] = q
     st.spuren = "".join(x or frei[0] for x in pl)
     # ---- Square-wave voices: one per channel ----
-    ref = max([max(h) * max(1, I[i]["vol"]) / 64 for i, (_, h, _) in ton.items()] or [1]) or 1
+    ref = max([max(h) * max(1, I[i]["vol"]) / 64 for i, (_, h, _, _) in ton.items()] or [1]) or 1
     nv = min(M["kan"], 9 - T)
     # Chord samples: voices that no channel needs play the other chord tones (at most two per channel)
     spielt = Counter(c for _, Z in A for c, (i, r, v, _, _) in enumerate(Z) if i in ton and r > 0 and v > 0)
-    akk = Counter(c for _, Z in A for c, (i, r, v, _, _) in enumerate(Z) if i in ton and r > 0 and v > 0 and ton[i][2])
-    frei_ = 9 - T - min(nv, len(spielt))
-    zusatz = {}
-    for c, n in akk.most_common():
-        if n * 20 > len(A) and frei_ >= 2 and not o.einzeln:
-            zusatz[c] = 2
-            frei_ -= 2
+    pool = 0 if o.einzeln else min(4, 9 - T - min(nv, len(spielt)))  # voices that are free all the time
+    vorher = [None] * pool
+    arp = set()  # notes with a tracker arpeggio: additional tones would only blur them
+    for c in range(M["kan"]):
+        N = [j for j, (t, Z) in enumerate(A) if Z[c][4] is not None] + [len(A)]
+        for x, y in zip(N, N[1:]):
+            R_ = [A[j][1][c][1] for j in range(x, min(y, x + 24))]
+            if sum(1 for u, w in zip(R_, R_[1:]) if u > 0 and w > 0 and abs(math.log2(w / u)) > 0.2) >= 3:
+                arp.add((c, A[x][0]))
+    platzt = [False] * pool  # was the voice used at all?
+    platz = [None] * pool  # (channel, number of the layer) that a free voice plays at the moment
     akt = [0.0] * M["kan"]
     hoch = [0.0] * M["kan"]
     S = defaultdict(list)
     heb = [1] * M["kan"]
     for t, Z in A:
+        klang = {}
         for c, (i, r, v, p, neu) in enumerate(Z):
-            l = 0
+            l = a_ = 0
             d = None
+            f = 0
             if i in ton and r > 0 and v > 0:
-                P, h, ak = ton[i]
+                P, h, sch, nutzen = ton[i]
                 x = I[i]
                 q = p
                 if x["loop"] and q >= x["ls"] + x["ll"]:
                     q = x["ls"] + (q - x["ls"]) % x["ll"]
-                    e = sum(h[x["ls"] // 128 : (x["ls"] + x["ll"]) // 128 + 1]) / max(
-                        1, len(h[x["ls"] // 128 : (x["ls"] + x["ll"]) // 128 + 1])
-                    )
+                    z = h[x["ls"] // 128 : (x["ls"] + x["ll"]) // 128 + 1]
+                    e = sum(z) / max(1, len(z))
                 else:
                     e = h[int(q) // 128] if q < len(x["pcm"]) else 0
-                if neu is not None:  # single notes below 54 Hz, decided at the start of a note and kept while it slides
+                if neu is not None:
                     heb[c] = 1
                     while r / P * heb[c] < 54 and heb[c] < 8:
                         heb[c] *= 2
                 f = r / P * heb[c]
                 while f > 5000:
                     f /= 2
-                l = max(0, code(0.42 * (0.62 if ak and c in zusatz else 1) * min(1, e * v / 64 / ref)))
-                if f > 27.5:
+                a_ = min(1, e * v / 64 / ref)
+                if f > 27.5 and a_ > 0.002:
                     d = teiler(f)
-                else:
-                    l = 0
-            S[c].append((t, d, l, neu is not None))
-            for n in range(zusatz.get(c, 0)):
-                ja = bool(d and l and i in ton and n < len(ton[i][2]))
-                S[c, n].append((t, teiler(f * 2 ** (ton[i][2][n] / 12)) if ja else None, l if ja else 0, neu is not None))
+                    klang[c] = (i, f, a_, neu)
+            S[c].append([t, d, a_ if d else 0, neu is not None])
+        # Free voices are given out at the start of a note only and stay with it until it ends: all layers or none.
+        # A channel that had them before keeps them for the next note if it can use them.
+        for j, x in enumerate(platz):
+            if x and (x[0] not in klang or klang[x[0]][3] is not None):
+                vorher[j] = x[0]
+                platz[j] = None
+        neue = [(c, x[0], x[2]) for c, x in klang.items() if x[3] is not None and ton[x[0]][2] and (c, t) not in arp]
+        for c, i, a_ in sorted(neue, key=lambda x: -ton[x[1]][3] * (0.3 + x[2]) * (1.4 if x[0] in vorher else 1)):
+            n = len(ton[i][2])
+            leer = sorted((j for j, x in enumerate(platz) if x is None), key=lambda j: vorher[j] != c)
+            if len(leer) >= n and a_ > 0.05:
+                for m, j in enumerate(leer[:n]):
+                    platz[j] = (c, m)
+                    platzt[j] = True
+        teil = defaultdict(float)
+        for x in platz:
+            if x:
+                teil[x[0]] += ton[klang[x[0]][0]][2][x[1]][1] ** 2
+        for c in range(M["kan"]):
+            z = S[c][-1]
+            l = max(0, code(0.42 * z[2] / math.sqrt(1 + 0.75 * teil[c]))) if z[2] else 0
+            z[2] = l
             akt[c] += l / 255
-            if d and l:
-                hoch[c] += math.log2(UHR / d / 110) * l / 255
+            if z[1] and l:
+                hoch[c] += math.log2(UHR / z[1] / 110) * l / 255
+        for j, x in enumerate(platz):
+            if x:
+                c, n = x
+                i, f, a_, neu = klang[c]
+                fk, w = 2 ** (ton[i][2][n][0] / 12), ton[i][2][n][1]
+                l = code(0.42 * a_ * w / math.sqrt(1 + 0.75 * teil[c])) if f * fk < 6000 else 0
+                S["x", j].append((t, teiler(f * fk) if l else None, l, neu is not None))
+            else:
+                S["x", j].append((t, None, 0, False))
     kan = sorted((c for c in range(M["kan"]) if akt[c] > 0), key=lambda c: -akt[c])[:nv]
-    stimmen = kan + [(c, n) for c in kan for n in range(zusatz.get(c, 0))]
+    stimmen = kan + [("x", j) for j in range(pool) if platzt[j]]
     for v, c in enumerate(stimmen):
         ld = ll = None
         for t, d, l, neu in S[c]:
@@ -1049,7 +1204,7 @@ def aus_mod(pfad, o):
         )
         stimmen = [stimmen[i] for i in o_]
         st.stereo = seiten_verteilen(
-            [pan(c if isinstance(c, int) else c[0]) for c in stimmen], 2 if T == 3 else 3
+            [pan(c) if isinstance(c, int) else 0.5 for c in stimmen], 2 if T == 3 else 3
         )
     st.ende = ende + 0.1
     g64 = []
@@ -1065,9 +1220,9 @@ def aus_mod(pfad, o):
     st.teile = [[0] + [x - 0.004 for x in g if x > 0.01] for g in (g64, g32, g16)]
     st.info.insert(0, "Instrumente: " + ", ".join(art))
     st.info.insert(0, f"{M['kan']} Kanaele, {len(roh)} Samples uebernommen, {len(stimmen)} Rechteckstimmen")
-    if zusatz:
-        st.info.append(f"Akkorde mehrstimmig, dafuer {2 * len(zusatz)} Stimmen zusaetzlich")
-        st.akkorde = True
+    st.akkorde = any(platzt)
+    if getattr(st, "gestimmt", None):
+        st.info.append("Instrumente aneinander angepasst (Cent): " + ", ".join(st.gestimmt))
     if gehoben:
         st.info.append("sehr tiefe Instrumente um Oktaven gehoben: " + ", ".join(gehoben))
     return st
@@ -1206,8 +1361,10 @@ def main():
     p.add_argument("--ohne-samples", action="store_true")
     p.add_argument("--sekunden", type=float)
     p.add_argument("--oktave", type=int, default=0, choices=range(-3, 4))
-    p.add_argument("--einzeltoene", action="store_true")
-    p.add_argument("--akkorde", action="store_true")
+    p.add_argument("--einfach", "--einzeltoene", action="store_true")
+    p.add_argument("--voller", "--akkorde", action="store_true")
+    p.add_argument("--ohne-instrumente", type=zl, default=set())
+    p.add_argument("--ohne-kanaele", type=zl, default=set())
     o = p.parse_args()
     fehler = 0
     jobs = []
@@ -1261,7 +1418,7 @@ def main():
                 print(f"{n}: {len(roh)} Bytes")
                 continue
             def bau(einzeln=False):
-                o.einzeln = einzeln or o.einzeltoene
+                o.einzeln = einzeln or o.einfach
                 st = f()
                 if o.oktave:  # all square-wave voices, within the range of the card
                     st.ton = [(t, v, max(356, min(63600, round(d / 2**o.oktave)))) for t, v, d in st.ton]
@@ -1270,10 +1427,10 @@ def main():
                 return st, packe(st)
 
             st, p = bau()
-            if getattr(st, "akkorde", False) and not o.akkorde and (p[3] < st.ende - 0.5 or p[1] > 0.03):
-                st2, p2 = bau(True)  # chords must not cost length or much of the time grid
+            if getattr(st, "akkorde", False) and not o.voller and (p[3] < st.ende - 0.5 or p[1] > 0.03):
+                st2, p2 = bau(True)  # must not cost length or much of the time grid
                 if p2[3] > p[3] + 0.5 or p2[1] * 1.5 < p[1]:
-                    st2.info.append("Akkorde nur mit dem tiefsten Ton, sonst reicht der Speicher nicht")
+                    st2.info.append("ohne Zusatzwellen, sonst waere der Song kuerzer")
                     st, p = st2, p2
             (F, so, hs, lc), r, stufe, ende = p
             name = sauber(o.titel or st.titel or nm)[:21].strip()

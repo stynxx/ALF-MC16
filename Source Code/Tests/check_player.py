@@ -205,6 +205,12 @@ def modell(f, nc, start, pan, DAT, off=0):
     return aus, starts, dict(stat), {slot(d[0]) * 16 + d[1] for d in dac}
 
 
+def gleich(b, i, x, v):
+    """How many values of b from i on agree with sample x from v on"""
+    n = min(len(b) - i, len(x) - v)
+    return next((k for k in range(n) if b[i + k] != x[v + k]), n)
+
+
 def pruefe(l, f, nc, start, pan, DAT, off=0):
     """Compare a log with the model"""
     aus, starts, stat, dp = modell(f, nc, start, pan, DAT, off)
@@ -235,9 +241,12 @@ def pruefe(l, f, nc, start, pan, DAT, off=0):
         for i in range(len(b)):
             e = cur[pos] if pos < len(cur) else 0
             if b[i] != e:  # a new sample; its first values may be 0 and look like silence
-                k = next(((x, v) for x in X for v in range(20) if b[i : i + 24] == x[v : v + 24]), None)
+                K = [(x, v) for x in X for v in range(20) if b[i : i + 24] == x[v : v + 24]]
+                # samples may begin alike: take the one that agrees longest
+                k = max(K, key=lambda k: gleich(b, i, *k), default=None)
                 if k is None:
-                    laerm += 1
+                    # the end of the song may cut a sample: the last value is silence
+                    laerm += not (i == len(b) - 1 and b[i] == 0)
                     continue
                 cur, pos = k
                 n += 1

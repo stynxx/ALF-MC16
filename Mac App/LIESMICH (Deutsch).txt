@@ -1,4 +1,4 @@
-MC16 Disk Studio 1.1
+MC16 Disk Studio 1.2
 ====================
 Wandelt MIDI-, MOD- und ALF-Musik für die ALF MC16 um und bearbeitet
 Disketten für den Player 8. Deutsch und Englisch, umschaltbar oben rechts.
@@ -42,10 +42,14 @@ Einstellungen für die gewählte Datei:
                nur Töne: neues Format ohne Samples
                klassischer ALF-Song: braucht wenig Platz, keine Samples
   Tonlage      verschiebt alle Rechtecktöne um ganze Oktaven
-  Akkorde      bei MOD-Dateien mit Akkord-Samples: alle Töne oder nur der
-               tiefste. "Automatisch" spielt alle, wenn der Speicher reicht.
+  Klangfülle   bei MOD-Dateien: "voller" legt freie Rechteckstimmen als
+               Quinte, Oktave oder Akkordton dazu. Das braucht Speicher, lange
+               Stücke werden kürzer. "Einfach" lässt sie weg. "Automatisch"
+               nimmt sie nur, wenn das Stück dadurch nicht kürzer wird.
+  Kanäle       bei MOD-Dateien: Kanäle ohne Häkchen werden weggelassen
   Höchstens    kürzt lange Stücke (MOD und ALF)
-  Instrumente  bei MOD-Dateien: jedes Instrument als Sample oder als Ton
+  Instrumente  bei MOD-Dateien: jedes Instrument als Sample, als Ton oder gar
+               nicht ("weglassen")
 Nach jeder Änderung wird neu umgewandelt.
 
 Eine ALF-Diskette (.dsk, .do, .po) im linken Feld: Du wählst Songs daraus
@@ -71,4 +75,4 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
   ProDOS-Abbilder.
 - Die Vorschau ist berechnet. Echte Karten können etwas anders klingen.
 
-Herkunft und Lizenz der Schlagzeug-Samples: ../THIRD_PARTY.md
+Herkunft und Lizenz der Schlagzeug-Samples: programm/THIRD_PARTY.md
