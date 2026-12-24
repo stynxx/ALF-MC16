@@ -6,4 +6,4 @@ The Menu
 - 'PLAYER 8': ALF and extended ALF-Sample Player/ BRUN PLAYER8.
 - 'READ THE DESCRIPTION': Description as README on the disk.
 - 'CATALOG': Show the contents of the disk
-- 5. QUIT TO BASIC
+- QUIT TO BASIC
