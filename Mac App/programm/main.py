@@ -22,7 +22,7 @@ from PySide6.QtCore import QElapsedTimer, QProcess, QSettings, Qt, QTimer, Signa
 from PySide6.QtGui import QAction, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QFrame,
-    QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
+    QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
     QMessageBox, QProgressBar, QPushButton, QSpinBox, QSplitter, QStackedLayout, QTableWidget, QTableWidgetItem,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
@@ -32,7 +32,7 @@ import disk as dk
 import texte
 from texte import meldung, tr
 
-VERSION = "1.1"
+VERSION = "1.2"
 MUSIK = (".mid", ".midi", ".mod", ".alf")
 ABBILD = (".dsk", ".do", ".po")
 
@@ -73,8 +73,10 @@ class Stueck:
         s.klang = "alf" if s.art == "ALF" else "samples"
         s.sekunden = 0
         s.oktave = 0
-        s.akkorde = ""  # "", "akkorde" or "einzeltoene": option of the converter
-        s.instr = {}  # number -> "sample"/"ton"
+        s.fuelle = ""  # "", "voller" or "einfach": option of the converter
+        s.instr = {}  # number -> "sample"/"ton"/"weg"
+        s.kanaele = 0  # channels of the module
+        s.stumm = set()  # channels to leave out
         s.namen = {}
         s.vorgabe = {}
         s.ordner = None
@@ -85,7 +87,9 @@ class Stueck:
                 import mc16konv
 
                 with open(pfad, "rb") as f:
-                    s.namen = {i: x["name"].strip() for i, x in enumerate(mc16konv.lies_mod(f.read())["ins"]) if x and x["pcm"]}
+                    m = mc16konv.lies_mod(f.read())
+                s.namen = {i: x["name"].strip() for i, x in enumerate(m["ins"]) if x and x["pcm"]}
+                s.kanaele = m["kan"]
             except Exception:  # the converter reports what is wrong with the file
                 pass
 
@@ -111,8 +115,13 @@ class Stueck:
             a += ["--sekunden", str(s.sekunden)]
         if s.oktave and s.klang != "alf":
             a += [f"--oktave={s.oktave}"]
-        if s.akkorde and s.art == "MOD":
-            a += ["--" + s.akkorde]
+        if s.fuelle and s.art == "MOD":
+            a += ["--" + s.fuelle]
+        if s.stumm:
+            a += ["--ohne-kanaele", ",".join(map(str, sorted(s.stumm)))]
+        n = sorted(i for i, x in s.instr.items() if x == "weg")
+        if n:
+            a += ["--ohne-instrumente", ",".join(map(str, n))]
         for w, k in (("sample", "--samples"), ("ton", "--toene")):
             n = sorted(i for i, x in s.instr.items() if x == w)
             if n and s.klang == "samples":
@@ -350,9 +359,13 @@ class Fenster(QMainWindow):
         s.f_klang.activated.connect(s.einstellung)
         s.f_oktave = QComboBox()
         s.f_oktave.activated.connect(s.einstellung)
-        s.f_akkorde = QComboBox()
-        s.f_akkorde.activated.connect(s.einstellung)
-        s.l_oktave, s.l_akkorde = QLabel(), QLabel()
+        s.f_fuelle = QComboBox()
+        s.f_fuelle.activated.connect(s.einstellung)
+        s.l_oktave, s.l_fuelle, s.l_kanaele = QLabel(), QLabel(), QLabel()
+        s.f_kanaele = QWidget()  # one tick box for each channel, filled by zeige_einstellungen
+        s.gitter = QGridLayout(s.f_kanaele)
+        s.gitter.setContentsMargins(0, 0, 0, 0)
+        s.kanalknoepfe = []
         s.f_dauer = QSpinBox(maximum=420, singleStep=10, suffix=" s")
         s.f_dauer.editingFinished.connect(s.einstellung)
         s.f_dauer.setMinimumWidth(140)
@@ -370,7 +383,8 @@ class Fenster(QMainWindow):
         f.addRow(s.l_titel, s.f_titel)
         f.addRow(s.l_klang, s.f_klang)
         f.addRow(s.l_oktave, s.f_oktave)
-        f.addRow(s.l_akkorde, s.f_akkorde)
+        f.addRow(s.l_fuelle, s.f_fuelle)
+        f.addRow(s.l_kanaele, s.f_kanaele)
         f.addRow(s.l_dauer, s.f_dauer)
         f.addRow(s.l_instr)
         f.addRow(s.instr)
@@ -506,7 +520,7 @@ class Fenster(QMainWindow):
         s.setWindowTitle(tr("titel") + "[*]")
         for w, k in (
             (s.l_sprache, "sprache"), (s.kopf1, "kopf_musik"), (s.kopf2, "kopf_disk"), (s.b_wahl, "waehlen"), (s.b_weg, "entfernen"),
-            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_dauer, "f_dauer"), (s.l_oktave, "f_oktave"), (s.l_akkorde, "f_akkorde"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"),
+            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_dauer, "f_dauer"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_kanaele, "f_kanaele"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"),
             (s.b_auf, "auf_disk"), (s.b_neu, "neu"), (s.b_oeffnen, "oeffnen"), (s.b_sichern, "sichern"), (s.b_als, "sichern_als"),
             (s.l_warn, "alt"), (s.b_warn, "alt_knopf"), (s.alles, "samples_zeigen"), (s.b_hoer2, "hoeren"), (s.b_name, "umbenennen"),
             (s.b_export, "export"), (s.b_loesch, "loeschen"), (s.spieler.halt, "stopp"), (s.ablage1.hinweis, "hierher"),
@@ -634,28 +648,39 @@ class Fenster(QMainWindow):
             for n in (3, 2, 1, 0, -1, -2):
                 s.f_oktave.addItem(tr("okt_0") if n == 0 else tr("okt_1" if abs(n) == 1 else "okt_n", n=f"{n:+d}".replace("-", "−")), n)
             s.f_oktave.setCurrentIndex(s.f_oktave.findData(x.oktave))
-            s.f_akkorde.clear()
-            for k in ("", "akkorde", "einzeltoene"):
-                s.f_akkorde.addItem(tr("ak_" + k), k)
-            s.f_akkorde.setCurrentIndex(s.f_akkorde.findData(x.akkorde))
+            s.f_fuelle.clear()
+            for k in ("", "voller", "einfach"):
+                s.f_fuelle.addItem(tr("fu_" + k), k)
+            s.f_fuelle.setCurrentIndex(s.f_fuelle.findData(x.fuelle))
+            while len(s.kanalknoepfe) < x.kanaele:
+                n = len(s.kanalknoepfe)
+                c = QCheckBox(str(n + 1))
+                c.clicked.connect(lambda an, n=n: s.kanal(n + 1, an))
+                s.gitter.addWidget(c, n // 8, n % 8)
+                s.kanalknoepfe.append(c)
+            for n, c in enumerate(s.kanalknoepfe):
+                c.setVisible(n < x.kanaele)
+                c.setChecked(n + 1 not in x.stumm)
             for w in (s.f_oktave, s.l_oktave):
                 w.setVisible(x.klang != "alf")
-            for w in (s.f_akkorde, s.l_akkorde):
+            for w in (s.f_kanaele, s.l_kanaele):
+                w.setVisible(x.kanaele > 0)
+            for w in (s.f_fuelle, s.l_fuelle):
                 w.setVisible(x.art == "MOD")
             for w in (s.f_dauer, s.l_dauer):  # the converter knows this limit for modules and ALF songs only
                 w.setVisible(x.art != "MIDI" and x.klang != "alf")
-            I = sorted(x.vorgabe) if x.klang == "samples" else []
+            I = sorted(set(x.vorgabe) | {i for i, w in x.instr.items() if w == "weg"})  # left out: must stay in the list
             s.instr.setRowCount(len(I))
             for z, i in enumerate(I):
                 it = QTableWidgetItem(f"{i}  {x.namen.get(i) or tr('ohne_namen')}")
                 it.setFlags(Qt.ItemFlag.ItemIsEnabled)
                 s.instr.setItem(z, 0, it)
                 c = QComboBox()
-                v = tr("i_sample") if x.vorgabe[i] == "Sample" else tr("i_ton")
+                v = tr("i_sample") if x.vorgabe.get(i) == "Sample" else tr("i_ton")
                 c.addItem(tr("i_auto") + ("" if i in x.instr else f" ({v})"), None)
-                c.addItem(tr("i_sample"), "sample")
-                c.addItem(tr("i_ton"), "ton")
-                c.setCurrentIndex({None: 0, "sample": 1, "ton": 2}[x.instr.get(i)])
+                for k in ("sample", "ton", "weg") if x.klang == "samples" else ("weg",):
+                    c.addItem(tr("i_" + k), k)
+                c.setCurrentIndex(max(0, c.findData(x.instr[i])) if i in x.instr else 0)
                 c.activated.connect(lambda _, i=i, c=c, x=x: s.instrument(x, i, c.currentData()))
                 s.instr.setCellWidget(z, 1, c)
             for w in (s.instr, s.l_instr):
@@ -674,14 +699,21 @@ class Fenster(QMainWindow):
             x.instr.pop(i, None)
         s.nochmal(x)
 
+    def kanal(s, n, an):
+        A = s.auswahl()
+        if s.still or len(A) != 1:
+            return
+        (A[0].stumm.discard if an else A[0].stumm.add)(n)
+        s.nochmal(A[0])
+
     def einstellung(s, *_):
         A = s.auswahl()
         if s.still or len(A) != 1:
             return
         x = A[0]
-        neu = (s.f_titel.text().strip(), s.f_klang.currentData(), s.f_dauer.value(), s.f_oktave.currentData(), s.f_akkorde.currentData())
-        if neu != (x.titel, x.klang, x.sekunden, x.oktave, x.akkorde):
-            x.titel, x.klang, x.sekunden, x.oktave, x.akkorde = neu
+        neu = (s.f_titel.text().strip(), s.f_klang.currentData(), s.f_dauer.value(), s.f_oktave.currentData(), s.f_fuelle.currentData())
+        if neu != (x.titel, x.klang, x.sekunden, x.oktave, x.fuelle):
+            x.titel, x.klang, x.sekunden, x.oktave, x.fuelle = neu
             s.nochmal(x)
 
     def nochmal(s, x):

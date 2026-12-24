@@ -1,4 +1,4 @@
-MC16 Disk Studio 1.1
+MC16 Disk Studio 1.2
 ====================
 Converts MIDI, MOD and ALF music for the ALF MC16 and edits disks for
 Player 8. The language can be switched at the top right (Sprache > English).
@@ -41,10 +41,14 @@ Settings for the selected file:
                tones only: new format without samples
                classic ALF song: needs little space, no samples
   Pitch        moves all square-wave tones by whole octaves
-  Chords       for MOD files with chord samples: all tones or only the
-               lowest one. "Automatic" plays all of them if the memory allows.
+  Fullness     for MOD files: "fuller" adds free square-wave voices as a
+               fifth, octave or chord tone. This needs memory, long pieces get
+               shorter. "Simple" leaves them out. "Automatic" uses them only
+               if the piece does not get shorter.
+  Channels     for MOD files: channels without a tick are left out
   At most      shortens long pieces (MOD and ALF)
-  Instruments  for MOD files: each instrument as a sample or as a tone
+  Instruments  for MOD files: each instrument as a sample, as a tone or not at
+               all ("leave out")
 Every change starts a new conversion.
 
 An ALF disk (.dsk, .do, .po) dropped on the left: select songs from it and
@@ -69,4 +73,4 @@ the old version stays next to it as ".dsk.bak".
 - DOS 3.3 images of 140 KB (.dsk, .do) can be edited, ProDOS images cannot.
 - The preview is calculated. Real cards can sound slightly different.
 
-Origin and licence of the drum samples: ../THIRD_PARTY.md
+Origin and licence of the drum samples: programm/THIRD_PARTY.md
