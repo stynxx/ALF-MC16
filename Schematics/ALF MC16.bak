@@ -1,0 +1,504 @@
+EESchema Schematic File Version 4
+EELAYER 26 0
+EELAYER END
+$Descr A3 16535 11693
+encoding utf-8
+Sheet 1 1
+Title ""
+Date ""
+Rev ""
+Comp ""
+Comment1 ""
+Comment2 ""
+Comment3 ""
+Comment4 ""
+$EndDescr
+$Comp
+L Apple2_bus:A2_BUS BUS?
+U 1 1 5C56D9CA
+P 200 6000
+F 0 "BUS?" H 1600 8087 60  0000 C CNN
+F 1 "A2_BUS" H 1600 7981 60  0000 C CNN
+F 2 "" H 200 6000 60  0000 C CNN
+F 3 "" H 200 6000 60  0000 C CNN
+	1    200  6000
+	1    0    0    -1  
+$EndComp
+$Comp
+L Timer:8254 U1
+U 1 1 5C56DD75
+P 5100 8300
+F 0 "U1" V 5146 7259 50  0000 R CNN
+F 1 "8254" V 5055 7259 50  0000 R CNN
+F 2 "Package_DIP:DIP-24_W15.24mm" H 5150 8550 50  0001 C CNN
+F 3 "http://www.scs.stanford.edu/10wi-cs140/pintos/specs/8254.pdf" H 4650 9200 50  0001 C CNN
+	1    5100 8300
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:+5V #PWR?
+U 1 1 5C56ED6B
+P 1800 9800
+F 0 "#PWR?" H 1800 9650 50  0001 C CNN
+F 1 "+5V" H 1815 9973 50  0000 C CNN
+F 2 "" H 1800 9800 50  0001 C CNN
+F 3 "" H 1800 9800 50  0001 C CNN
+	1    1800 9800
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:+5V #PWR?
+U 1 1 5C56F168
+P 5100 7300
+F 0 "#PWR?" H 5100 7150 50  0001 C CNN
+F 1 "+5V" H 5115 7473 50  0000 C CNN
+F 2 "" H 5100 7300 50  0001 C CNN
+F 3 "" H 5100 7300 50  0001 C CNN
+	1    5100 7300
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR?
+U 1 1 5C56F526
+P 5100 9300
+F 0 "#PWR?" H 5100 9050 50  0001 C CNN
+F 1 "GND" H 5105 9127 50  0000 C CNN
+F 2 "" H 5100 9300 50  0001 C CNN
+F 3 "" H 5100 9300 50  0001 C CNN
+	1    5100 9300
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR?
+U 1 1 5C56F68A
+P 1800 10800
+F 0 "#PWR?" H 1800 10550 50  0001 C CNN
+F 1 "GND" H 1805 10627 50  0000 C CNN
+F 2 "" H 1800 10800 50  0001 C CNN
+F 3 "" H 1800 10800 50  0001 C CNN
+	1    1800 10800
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:74LS32 U?
+U 1 1 5C5725D8
+P 6000 8300
+F 0 "U?" H 6000 8625 50  0000 C CNN
+F 1 "74LS32" H 6000 8534 50  0000 C CNN
+F 2 "" H 6000 8300 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS32" H 6000 8300 50  0001 C CNN
+	1    6000 8300
+	-1   0    0    1   
+$EndComp
+$Comp
+L 74xx:74LS32 U?
+U 2 1 5C57281B
+P 3100 5700
+F 0 "U?" H 3100 6025 50  0000 C CNN
+F 1 "74LS32" H 3100 5934 50  0000 C CNN
+F 2 "" H 3100 5700 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS32" H 3100 5700 50  0001 C CNN
+	2    3100 5700
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:74LS32 U?
+U 3 1 5C5729E4
+P 4000 7000
+F 0 "U?" H 4000 7325 50  0000 C CNN
+F 1 "74LS32" H 4000 7234 50  0000 C CNN
+F 2 "" H 4000 7000 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS32" H 4000 7000 50  0001 C CNN
+	3    4000 7000
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:74LS32 U?
+U 4 1 5C572B55
+P 6000 7800
+F 0 "U?" H 6000 8125 50  0000 C CNN
+F 1 "74LS32" H 6000 8034 50  0000 C CNN
+F 2 "" H 6000 7800 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS32" H 6000 7800 50  0001 C CNN
+	4    6000 7800
+	-1   0    0    -1  
+$EndComp
+$Comp
+L 74xx:74LS32 U2
+U 5 1 5C572CE8
+P 1800 10300
+F 0 "U2" H 2030 10346 50  0000 L CNN
+F 1 "74LS32" H 2030 10255 50  0000 L CNN
+F 2 "" H 1800 10300 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS32" H 1800 10300 50  0001 C CNN
+	5    1800 10300
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:74LS04 U?
+U 1 1 5C574E4F
+P 4000 6600
+F 0 "U?" H 4000 6917 50  0000 C CNN
+F 1 "74LS04" H 4000 6826 50  0000 C CNN
+F 2 "" H 4000 6600 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS04" H 4000 6600 50  0001 C CNN
+	1    4000 6600
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:74LS04 U?
+U 2 1 5C57501A
+P 2900 8600
+F 0 "U?" H 2900 8917 50  0000 C CNN
+F 1 "74LS04" H 2900 8826 50  0000 C CNN
+F 2 "" H 2900 8600 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS04" H 2900 8600 50  0001 C CNN
+	2    2900 8600
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:74LS04 U?
+U 3 1 5C575498
+P 3500 8600
+F 0 "U?" H 3500 8917 50  0000 C CNN
+F 1 "74LS04" H 3500 8826 50  0000 C CNN
+F 2 "" H 3500 8600 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS04" H 3500 8600 50  0001 C CNN
+	3    3500 8600
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:74LS04 U?
+U 4 1 5C575617
+P 3500 9000
+F 0 "U?" H 3500 9317 50  0000 C CNN
+F 1 "74LS04" H 3500 9226 50  0000 C CNN
+F 2 "" H 3500 9000 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS04" H 3500 9000 50  0001 C CNN
+	4    3500 9000
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:74LS04 U?
+U 5 1 5C5757BF
+P 2900 9000
+F 0 "U?" H 2900 9317 50  0000 C CNN
+F 1 "74LS04" H 2900 9226 50  0000 C CNN
+F 2 "" H 2900 9000 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS04" H 2900 9000 50  0001 C CNN
+	5    2900 9000
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:74LS04 U?
+U 6 1 5C575A84
+P 2900 8200
+F 0 "U?" H 2900 8517 50  0000 C CNN
+F 1 "74LS04" H 2900 8426 50  0000 C CNN
+F 2 "" H 2900 8200 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS04" H 2900 8200 50  0001 C CNN
+	6    2900 8200
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:74LS04 U3
+U 7 1 5C575C48
+P 900 10300
+F 0 "U3" H 1130 10346 50  0000 L CNN
+F 1 "74LS04" H 1130 10255 50  0000 L CNN
+F 2 "" H 900 10300 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS04" H 900 10300 50  0001 C CNN
+	7    900  10300
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR?
+U 1 1 5C576054
+P 900 10800
+F 0 "#PWR?" H 900 10550 50  0001 C CNN
+F 1 "GND" H 905 10627 50  0000 C CNN
+F 2 "" H 900 10800 50  0001 C CNN
+F 3 "" H 900 10800 50  0001 C CNN
+	1    900  10800
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:+5V #PWR?
+U 1 1 5C5761FE
+P 900 9800
+F 0 "#PWR?" H 900 9650 50  0001 C CNN
+F 1 "+5V" H 915 9973 50  0000 C CNN
+F 2 "" H 900 9800 50  0001 C CNN
+F 3 "" H 900 9800 50  0001 C CNN
+	1    900  9800
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	2400 9000 2400 9200
+$Comp
+L 74xx:74LS75 U5
+U 1 1 5C579D03
+P 5100 5300
+F 0 "U5" H 5100 6078 50  0000 C CNN
+F 1 "74LS75" H 5100 5987 50  0000 C CNN
+F 2 "" H 5100 5300 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS75" H 5100 5300 50  0001 C CNN
+	1    5100 5300
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:74LS75 U4
+U 1 1 5C57A21F
+P 5100 3500
+F 0 "U4" H 5100 4278 50  0000 C CNN
+F 1 "74LS75" H 5100 4187 50  0000 C CNN
+F 2 "" H 5100 3500 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS75" H 5100 3500 50  0001 C CNN
+	1    5100 3500
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR?
+U 1 1 5C57A9FC
+P 5100 4200
+F 0 "#PWR?" H 5100 3950 50  0001 C CNN
+F 1 "GND" H 5105 4027 50  0000 C CNN
+F 2 "" H 5100 4200 50  0001 C CNN
+F 3 "" H 5100 4200 50  0001 C CNN
+	1    5100 4200
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR?
+U 1 1 5C57AC35
+P 5100 6000
+F 0 "#PWR?" H 5100 5750 50  0001 C CNN
+F 1 "GND" H 5105 5827 50  0000 C CNN
+F 2 "" H 5100 6000 50  0001 C CNN
+F 3 "" H 5100 6000 50  0001 C CNN
+	1    5100 6000
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:+5V #PWR?
+U 1 1 5C57AE75
+P 5100 4700
+F 0 "#PWR?" H 5100 4550 50  0001 C CNN
+F 1 "+5V" H 5115 4873 50  0000 C CNN
+F 2 "" H 5100 4700 50  0001 C CNN
+F 3 "" H 5100 4700 50  0001 C CNN
+	1    5100 4700
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:+5V #PWR?
+U 1 1 5C57B1CE
+P 5100 2900
+F 0 "#PWR?" H 5100 2750 50  0001 C CNN
+F 1 "+5V" H 5115 3073 50  0000 C CNN
+F 2 "" H 5100 2900 50  0001 C CNN
+F 3 "" H 5100 2900 50  0001 C CNN
+	1    5100 2900
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	2400 4400 2400 4300
+Wire Wire Line
+	2400 4300 800  4300
+Wire Wire Line
+	800  4300 800  4400
+Wire Wire Line
+	2400 4600 2400 4500
+Wire Wire Line
+	2400 4500 800  4500
+Wire Wire Line
+	800  4500 800  4600
+$Comp
+L power:+5V #PWR?
+U 1 1 5C57E62F
+P 2400 4200
+F 0 "#PWR?" H 2400 4050 50  0001 C CNN
+F 1 "+5V" H 2415 4373 50  0000 C CNN
+F 2 "" H 2400 4200 50  0001 C CNN
+F 3 "" H 2400 4200 50  0001 C CNN
+	1    2400 4200
+	1    0    0    -1  
+$EndComp
+$Comp
+L power:GND #PWR?
+U 1 1 5C57E95F
+P 800 4200
+F 0 "#PWR?" H 800 3950 50  0001 C CNN
+F 1 "GND" H 805 4027 50  0000 C CNN
+F 2 "" H 800 4200 50  0001 C CNN
+F 3 "" H 800 4200 50  0001 C CNN
+	1    800  4200
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	2400 8600 2600 8600
+Wire Wire Line
+	2600 9000 2600 8800
+Wire Wire Line
+	2600 8800 2400 8800
+$Comp
+L power:+5V #PWR?
+U 1 1 5C584408
+P 4500 8500
+F 0 "#PWR?" H 4500 8350 50  0001 C CNN
+F 1 "+5V" H 4515 8673 50  0000 C CNN
+F 2 "" H 4500 8500 50  0001 C CNN
+F 3 "" H 4500 8500 50  0001 C CNN
+	1    4500 8500
+	0    -1   -1   0   
+$EndComp
+$Comp
+L power:+5V #PWR?
+U 1 1 5C584A31
+P 5700 8800
+F 0 "#PWR?" H 5700 8650 50  0001 C CNN
+F 1 "+5V" H 5715 8973 50  0000 C CNN
+F 2 "" H 5700 8800 50  0001 C CNN
+F 3 "" H 5700 8800 50  0001 C CNN
+	1    5700 8800
+	0    1    1    0   
+$EndComp
+Wire Wire Line
+	2600 8400 2400 8400
+Wire Wire Line
+	800  7100 800  7200
+Wire Wire Line
+	2600 5800 2600 6600
+Wire Wire Line
+	3400 7500 3400 6900
+Wire Wire Line
+	3300 5700 3200 5700
+Connection ~ 2600 8200
+Wire Wire Line
+	2600 8200 2600 8400
+Wire Wire Line
+	800  7100 2600 7100
+Wire Wire Line
+	2400 5600 2800 5600
+Wire Wire Line
+	2600 5800 2800 5800
+Wire Wire Line
+	6300 7900 6300 8200
+Wire Wire Line
+	4500 8700 3800 8700
+Wire Wire Line
+	3800 8700 3800 9000
+Wire Wire Line
+	3800 8600 3900 8600
+Wire Wire Line
+	3900 8600 3900 8800
+Wire Wire Line
+	3900 8800 4500 8800
+Wire Wire Line
+	4000 8200 4000 9000
+Wire Wire Line
+	4000 9000 4500 9000
+Wire Wire Line
+	3200 8200 4000 8200
+Wire Wire Line
+	4500 8600 4100 8600
+Wire Wire Line
+	4100 8600 4100 7500
+Wire Wire Line
+	4100 7500 3400 7500
+Wire Wire Line
+	3700 6900 3400 6900
+Connection ~ 3400 6900
+Wire Wire Line
+	3400 6900 3400 5700
+Wire Wire Line
+	2600 7800 2600 8200
+Wire Wire Line
+	3700 7100 2700 7100
+Wire Wire Line
+	2700 7100 2700 7800
+Wire Wire Line
+	2700 7800 2600 7800
+Wire Wire Line
+	3700 6600 2600 6600
+Connection ~ 2600 6600
+Wire Wire Line
+	2600 6600 2600 7100
+$Comp
+L 74xx:4723 U?
+U 1 1 5C5BAE32
+P 8400 2100
+F 0 "U?" H 8400 2978 50  0000 C CNN
+F 1 "4723" H 8400 2887 50  0000 C CNN
+F 2 "" H 8400 2100 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS256" H 8400 2100 50  0001 C CNN
+	1    8400 2100
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:4723 U?
+U 1 1 5C5BB0CB
+P 8400 3800
+F 0 "U?" H 8400 4678 50  0000 C CNN
+F 1 "4723" H 8400 4587 50  0000 C CNN
+F 2 "" H 8400 3800 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS256" H 8400 3800 50  0001 C CNN
+	1    8400 3800
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:4723 U?
+U 1 1 5C5BB345
+P 8400 5600
+F 0 "U?" H 8400 6478 50  0000 C CNN
+F 1 "4723" H 8400 6387 50  0000 C CNN
+F 2 "" H 8400 5600 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS256" H 8400 5600 50  0001 C CNN
+	1    8400 5600
+	1    0    0    -1  
+$EndComp
+$Comp
+L 74xx:4723 U?
+U 1 1 5C5BB52C
+P 8400 7500
+F 0 "U?" H 8400 8378 50  0000 C CNN
+F 1 "4723" H 8400 8287 50  0000 C CNN
+F 2 "" H 8400 7500 50  0001 C CNN
+F 3 "http://www.ti.com/lit/gpn/sn74LS256" H 8400 7500 50  0001 C CNN
+	1    8400 7500
+	1    0    0    -1  
+$EndComp
+$Comp
+L Analog_DAC:AM6070 U?
+U 1 1 5C5BFF80
+P 12000 7500
+F 0 "U?" H 12000 8678 50  0000 C CNN
+F 1 "AM6070" H 12000 8587 50  0000 C CNN
+F 2 "" H 12000 7500 50  0001 C CIN
+F 3 "http://www.analog.com/static/imported-files/data_sheets/AD7224.pdf" H 12000 7500 50  0001 C CNN
+	1    12000 7500
+	1    0    0    -1  
+$EndComp
+$Comp
+L Analog_DAC:AM6070 U?
+U 1 1 5C5C03B4
+P 12000 4900
+F 0 "U?" H 12000 6078 50  0000 C CNN
+F 1 "AM6070" H 12000 5987 50  0000 C CNN
+F 2 "" H 12000 4900 50  0001 C CIN
+F 3 "http://www.analog.com/static/imported-files/data_sheets/AD7224.pdf" H 12000 4900 50  0001 C CNN
+	1    12000 4900
+	1    0    0    -1  
+$EndComp
+$Comp
+L Analog_DAC:AM6070 U?
+U 1 1 5C5C05EE
+P 12000 2300
+F 0 "U?" H 12000 3478 50  0000 C CNN
+F 1 "AM6070" H 12000 3387 50  0000 C CNN
+F 2 "" H 12000 2300 50  0001 C CIN
+F 3 "http://www.analog.com/static/imported-files/data_sheets/AD7224.pdf" H 12000 2300 50  0001 C CNN
+	1    12000 2300
+	1    0    0    -1  
+$EndComp
+$EndSCHEMATC
