@@ -50,9 +50,10 @@ rows = [
     "",
     "-" * 39,
     "PFEILE:WAEHLEN  RETURN:SPIELEN  T:TEST",
+    "ESC:NEUSTART",
 ]
-g = Svg(640, 330)
-g.rect(120, 4, 400, 322, "#14181c", "#14181c", 10)
+g = Svg(640, 345)
+g.rect(120, 4, 400, 337, "#14181c", "#14181c", 10)
 for i, r in enumerate(rows):
     y = 30 + 15 * i
     if i == 5:
@@ -63,7 +64,7 @@ for i, r in enumerate(rows):
         )
 d.fig(
     g,
-    "The menu (screen content from the emulator, redrawn). The screen texts are German; Table 1 explains them.",
+    "The menu (screen content from the emulator, redrawn). This version has German texts; Table 1 explains them.",
     width="88%",
 )
 d.table(
@@ -71,6 +72,7 @@ d.table(
     [
         ["arrow keys", "Pfeile: wählen", "select a song; left and right move by a page"],
         ["RETURN", "Spielen", "load and play; any key stops"],
+        ["ESC", "Neustart", "leave the player and boot the disk in drive 1"],
         ["K", "Karten", "number of cards, 1 to 3"],
         ["S", "Slot", "first slot; the cards follow in neighbouring slots"],
         ["P", "Seite", "swap left and right"],
@@ -123,7 +125,7 @@ d.table(
     widths=[20, 40, 40],
 )
 d.p(
-    "For ALF songs the player follows the procedure in the ALF manual. Its own calculation time differs from that of the original, so small corrections are added for loudness changes, commands and notes. These corrections were found by comparing a sample of songs with the cycle-exact model of the original player. Noise is an MC1 feature and remains silent on the MC16."
+    "For ALF songs the player follows the procedure in the ALF manual. The original subtracts its calculation time from the delay loop, but never more than the loop contains. Dense songs therefore run slower than their nominal tempo. Player 8 subtracts the same amounts and waits wherever its own code is faster, so it slows down in the same places. The waiting times were found by comparing songs with the cycle-exact model of the original player. Noise is an MC1 feature and remains silent on the MC16."
 )
 d.h2("From disk to sound")
 g = Svg(640, 392)
@@ -246,7 +248,11 @@ d.fig(
     g, "A player disk is a normal DOS 3.3 data disk. The first four tracks contain the player instead of DOS."
 )
 d.p(
-    "The first sector is loaded by the ROM of the disk controller. It then loads the rest of the player and stays in memory as the disk routine. DOS is not needed, which leaves its memory free for music. An empty player disk has 480 free sectors (120 KB)."
+    "The first sector is loaded by the ROM of the disk controller. It then loads the rest of the player and stays in memory as the disk routine. Before the first head movement it switches off magnet 0 of the drive, which the ROM leaves on; otherwise a real drive would not leave track 0. DOS is not needed, which leaves its memory free for music. An empty player disk has 480 free sectors (120 KB)."
+)
+d.h3("Version for DOS 3.3")
+d.p(
+    "The disk <code>ALFMUSIC.dsk</code> contains the same player with English texts as a normal binary file, <code>PLAYER8</code>. It is started from the menu of that disk or with <code>BRUN PLAYER8</code>. A short program in front copies the parts of the player to the addresses in Figure 4 and rebuilds the decoding table that the controller ROM otherwise creates when booting. From then on both versions work alike. DOS is overwritten, so ESC boots the disk again, which leads back to the menu."
 )
 d.h2("Checks")
 d.p(
@@ -259,10 +265,10 @@ d.table(
             "Songs with samples on 3, 2 and 1 cards, different slots, sides swapped",
             "all writes as predicted, sample spacing always 74 cycles",
         ],
-        ["12 randomly selected ALF songs", "all pitches correct (divisor ±1)"],
+        ["39 ALF songs, most of them selected at random", "all pitches correct (divisor ±1)"],
         [
             "Tempo of these songs compared with the original player model",
-            "mostly within 1 %, one very dense song 8.7 % slower",
+            "mostly within 1 %, largest difference 2.6 %",
         ],
         [
             "Original ALF disk in drive 2, empty drive, missing sample, wrong format",
@@ -276,7 +282,7 @@ d.note(
     "<b>State of testing (December 2026).</b> Player 8 has not yet been confirmed on real hardware. The sample method itself has (Document 3, section 8)."
 )
 
-d.h2("Files in the repository", brk=True)
+d.h2("Files in the repository")
 d.table(
     ["File", "Content"],
     [
@@ -284,7 +290,11 @@ d.table(
         ["<code>Binaries/MC16SONGS.dsk</code>", "further songs, made with the converter"],
         ["<code>Source Code/Player 8/boot.s</code>", "boot sector and disk routine (section 7)"],
         ["<code>…/loader.s</code>", "loading, assignment to the cards, event stream (sections 4 and 5)"],
-        ["<code>…/menu.s</code>", "menu, directory, card test (section 2)"],
+        [
+            "<code>…/menu.s, texts_….s</code>",
+            "menu, directory, card test; German and English texts (section 2)",
+        ],
+        ["<code>…/dos_start.s</code>", "start from DOS 3.3 (section 7)"],
         ["<code>…/alf_player.s</code>", "player for ALF songs (section 3)"],
         ["<code>…/sample_engine.py</code>", "generates the program for samples and voices (Document 3)"],
         ["<code>…/build_player.py</code>", "assembles the player"],

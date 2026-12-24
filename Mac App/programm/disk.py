@@ -1,0 +1,244 @@
+"""Disk image with everything the user interface needs; reading and writing files is done by mc16werkzeug.Diskette"""
+import contextlib
+import io
+import os
+import re
+import shutil
+import struct
+import tempfile
+
+import arbeiter  # sets the path to the tools
+import mc16werkzeug as mw
+import texte
+from mc16werkzeug import Fehler
+
+ALLE = 480  # sectors for files: tracks 4 to 34 without the catalog track
+ARTEN = (("SONG ", "song"), ("M:", "alf"), ("SAMPLE ", "sample"), ("TEST ", "test"), ("BILD ", "bild"))
+SEITEN = 182
+SEITEN48 = 122
+
+
+def system():
+    with open(os.path.join(arbeiter.WERKZEUGE, "player_system.bin"), "rb") as f:
+        return f.read()
+
+
+class Datei:
+    def __init__(s, e):
+        s.name = mw.Diskette.name(e)
+        s.typ = e[2] & 127
+        s.gesperrt = bool(e[2] & 128)
+        s.sektoren = e[33] | e[34] << 8
+        s.vor, s.art = next(((v, a) for v, a in ARTEN if s.name.startswith(v)), ("", "andere"))
+        s.titel = s.name[len(s.vor) :].strip()
+
+
+class Disk:
+    def __init__(s, daten, pfad=None):
+        s.pfad = pfad
+        s.D = mw.Diskette(daten)
+        s.pruefe()
+        s.alt = []  # earlier states for undo
+        s.gesichert = bytes(daten) if pfad else None
+
+    @staticmethod
+    def neu():
+        with tempfile.TemporaryDirectory() as o, contextlib.redirect_stdout(io.StringIO()):
+            p = os.path.join(o, "neu.dsk")
+            mw.main(["neu", p])
+            with open(p, "rb") as f:
+                return Disk(f.read())
+
+    @staticmethod
+    def oeffne(pfad):
+        with open(pfad, "rb") as f:
+            d = f.read()
+        if len(d) != 143360 or pfad.lower().endswith(".po"):
+            raise Fehler(texte.tr("e_160"))
+        return Disk(d, pfad)
+
+    def pruefe(s):
+        d = s.D.d
+        v = 17 * 4096
+        if d[v + 1] != 17 or d[v + 0x34] != 35 or d[v + 0x35] != 16:
+            raise Fehler(texte.tr("e_160"))
+        try:
+            gut = lambda t, k: t < 35 and k < 16
+            t, k, n = d[v + 1], d[v + 2], 0
+            while t:
+                c = s.D.sek(t, k)
+                n += 1
+                t, k = c[1], c[2]
+                if n > 15 or not gut(t, k) or t not in (0, 17):
+                    raise ValueError
+            for e in s.D.eintraege():
+                if e[0] == 255:
+                    continue
+                t, k, n = e[0], e[1], 0
+                while t:
+                    n += 1
+                    if n > 10 or not gut(t, k):
+                        raise ValueError
+                    c = s.D.sek(t, k)
+                    if any(not gut(c[i], c[i + 1]) for i in range(12, 256, 2)):
+                        raise ValueError
+                    t, k = c[1], c[2]
+        except (ValueError, IndexError):
+            raise Fehler(texte.tr("e_kaputt")) from None
+
+    # ---- content ----
+    @property
+    def geaendert(s):
+        return bytes(s.D.d) != s.gesichert if s.gesichert is not None else bool(s.alt)
+
+    @property
+    def name(s):
+        return os.path.basename(s.pfad) if s.pfad else texte.tr("unbenannt")
+
+    def dateien(s):
+        return [Datei(e) for e in s.D.eintraege() if e[0] != 255]
+
+    def frei(s):
+        return len(s.D.freie())
+
+    def lies(s, name):
+        return s.D.lies(name)
+
+    def rohdaten(s, name):
+        """content for the export; other file types than the ones of the player as whole sectors"""
+        e = s.D.finde(name)
+        if e[2] & 127 in (1, 2, 4):
+            return s.D.lies(name)
+        return b"".join(bytes(s.D.sek(*x)) for x in s.D.sektoren(e)[1])
+
+    def braucht(s, name):
+        """names of the samples that a song needs"""
+        try:
+            return mw.song_lesen(s.lies(name))["samples"]
+        except (Fehler, ValueError, IndexError, KeyError, struct.error):
+            return []
+
+    def bedarf(s, ohne=()):
+        n = set()
+        for f in s.dateien():
+            if f.art in ("song", "test") and f.name not in ohne:
+                n |= set(s.braucht(f.name))
+        return n
+
+    def ueberfluessig(s, namen):
+        """samples of these songs that nothing needs any more when the songs are gone (ready-made mixtures included)"""
+        weg = set()
+        for n in namen:
+            weg |= set(s.braucht(n))
+        bleibt = s.bedarf(namen)
+        da = {f.titel for f in s.dateien() if f.art == "sample"}
+        weg = (weg & da) - bleibt
+        weg |= {x for x in da - bleibt if "+" in x and set(x.split("+")) & weg}
+        return sorted("SAMPLE " + x for x in weg if "SAMPLE " + x not in namen)
+
+    def startart(s):
+        d = bytes(s.D.d[:16384])
+        if d == system():
+            return "aktuell"
+        t = bytes(b & 127 for b in d)
+        if b"MC16-PLAYER WIRD GELADEN" not in t[:256]:
+            return "dos"
+        if b"\xa9\x3c\xc9\x40\xd0" in d[:256]:
+            return "48"
+        # Player 8 knows MC16SONG3; the correction switches off magnet 0 before the first step of the head
+        if b"\x78\xa6\x2b\xbd\x80\xc0" not in d[:256] and b"MC16SONG3" in t and not s.hat_bild():
+            return "alt"
+        return "anders"
+
+    def hat_bild(s):
+        return any(f.art == "bild" for f in s.dateien())
+
+    def titelmusik(s):
+        """the first song of a disk with a title picture is played at the start"""
+        return next((f.name for f in s.dateien() if f.art == "song"), None) if s.hat_bild() else None
+
+    # ---- changes; every method either changes everything or nothing ----
+    @contextlib.contextmanager
+    def aenderung(s):
+        vor = bytes(s.D.d)
+        try:
+            yield
+        except Exception:
+            s.D.d[:] = vor
+            raise
+        if bytes(s.D.d) != vor:
+            s.alt.append(vor)
+            del s.alt[:-50]
+
+    def widerrufe(s):
+        if s.alt:
+            s.D.d[:] = s.alt.pop()
+
+    def erneuere(s):
+        with s.aenderung():
+            p = system()
+            s.D.d[: len(p)] = p
+
+    def lege_ab(s, song, daten, samples):
+        """song: name on the disk; daten: content of the file; samples {name: content}"""
+        with s.aenderung():
+            weg = s.ueberfluessig([song]) if song in (f.name for f in s.dateien()) else []
+            for n in weg:  # samples of the song that is replaced
+                if n[7:] not in samples:
+                    s.D.loesche(n)
+            if song.startswith("M:"):
+                return s._schreibe({song: (daten, 1)}, song)
+            daten, samples = s._eindeutig(song, daten, samples)
+            return s._schreibe({song: (daten, 4), **{"SAMPLE " + n: (b, 4) for n, b in samples.items()}}, song)
+
+    def _schreibe(s, F, song):
+        da = {f.name: f for f in s.dateien()}
+        noetig = sum(-(-len(b) // 256) + -(-(-(-len(b) // 256)) // 122) for b, _ in F.values())
+        frei = s.frei() + sum(da[n].sektoren for n in F if n in da)
+        if noetig > frei:
+            raise Fehler(texte.tr("voll", noetig=noetig, frei=frei))
+        for n, (b, t) in F.items():
+            s.D.schreibe(n, b, t)
+
+    def _eindeutig(s, song, daten, samples):
+        """MOD samples are called after the first three letters of the module (6BE01 ...). When another song on the disk already
+        uses such a name for a different sound, the new song gets other names of the same length."""
+        da = {f.titel: f.name for f in s.dateien() if f.art == "sample"}
+        fremd = s.bedarf([song])
+        streit = [n for n in samples if n in da and n in fremd and s.lies(da[n]) != samples[n]]
+        if not streit:
+            return daten, samples
+        if not all(re.fullmatch(r"...\d\d", n) for n in samples):
+            raise Fehler(texte.tr("streit", namen=", ".join(streit)))
+        for z in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789":
+            um = {n: n[:2] + z + n[3:] for n in samples}
+            if not any(x in da for x in um.values()):
+                e = daten.index(b"\rDATEN\r")
+                k = daten[:e]
+                for a, b in um.items():
+                    k = k.replace(b"\rSAMPLE=" + a.encode(), b"\rSAMPLE=" + b.encode())
+                return k + daten[e:], {um[n]: b for n, b in samples.items()}
+        raise Fehler(texte.tr("streit", namen=", ".join(streit)))
+
+    def loesche(s, namen):
+        with s.aenderung():
+            for n in namen:
+                s.D.loesche(n)
+
+    def benenne(s, name, neu):
+        with s.aenderung():
+            e = s.D.finde(name)
+            e[3:33] = bytes(ord(c) | 128 for c in neu.ljust(30)[:30])
+
+    def sichere(s, pfad):
+        """returns True when the previous version was kept as .bak"""
+        bak = False
+        if os.path.exists(pfad) and not os.path.exists(pfad + ".bak"):
+            shutil.copyfile(pfad, pfad + ".bak")
+            bak = True
+        with open(pfad + ".neu", "wb") as f:
+            f.write(s.D.d)
+        os.replace(pfad + ".neu", pfad)
+        s.pfad = pfad
+        s.gesichert = bytes(s.D.d)
+        return bak

@@ -48,6 +48,8 @@ DA     LDX LS
        JMP (JV)
 PHYS   DB 0,13,11,9,7,5,3,1,14,12,10,8,6,4,2,15
 INIT   SEI
+       LDX $2B            ; the controller ROM leaves magnet 0 of the head switched on. In a real drive it
+       LDA $C080,X        ; would hold the head on track 0, and the ROM would then wait for track 1 forever
        LDX #0
        STX $03F4          ; RESET reboots
        STX CP
@@ -107,4 +109,9 @@ LA2    LDA #15
        INC LT
        BNE LAD
 FERTIG JMP $F100
+; Leave the player: switch the ROM on and boot the disk in drive 1 (this code must be below $C000)
+NEUST  LDA $C082
+       LDA #0
+       STA JV
+       JMP (JV)
 TEXT   DB "MC16-PLAYER WIRD GELADEN",0

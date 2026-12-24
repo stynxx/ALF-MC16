@@ -97,16 +97,7 @@ DIRG   = $BB              ; first page a song must not reach (end+1)
 ; Kinds: 0 song, 1 ALF song, 2 sample, 3 test song
 ; ==================== Part 1: $F100, always visible ====================
        ORG $F100
-START  LDA #3
-       STA NC
-       LDA #2
-       STA ST
-       LDA #0
-       STA WDH
-       STA PAN
-       STA LW
-       LDA #80            ; head position of drive 2 is unknown
-       STA CP2
+START  JSR VORGAB         ; started by the boot sector
        JSR BANK1          ; part 2 from track 3 to $D000 (bank 1)
        LDA #3
        STA LT
@@ -120,6 +111,22 @@ STA1   LDA #0
        DEC LS
        BPL STA1
        JMP ANFANG
+; Entry for the DOS 3.3 version: dos_start.s has already copied part 2
+STARTD JSR VORGAB
+       JSR BANK1
+       JMP ANFANG
+; Default settings
+VORGAB LDA #3
+       STA NC
+       LDA #2
+       STA ST
+       LDA #0
+       STA WDH
+       STA PAN
+       STA LW
+       LDA #80            ; head position of drive 2 is unknown
+       STA CP2
+       RTS
 ; Bank 1 of the language card: menu and ALF player
 BANK1  BIT $C08B          ; BIT: A is preserved
        BIT $C08B

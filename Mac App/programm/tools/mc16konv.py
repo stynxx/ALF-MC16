@@ -25,6 +25,9 @@ QUELLE: .mid, .mod, .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --son
   --titel TEXT       Titel und Dateiname vorgeben
   --samples 1,3      MOD: diese Instrumente als Sample spielen      --toene 2,5   MOD: diese als Rechteckton
   --ohne-samples     alles mit Rechtecktoenen, ohne Schlagzeug-Samples
+  --oktave N         alle Rechtecktoene um N Oktaven verschieben (-3 bis 3)
+  --akkorde          MOD: Akkord-Samples immer mehrstimmig, auch wenn der Song dadurch kuerzer wird
+  --einzeltoene      MOD: von Akkord-Samples nur den tiefsten Ton spielen
   --sekunden N       hoechstens N Sekunden umwandeln"""
 
 import sys
@@ -33,6 +36,7 @@ import struct
 import math
 import argparse
 import bisect
+import cmath
 import operator
 from collections import Counter, defaultdict
 import mc16werkzeug as mw
@@ -708,6 +712,80 @@ def tonhoehe(i):
     return P, mx
 
 
+def spektrum(q):
+    """Spectral peaks of a waveform: [(frequency in periods per sample value, amplitude 0..1)], lowest first"""
+    n = 8192
+    m = sum(q) / len(q)
+    a = [(x - m) * (0.5 - 0.5 * math.cos(2 * math.pi * j / len(q))) for j, x in enumerate(q)]
+    z = [complex(x) for x in a[:n]] + [0j] * (n - len(a))
+    j = 0  # fast Fourier transform without numpy
+    for i in range(1, n):
+        b = n >> 1
+        while j & b:
+            j ^= b
+            b >>= 1
+        j |= b
+        if i < j:
+            z[i], z[j] = z[j], z[i]
+    l = 2
+    while l <= n:
+        h = l // 2
+        W = [cmath.exp(-2j * math.pi * k / l) for k in range(h)]
+        for i in range(0, n, l):
+            for k in range(h):
+                u, v = z[i + k], z[i + k + h] * W[k]
+                z[i + k], z[i + k + h] = u + v, u - v
+        l *= 2
+    A = [abs(x) for x in z[: n // 2]]
+    br = 2 * n // len(q) + 1  # half width of a peak
+    A[: br // 2 + 1] = [0] * (br // 2 + 1)
+    mx = max(A) or 1
+    G = []
+    for i in range(1, n // 2 - 1):
+        if A[i] >= 0.1 * mx and A[i] == max(A[max(0, i - br) : i + br + 1]):
+            k = A[i - 1] - 2 * A[i] + A[i + 1]
+            G.append(((i + (0.5 * (A[i - 1] - A[i + 1]) / k if k else 0)) / n, A[i] / mx))
+    return G
+
+
+def tonlage(i):
+    """What is heard when the instrument plays: (period in sample values, further chord tones in semitones, quality).
+    tonhoehe() finds the period after which the waveform repeats. For a chord this is a tone one to three octaves below
+    the chord that nobody hears, so the spectrum decides about the octave."""
+    P, g = tonhoehe(i)
+    if g < 0.5:
+        return P, (), g
+    p = i["pcm"]
+    if i["loop"]:
+        q = p[i["ls"] : i["ls"] + i["ll"]]
+        q = (q * (4096 // max(1, len(q)) + 1))[:4096]
+    else:
+        a = min(len(p) // 5, 1500)
+        q = p[a : a + 4096]
+    G = spektrum(q)
+    if not G:
+        return P, (), g
+    staerke = lambda f: max((a for x, a in G if abs(x / f - 1) < 0.035), default=0)
+    F = 1 / P
+    if staerke(F) < 0.15:  # the period is not a tone of its own: chord, or a tone found octaves too low
+        T = []
+        tief = next((f for f, a in G if a >= 0.22), 0)  # lowest clear partial
+        for f, a in G:
+            if a >= 0.22 and f < 2.1 * tief and not any(abs(f / x - round(f / x)) < 0.03 * f / x for x in T):
+                T.append(f)
+        if not T or T[0] < F:
+            return P, (), g
+        H = [round(12 * math.log2(f / T[0])) for f in T]
+        n = T[0] / F
+        if len(T) == 1 and n > 1.5 and abs(n - round(n)) < 0.06 and math.log2(round(n)) % 1:
+            return P, (), g  # e.g. only the harmonics 3 and 6: the ear adds the fundamental
+        return 1 / T[0], tuple(h for h in H[1:] if 2 < h < 12)[:2], g
+    k = max((1, 2), key=lambda k: staerke(F * 2**k))
+    if staerke(F) < 0.45 and staerke(F * 2**k) > 2.2 * staerke(F):  # e.g. a flute with a weak undertone
+        return P / 2**k, (), g
+    return P, (), g
+
+
 def huelle(i):
     """Loudness curve of the instrument: RMS value per 128 samples"""
     p = i["pcm"]
@@ -791,12 +869,13 @@ def aus_mod(pfad, o):
             if neu is not None and i:
                 nutz[i][(round(12 * math.log2(max(r, 1) / 8287)), neu)] += 1
     ton, alss = {}, set()
+    gehoben = []
     art = []
     for i in sorted(nutz):
         x = I[i]
         if not x["pcm"]:
             continue
-        P, g = tonhoehe(x)
+        P, akkord, g = tonlage(x)
         hint = any(h in x["name"].lower() for h in SCHLAG)
         hoehen = len({k[0] for k in nutz[i]})
         s = (hint and not x["loop"]) or (not x["loop"] and (hoehen <= 2 or (g < 0.55 and hoehen <= 5)))
@@ -807,7 +886,18 @@ def aus_mod(pfad, o):
         if s:
             alss.add(i)
         else:
-            ton[i] = (P, huelle(x))
+            # Square waves in the lowest octave sound thin and unclear: raise a very low instrument by octaves
+            h = Counter()
+            for (q, _), n in nutz[i].items():
+                h[q] += n
+            mitte = sorted(h.elements())[sum(h.values()) // 2]
+            hoch_ = 0
+            while 8287 * 2 ** (mitte / 12) / P < 65.4 and hoch_ < 3:
+                P /= 2
+                hoch_ += 1
+            if hoch_:
+                gehoben.append(f"{i} (+{hoch_})")
+            ton[i] = (P, huelle(x), akkord)
         art.append(f"{i}:{'Sample' if s else 'Ton'}")
     # ---- Select and convert samples: frequent ones first, while there is room ----
     kurz = "".join(c for c in st.titel if c.isalnum())[:3].ljust(3, "X")
@@ -889,17 +979,27 @@ def aus_mod(pfad, o):
             pl[j] = q
     st.spuren = "".join(x or frei[0] for x in pl)
     # ---- Square-wave voices: one per channel ----
-    ref = max([max(h) * max(1, I[i]["vol"]) / 64 for i, (_, h) in ton.items()] or [1]) or 1
+    ref = max([max(h) * max(1, I[i]["vol"]) / 64 for i, (_, h, _) in ton.items()] or [1]) or 1
     nv = min(M["kan"], 9 - T)
+    # Chord samples: voices that no channel needs play the other chord tones (at most two per channel)
+    spielt = Counter(c for _, Z in A for c, (i, r, v, _, _) in enumerate(Z) if i in ton and r > 0 and v > 0)
+    akk = Counter(c for _, Z in A for c, (i, r, v, _, _) in enumerate(Z) if i in ton and r > 0 and v > 0 and ton[i][2])
+    frei_ = 9 - T - min(nv, len(spielt))
+    zusatz = {}
+    for c, n in akk.most_common():
+        if n * 20 > len(A) and frei_ >= 2 and not o.einzeln:
+            zusatz[c] = 2
+            frei_ -= 2
     akt = [0.0] * M["kan"]
     hoch = [0.0] * M["kan"]
     S = defaultdict(list)
+    heb = [1] * M["kan"]
     for t, Z in A:
         for c, (i, r, v, p, neu) in enumerate(Z):
             l = 0
             d = None
             if i in ton and r > 0 and v > 0:
-                P, h = ton[i]
+                P, h, ak = ton[i]
                 x = I[i]
                 q = p
                 if x["loop"] and q >= x["ls"] + x["ll"]:
@@ -909,20 +1009,28 @@ def aus_mod(pfad, o):
                     )
                 else:
                     e = h[int(q) // 128] if q < len(x["pcm"]) else 0
-                f = r / P
+                if neu is not None:  # single notes below 54 Hz, decided at the start of a note and kept while it slides
+                    heb[c] = 1
+                    while r / P * heb[c] < 54 and heb[c] < 8:
+                        heb[c] *= 2
+                f = r / P * heb[c]
                 while f > 5000:
                     f /= 2
-                l = max(0, code(0.42 * min(1, e * v / 64 / ref)))
+                l = max(0, code(0.42 * (0.62 if ak and c in zusatz else 1) * min(1, e * v / 64 / ref)))
                 if f > 27.5:
                     d = teiler(f)
                 else:
                     l = 0
             S[c].append((t, d, l, neu is not None))
+            for n in range(zusatz.get(c, 0)):
+                ja = bool(d and l and i in ton and n < len(ton[i][2]))
+                S[c, n].append((t, teiler(f * 2 ** (ton[i][2][n] / 12)) if ja else None, l if ja else 0, neu is not None))
             akt[c] += l / 255
             if d and l:
                 hoch[c] += math.log2(UHR / d / 110) * l / 255
     kan = sorted((c for c in range(M["kan"]) if akt[c] > 0), key=lambda c: -akt[c])[:nv]
-    for v, c in enumerate(kan):
+    stimmen = kan + [(c, n) for c in kan for n in range(zusatz.get(c, 0))]
+    for v, c in enumerate(stimmen):
         ld = ll = None
         for t, d, l, neu in S[c]:
             if d and d != ld and l:
@@ -933,9 +1041,16 @@ def aus_mod(pfad, o):
                 ll = l
         st.laut.append((ende, v, 0, True))
     if kan:
-        o_ = rangfolge(st, [akt[c] * (0.5 + max(0, hoch[c] / max(akt[c], 1e-9))) for c in kan])
-        kan = [kan[i] for i in o_]
-        st.stereo = seiten_verteilen([pan(c) for c in kan], 2 if T == 3 else 3)
+        # with fewer cards the additional chord tones are the first ones to be left out
+        o_ = rangfolge(
+            st,
+            [akt[c] * (0.5 + max(0, hoch[c] / max(akt[c], 1e-9))) for c in kan]
+            + [-1 - n for _, n in stimmen[len(kan) :]],
+        )
+        stimmen = [stimmen[i] for i in o_]
+        st.stereo = seiten_verteilen(
+            [pan(c if isinstance(c, int) else c[0]) for c in stimmen], 2 if T == 3 else 3
+        )
     st.ende = ende + 0.1
     g64 = []
     g32 = []
@@ -949,7 +1064,12 @@ def aus_mod(pfad, o):
             g16.append(t)
     st.teile = [[0] + [x - 0.004 for x in g if x > 0.01] for g in (g64, g32, g16)]
     st.info.insert(0, "Instrumente: " + ", ".join(art))
-    st.info.insert(0, f"{M['kan']} Kanaele, {len(roh)} Samples uebernommen, {len(kan)} Rechteckstimmen")
+    st.info.insert(0, f"{M['kan']} Kanaele, {len(roh)} Samples uebernommen, {len(stimmen)} Rechteckstimmen")
+    if zusatz:
+        st.info.append(f"Akkorde mehrstimmig, dafuer {2 * len(zusatz)} Stimmen zusaetzlich")
+        st.akkorde = True
+    if gehoben:
+        st.info.append("sehr tiefe Instrumente um Oktaven gehoben: " + ", ".join(gehoben))
     return st
 
 
@@ -1085,6 +1205,9 @@ def main():
     p.add_argument("--toene", type=zl, default=set())
     p.add_argument("--ohne-samples", action="store_true")
     p.add_argument("--sekunden", type=float)
+    p.add_argument("--oktave", type=int, default=0, choices=range(-3, 4))
+    p.add_argument("--einzeltoene", action="store_true")
+    p.add_argument("--akkorde", action="store_true")
     o = p.parse_args()
     fehler = 0
     jobs = []
@@ -1137,10 +1260,22 @@ def main():
                     D.schreibe(n, struct.pack("<H", len(roh)) + roh, 1)
                 print(f"{n}: {len(roh)} Bytes")
                 continue
-            st = f()
-            if o.titel:
-                st.titel = sauber(o.titel)[:30]
-            (F, so, hs, lc), r, stufe, ende = packe(st)
+            def bau(einzeln=False):
+                o.einzeln = einzeln or o.einzeltoene
+                st = f()
+                if o.oktave:  # all square-wave voices, within the range of the card
+                    st.ton = [(t, v, max(356, min(63600, round(d / 2**o.oktave)))) for t, v, d in st.ton]
+                if o.titel:
+                    st.titel = sauber(o.titel)[:30]
+                return st, packe(st)
+
+            st, p = bau()
+            if getattr(st, "akkorde", False) and not o.akkorde and (p[3] < st.ende - 0.5 or p[1] > 0.03):
+                st2, p2 = bau(True)  # chords must not cost length or much of the time grid
+                if p2[3] > p[3] + 0.5 or p2[1] * 1.5 < p[1]:
+                    st2.info.append("Akkorde nur mit dem tiefsten Ton, sonst reicht der Speicher nicht")
+                    st, p = st2, p2
+            (F, so, hs, lc), r, stufe, ende = p
             name = sauber(o.titel or st.titel or nm)[:21].strip()
             s = mw.song_lesen(F)
             print(

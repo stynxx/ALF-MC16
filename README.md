@@ -9,7 +9,12 @@ hardware. It also plays original ALF songs and converts MIDI files and Amiga mod
 |---|---|
 | [`Binaries`](Binaries) | disk images for the Apple II, converter and tools for the PC, example files |
 | [`Source Code`](Source%20Code) | commented sources, build script, emulator and tests |
+| [`Mac App`](Mac%20App) | MC16 Disk Studio: converter and disk editor with a window (German and English), with build script |
+| [`Demos`](Demos) | demo disks with title picture and music |
+| [`HOW-TO`](HOW-TO) | step-by-step guides in English and German |
 | [`Dokumentation`](Dokumentation) | five PDF documents in English |
+| [`Schematics`](Schematics) | circuit and board of the card |
+| [`ALF Manuals`](ALF%20Manuals) | original manual |
 
 ## Quick start
 
@@ -17,7 +22,13 @@ hardware. It also plays original ALF songs and converts MIDI files and Amiga mod
 `Binaries/MC16PLAYER8.dsk` to a floppy disk or a disk emulator and boot it. Arrow keys select a song, RETURN plays
 it. Put `MC16SONGS.dsk` or a DOS 3.3 disk with ALF songs into drive 2 and press D to switch the drive.
 
-**On the PC** (Python 3, no other packages):
+**With DOS 3.3:** `Binaries/ALFMUSIC.dsk` is an English disk with a start menu, the MIDI converter, the player and a
+description. Boot DOS 3.3, insert the disk and type `RUN HELLO`. `build_dos_disk.py --dos` makes a bootable copy.
+
+**On the Mac with a window:** open Terminal, type `bash`, drag `Mac App/App bauen.command` into the window and press
+Return. The script builds `MC16 Disk Studio.app`. Details: [README (English).txt](Mac%20App/README%20(English).txt).
+
+**On the PC with commands** (Python 3, no other packages):
 
 ```
 cd "Binaries/PC Tools"
@@ -38,11 +49,21 @@ The sources refer to these documents by number and section.
 
 ## State of testing
 
-Sample playback was confirmed on real MC16 cards with early test disks. Player 8 and the converters have so far been
-tested in an emulator only. Reports from real hardware are welcome.
+Sample playback was confirmed on real MC16 cards with early test disks. The demo for the Apple IIe has been started on a
+real computer from a disk emulator (CFFA3000), and `ALFMP8.dsk` from a real floppy disk. The current versions have been
+checked in an emulator that also models the head of a real disk drive. The Mac app has been built and started on an
+Apple M1 with macOS 26. Reports from real hardware are welcome.
 
-Program messages, menus and option names are German; Documents 4 and 5 translate them.
+**Older disks:** self-booting player disks from before 24 December 2026 can hang in real disk drives, because the boot
+sector left a magnet of the drive switched on. Use the current images, or renew the player with the Mac app.
+
+`ALFMUSIC.dsk`, `ALFMP8.dsk` and the Mac app are available in English. The messages, menus and option names of the other programs are German; Documents 4 and 5 translate them.
 
 ## Licences
+
+The project is published under the [GNU General Public License, version 2](LICENSE).
+
+The original ALF software, songs and manuals are by **ALF Products Inc.** They are included with the permission of the
+rights holder, which was given to the owner of this repository on condition that the source is named.
 
 See [THIRD_PARTY.md](THIRD_PARTY.md) for the origin of the drum samples and for what is deliberately not included.

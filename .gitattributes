@@ -1,0 +1,13 @@
+# text files keep line feeds, also on Windows: shell scripts would not run otherwise
+*.py text eol=lf
+*.s text eol=lf linguist-language=Assembly
+*.sh text eol=lf
+*.command text eol=lf
+*.[dD][sS][kK] binary
+*.woz binary
+*.bin binary
+*.alf binary
+*.[mM][oO][dD] binary
+*.[mM][iI][dD] binary
+*.pdf binary
+*.icns binary

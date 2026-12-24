@@ -37,7 +37,7 @@ def emulator():
     exe = S + "apple2e"
     if not os.path.exists(exe):
         subprocess.run(
-            ["cc", "-O2", "-w", "-o", exe, os.path.join(HERE, "emulator", "apple2e.c")], check=True
+            ["cc", "-O2", "-w", "-o", exe, os.path.join(HERE, "emulator", "apple2e.c"), "-lm"], check=True
         )
     for v in ("APPLE2E_ROM", "DISK2_ROM"):
         if v not in os.environ:
@@ -234,8 +234,8 @@ def pruefe(l, f, nc, start, pan, DAT, off=0):
         n = 0
         for i in range(len(b)):
             e = cur[pos] if pos < len(cur) else 0
-            if b[i] != e:
-                k = next(((x, v) for x in X for v in (0, 1, 2) if b[i : i + 24] == x[v : v + 24]), None)
+            if b[i] != e:  # a new sample; its first values may be 0 and look like silence
+                k = next(((x, v) for x in X for v in range(20) if b[i : i + 24] == x[v : v + 24]), None)
                 if k is None:
                     laerm += 1
                     continue

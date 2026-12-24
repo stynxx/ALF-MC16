@@ -1,6 +1,7 @@
 """Builds the two programs of MIDI2ALF from their sources; diskette.py puts them on a disk.
 
   kern.s             machine-language core, on the disk as MIDIKERN (type B, $2500)
+  english.txt        English screen texts
   midi2alf.bas.txt   Applesoft program, on the disk as HELLO; names in braces are addresses in kern.s
 
 Documentation: "5 Converters and Tools.pdf", section 10"""
@@ -17,10 +18,22 @@ import dos33
 H = os.path.dirname(os.path.abspath(__file__)) + "/"
 
 
-def program(p1=0.30, p2=0.007, p3=0.012):
+def english(src):
+    """Replace the German screen texts by those in english.txt"""
+    for l in open(H + "english.txt").read().split("\n"):
+        if l and l[0] != "#":
+            a, b = l.split("|")
+            assert a in src, a
+            src = src.replace(a, b)
+    return src
+
+
+def program(p1=0.30, p2=0.007, p3=0.012, lang="de"):
     """Returns (core, BASIC source). p1-p3: seconds per sector, note read and note written, for the time display"""
     org, code, sym, _ = asm6502.assemble(open(H + "kern.s").read())
     src = open(H + "midi2alf.bas.txt").read()
+    if lang == "en":
+        src = english(src)
     ent = {
         n: org + 3 * i
         for i, n in enumerate(

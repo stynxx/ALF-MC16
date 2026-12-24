@@ -6,6 +6,7 @@
 Binaries/MC16PLAYER8.dsk    bootable Player 8 with demo songs         Document 4
 Binaries/MC16SONGS.dsk      second disk: songs made by the converter  Document 5
 Binaries/MIDI2ALF.dsk       MIDI converter for the Apple II (no DOS)  Document 5, section 10
+Binaries/ALFMUSIC.dsk       English menu, MIDI2ALF, Player 8 (no DOS)  Document 5, section 10
 Binaries/PC Tools/          converter and tools, ready to use         Document 5
 Binaries/Examples/          MIDI, MOD and ALF files to try
 """
@@ -22,7 +23,10 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, "PC Tools")
-sys.path[:0] = [os.path.join(HERE, d) for d in ("Player 8", "PC Tools", "Demo Songs", "MIDI2ALF", "Common")]
+sys.path[:0] = [
+    os.path.join(HERE, d)
+    for d in ("Player 8", "PC Tools", "Demo Songs", "MIDI2ALF", "Common", "DOS 3.3 Disk")
+]
 sys.dont_write_bytecode = True
 
 
@@ -73,7 +77,12 @@ def build(out):
         ]
     )
 
-    # 6. Tools for the PC: a copy of the source folder
+    # 6. English disk with menu, converter and player; build_dos_disk.py --dos makes it bootable
+    import build_dos_disk
+
+    save(path("ALFMUSIC.dsk"), build_dos_disk.build()[0])
+
+    # 7. Tools for the PC: a copy of the source folder
     shutil.copytree(TOOLS, path("PC Tools"), ignore=shutil.ignore_patterns("__pycache__"))
 
 
