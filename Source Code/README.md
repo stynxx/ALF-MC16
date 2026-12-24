@@ -1,0 +1,56 @@
+# Source Code
+
+"Document 1" to "Document 5" are the PDF files in the folder `Dokumentation`. Every source file names the sections
+that belong to it.
+
+## Build
+
+```
+python3 build_all.py            build everything in ../Binaries
+python3 build_all.py --check    build in a temporary folder and compare
+```
+
+Python 3 is enough; the 6502 assembler is part of the sources. The build is reproducible: unchanged sources give
+exactly the files in `Binaries`.
+
+## Overview
+
+| Folder / file | Content | Documentation |
+|---|---|---|
+| **`Player 8/`** | | |
+| `sample_engine.py` | generates the 6502 program that plays samples and voices with exact timing | 3, sections 4 to 6; 2, section 5 |
+| `boot.s` | boot sector and disk routine | 4, sections 6 and 7 |
+| `loader.s` | loading, assignment to the cards, preparation of the events | 4, sections 4 to 6; 2, section 4 |
+| `menu.s` | menu, directory, card test | 4, section 2 |
+| `alf_player.s` | player for original ALF songs | 1, sections 3 to 8; 4, section 3 |
+| `build_player.py` | assembles the player into `PC Tools/player_system.bin` | 4, sections 6 and 7 |
+| **`PC Tools/`** | | |
+| `mc16konv.py` | converter: MIDI, MOD, ALF to songs with samples | 5, sections 3 to 7 |
+| `mc16werkzeug.py` | song and sample format, disk images, text form of songs | 2, sections 3 and 4; 5, section 8 |
+| `alfconv.py` | converter between ALF, MIDI and MP3 | 5, section 9 |
+| `alf.py` | ALF format, model of the original player, card simulation | 1 |
+| `alfdrums.py` | rules for drums in both directions | 5, sections 6 and 9 |
+| `midi2alf.py` | MIDI reader, assignment of voices, ALF writer | 5, sections 4 and 9 |
+| `prodos.py` | reads ProDOS disk images | 1, section 1 |
+| **`MIDI2ALF/`** | converter on the Apple II: `midi2alf.bas.txt` (Applesoft), `kern.s` (6502), `diskette.py` (makes disks) | 5, section 10 |
+| **`Demo Songs/`** | programs that create the demo songs and example files | 2, section 4 |
+| **`Tests/`** | emulator and checks, see the README there | 4, section 8; 5, section 11 |
+| **`Common/`** | `asm6502.py`, the assembler | |
+| **`Documentation Generator/`** | text and figures of the PDF files | |
+
+## Names
+
+Comments are English. Many names in the programs are German, as are all program messages. The most frequent ones:
+
+| German | English | German | English |
+|---|---|---|---|
+| Abschnitt | section | Raster | time grid |
+| Ausklang | release | Schlag, Schlagzeug | stroke, drums |
+| Diskette | disk | Seite | page; also: side |
+| Ereignis | event | Spur | track |
+| Fehler | error | Stimme | voice |
+| Hülle, Hüllkurve | envelope | Stück | piece of music |
+| Karte | card | Takt | bar; processor cycle |
+| laut | loud, volume | Teiler | divisor |
+| lesen, schreiben | read, write | Ton | tone (square wave) |
+| Pegel | level | Uhr | clock |

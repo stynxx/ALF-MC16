@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Builds everything in "Binaries" from "Source Code". Needs only Python 3.
+
+  python3 build_all.py [--check]          --check: only compare, write nothing to "Binaries"
+
+Binaries/MC16PLAYER8.dsk    bootable Player 8 with demo songs         Document 4
+Binaries/MC16SONGS.dsk      second disk: songs made by the converter  Document 5
+Binaries/MIDI2ALF.dsk       MIDI converter for the Apple II (no DOS)  Document 5, section 10
+Binaries/PC Tools/          converter and tools, ready to use         Document 5
+Binaries/Examples/          MIDI, MOD and ALF files to try
+"""
+
+import contextlib
+import filecmp
+import io
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOLS = os.path.join(HERE, "PC Tools")
+sys.path[:0] = [os.path.join(HERE, d) for d in ("Player 8", "PC Tools", "Demo Songs", "MIDI2ALF", "Common")]
+sys.dont_write_bytecode = True
+
+
+def build(out):
+    import build_player
+    import demo_songs
+    import mc16werkzeug as mw
+    import modbau
+    import ode_to_joy
+
+    path = lambda *p: os.path.join(out, *p)
+    save = lambda p, data: open(p, "wb").write(data)
+
+    # 1. The player itself (tracks 0-3). mc16werkzeug.py needs the file for new disks.
+    system, _ = build_player.system()
+    save(os.path.join(TOOLS, "player_system.bin"), system)
+
+    # 2. Examples
+    os.makedirs(path("Examples"))
+    save(path("Examples", "ode to joy.mid"), ode_to_joy.ode_to_joy_midi())
+    save(path("Examples", "sternenflug.mod"), modbau.bau())
+    save(path("Examples", "ode example.alf"), ode_to_joy.ode_example())
+
+    # 3. Demo disk
+    disk = build_player.leer(system)
+    for name, content in demo_songs.all_files().items():
+        disk.schreibe(name, content)
+    ode = ode_to_joy.ode_example()
+    disk.schreibe("M:ODE EXAMPLE", struct.pack("<H", len(ode)) + ode, 1)
+    save(path("MC16PLAYER8.dsk"), disk.d)
+
+    # 4. Song disk, made with the converter exactly as a user would do it
+    save(path("MC16SONGS.dsk"), build_player.leer(system).d)
+    tmp = tempfile.mkdtemp()
+    for args in (["ode to joy.mid"], ["sternenflug.mod"], ["ode to joy.mid", "--alf"]):
+        run(
+            [os.path.join(TOOLS, "mc16konv.py"), path("Examples", args[0]), *args[1:]]
+            + ["--disk", path("MC16SONGS.dsk"), "-o", tmp]
+        )
+    shutil.rmtree(tmp)
+
+    # 5. MIDI2ALF as data disk without DOS
+    run(
+        [
+            os.path.join(HERE, "MIDI2ALF", "diskette.py"),
+            path("MIDI2ALF.dsk"),
+            path("Examples", "ode to joy.mid"),
+        ]
+    )
+
+    # 6. Tools for the PC: a copy of the source folder
+    shutil.copytree(TOOLS, path("PC Tools"), ignore=shutil.ignore_patterns("__pycache__"))
+
+
+def run(args):
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    r = subprocess.run([sys.executable, *args], capture_output=True, text=True, env=env)
+    if r.returncode:
+        sys.exit(r.stdout + r.stderr)
+
+
+def files(root):
+    return sorted(os.path.relpath(os.path.join(d, f), root) for d, _, F in os.walk(root) for f in F)
+
+
+def main():
+    target = os.path.join(HERE, "..", "Binaries")
+    new = os.path.join(tempfile.mkdtemp(), "Binaries")
+    os.makedirs(new)
+    with contextlib.redirect_stdout(io.StringIO()):
+        build(new)
+    different = 0
+    for f in files(new):
+        old = os.path.join(target, f)
+        same = os.path.exists(old) and filecmp.cmp(old, os.path.join(new, f), shallow=False)
+        different += not same
+        if "--check" not in sys.argv and not same:
+            os.makedirs(os.path.dirname(old), exist_ok=True)
+            shutil.copyfile(os.path.join(new, f), old)
+        print("unchanged" if same else "different" if "--check" in sys.argv else "written  ", f)
+    shutil.rmtree(os.path.dirname(new))
+    return 1 if different and "--check" in sys.argv else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
