@@ -1,4 +1,4 @@
-ALFMP (ALF Music Player)
+ALFMP8 (ALF Music Player 8)
 
 The Menu
 
