@@ -2,8 +2,10 @@
 ;
 ; Documentation: "1 ALF Music File Format.pdf", sections 3 to 8 (commands, envelopes, time, channels)
 ;                "4 Player 8 Manual and Internals.pdf", section 3 (differences from the engine for samples)
-; Independent implementation of the procedure in chapter 9 of the ALF manual. The constants KRAMP,
-; KCLAMP, KCMD and KNOTE (set in build_player.py) compensate for the different calculation time.
+; Independent implementation of the procedure in chapter 9 of the ALF manual. The original
+; subtracts the time it needs from the delay loop, but never below zero. To keep the tempo of dense
+; songs, this player subtracts the same amounts and waits where its own code is faster. The waiting
+; times WRAMP, WCLAMP and WNOTE (units of 11 cycles) are set in build_player.py.
 ; ---- Plays original ALF songs on the MC16 (real-time envelopes as in chapter 9 of the ALF manual) ----
 ; Cards as set in the menu; stereo byte of the song. If cards are missing, the first parts have priority.
 RATE   = $B8
@@ -184,7 +186,11 @@ QUIT   RTS
 TICK   LDA $C000
        BMI KEYEND
        LDA RATE
-       STA DLY
+       SEC
+       SBC #1             ; fixed part of the calculation time
+       BCS TICK1
+       LDA #0
+TICK1  STA DLY
        LDX #0
 ; Envelope: the loudness moves towards its target
 ENV    LDA CURH,X
@@ -229,7 +235,8 @@ STORE  LDA AT1
        STA CURL,X
        LDA AT2
        STA CURH,X
-       LDA #CRRAMP
+       LDA #256-12        ; credit of the original for a step of the envelope
+       LDY #WRAMP
        BNE SEND
 CLAMP  LDA DESL,X
        STA CURL,X
@@ -239,19 +246,22 @@ CLAMP  LDA DESL,X
        STA DESL,X
        LDA CSUH,X
        STA DESH,X
-       LDA #CRCLAMP
+       LDA #256-15        ; ... and for the last step
+       LDY #WCLAMP
 SEND   CLC
        ADC DLY
        BCS SEND1
        LDA #0
 SEND1  STA DLY
+       JSR WUNIT
        LDY PORT,X         ; 0 = part without channel
        BEQ ENVN
        STY SENDA+1
        LDA CURH,X
        AND MUTE,X
 SENDA  STA $C0FF
-ENVN   INX
+ENVN   JSR W12
+       INX
        CPX N
        BNE ENV
 ; Time and commands
@@ -279,14 +289,19 @@ WAIT   SBC #1
        BIT $C064
        BCS WAIT
        JMP TICK
+; Wait Y units of 11 cycles
+WUNIT  NOP
+       BIT $C064
+       DEY
+       BNE WUNIT
+       RTS
 ; Fetch a command
 CMD    JSR W28
-       JSR W12
        LDA PL,X
        STA APT
        LDA PH,X
        STA APT+1
-       LDA #CRCMD
+       LDA #256-16        ; credit of the original for a command
        CLC
        ADC DLY
        BCS CMD1
@@ -385,7 +400,9 @@ NOT5   LDA PVOL,X
        STA CDEL,X
        LDA PDEH,X
        STA CDEH,X
-       LDA #CRNOTE
+       LDY #WNOTE
+       JSR WUNIT
+       LDA #256-39        ; credit of the original for a note: 55 in total
        CLC
        ADC DLY
        BCS NOT6
@@ -614,11 +631,6 @@ WO6    CLC
        ORA #$80
        ORA AT2
        RTS
-; Time compensation in units of 11 cycles (as 256-x)
-CRRAMP = 256-KRAMP
-CRCLAMP = 256-KCLAMP
-CRCMD  = 256-KCMD
-CRNOTE = 256-KNOTE
 POFF   DB 0,18,36,54,72,90,108
 DIVL   DB <64800,<62956,<61164,<59422,<57731,<56088,<54491,<52940,<51433,<49969,<48547,<47165,<45821,<44517,<43249,<42018,<40822,<39660,<38531,<37434,<36369,<35333,<34327,<33350
 DIVH   DB >64800,>62956,>61164,>59422,>57731,>56088,>54491,>52940,>51433,>49969,>48547,>47165,>45821,>44517,>43249,>42018,>40822,>39660,>38531,>37434,>36369,>35333,>34327,>33350

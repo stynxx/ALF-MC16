@@ -13,6 +13,7 @@
  *
  * Documentation: "4 Player 8 Manual and Internals.pdf", section 8 (checks)
  */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -113,21 +114,43 @@ static void nibble(u8 *d) {
         NL[tr] = n;
     }
 }
+/* Head as in a real drive: every magnet that is switched on pulls, with a force like the sine of the distance.
+ * The head needs about 1.5 ms per quarter track. A magnet left on by mistake can hold the head, as in reality. */
+static int mag[2], qpos[2] = {68, 100}; /* magnets on (bits), head position in quarter tracks */
+static unsigned long long headt;
+static void headrun(void) {
+    while (T - headt >= 1530) {
+        int moved = 0;
+        for (int d = 0; d < 2; d++) {
+            double f = 0;
+            for (int p = 0; p < 4; p++)
+                if (mag[d] >> p & 1)
+                    f += sin((((2 * p - qpos[d]) % 8 + 8) % 8) * 3.14159265358979 / 4);
+            int n = qpos[d] + (f > 1e-6) - (f < -1e-6);
+            n = n < 0 ? 0 : n > 139 ? 139 : n;
+            if (n != qpos[d]) {
+                qpos[d] = n;
+                moved = 1;
+            }
+        }
+        if (!moved) {
+            headt = T;
+            return;
+        }
+        headt += 1530;
+    }
+}
 static u8 dsk(u16 a) {
     int r = a & 15;
+    headrun();
     if (r < 8) {
-        if (r & 1) {
-            int p = r >> 1;
-            if (((hs + 1) & 3) == p) {
-                if (hs < 68)
-                    hs++;
-            } else if (((hs + 3) & 3) == p) {
-                if (hs > 0)
-                    hs--;
-            }
+        int p = r >> 1;
+        if ((mag[dr] >> p & 1) != (r & 1)) {
+            mag[dr] ^= 1 << p;
             steps++;
         }
     }
+    hs = qpos[dr] & 1 ? qpos[dr] / 2 | 1 : qpos[dr] / 2; /* only whole tracks are readable */
     if (r == 9)
         on = 1;
     if (r == 8)
@@ -389,6 +412,12 @@ static void mech(int dr, int t, int log, int wrt) { /* head movement and rotatio
     T += (unsigned long long)((w + 1) * rev / 16 + (wrt ? 0.012 : 0.008) * c);
     moff = T + (unsigned long long)c;
 }
+static void refresh(int d) { /* a sector was written: rebuild the nibble tracks read by the controller ROM */
+    int o = dr;
+    dr = d;
+    nibble(D[d]);
+    dr = o;
+}
 static void rwts() {
     int io = A << 8 | Y;
     int cmd = M[io + 12], dr = M[io + 2] - 1, t = M[io + 4], se = M[io + 5];
@@ -425,6 +454,8 @@ static void rwts() {
         for (int i = 0; i < 256; i++)
             q[i] = M[(u16)(buf + i)];
         wrd |= 1 << dr;
+        if (dr == 0 || dda)
+            refresh(dr);
         secw++;
     }
     M[io + 15] = t;
@@ -487,7 +518,7 @@ int main(int c, char **v) {
     if (getenv("KEYAT"))
         KEYAT = atof(getenv("KEYAT"));
     if (getenv("HS"))
-        hs = atoi(getenv("HS"));
+        qpos[0] = 2 * atoi(getenv("HS"));
     u8 bt[] = {0xa2, 0x20, 0xa0, 0x00, 0xa2, 0x03, 0x86, 0x3c, 0xa9, 0,    0x85, 0x26, 0x85, 0x3d,
                0x85, 0x41, 0xa9, 8,    0x85, 0x27, 0xa2, 0x60, 0x86, 0x2b, 0x4c, 0x5c, 0xc6};
     {

@@ -8,7 +8,8 @@ mc16werkzeug.py copies this file to every new player disk. Needs only Python 3.
 Documentation: "4 Player 8 Manual and Internals.pdf", sections 6 (memory) and 7 (disk);
                "3 Playing Samples on the MC16.pdf", section 5 (engine)
 Order: sample_engine.py generates the engine; its addresses are passed as symbols to loader.s, menu.s and
-alf_player.s, which are assembled as one source; boot.s is separate."""
+alf_player.s, which are assembled as one source; boot.s is separate. system() returns the
+self-starting version, dos_file() the version for DOS 3.3 (dos_start.s in front of the same program)."""
 
 import sys
 import os
@@ -22,11 +23,12 @@ import mc16werkzeug as mw
 
 N, K, B = 74, 3, 3  # 74 cycles per value, 3 sample DACs, 3 slots per register write (Document 2, section 5)
 STROM = 0x26  # first page of the event stream
-ZEIT = dict(KRAMP=3, KCLAMP=3, KCMD=5, KNOTE=1)  # time compensation of the ALF player (Document 4, section 3)
+ZEIT = dict(WRAMP=6, WCLAMP=11, WNOTE=14)  # time compensation of the ALF player (Document 4, section 3)
 
 
-def system():
-    """Returns the four system tracks 0-3 as bytes, and the symbol table"""
+def assemble(lang):
+    """Assemble all parts with the screen texts of a language ("de" or "en").
+    Returns (boot sector, its symbols, memory image $0900-$FDFF, part 2 for $D000, symbols)"""
     code, kreuz = dk.lege(dk.engine(N, K, B, STROM, 0x60, (), [(0xC090, 0), (0xC0A0, 1), (0xC0B0, 2)]), 0x900)
     org, c, sym, lst = asm6502.assemble("\n".join(code))
     assert (
@@ -70,9 +72,14 @@ def system():
             **ZEIT,
         ).items()
     )
+    bo, b, bs, _ = asm6502.assemble(open(HD + "boot.s").read())
+    assert len(b) <= 256 and bs["RDSEC"] == 0x0804
+    q += "NEUST = %d\n" % bs["NEUST"]
     o, m, s, _ = asm6502.assemble(
         q
-        + "".join(open(HD + x).read() + "\n" for x in ("loader.s", "menu.s", "alf_player.s"))
+        + "".join(
+            open(HD + x).read() + "\n" for x in ("loader.s", "menu.s", f"texts_{lang}.s", "alf_player.s")
+        )
         + "ENDEB = *\n"
     )
     l1 = s["ENDEH"] - 0xF100
@@ -82,23 +89,35 @@ def system():
         "Engine $%04X-$%04X, free bytes: part 1 %d, part 2 %d"
         % (org, org + len(c) - 1, 0xFE00 - s["ENDEH"], 0xE000 - s["ENDEB"])
     )
-    # memory image -> sectors: boot sector, engine ($0900-$1FFF), part 1 ($F100-$FDFF), track 3 = part 2
     mem = bytearray(65536)
     mem[org : org + len(c)] = c
     mem[dk.TAB * 256 : dk.TAB * 256 + 256] = bytes(tab)
     mem[0xF100 : 0xF100 + l1] = t1
-    bo, b, bs, _ = asm6502.assemble(open(HD + "boot.s").read())
-    assert len(b) <= 256 and bs["RDSEC"] == 0x0804
+    return b.ljust(256, b"\0"), bs, mem, t2.ljust(4096, b"\0"), s
+
+
+def system(lang="de"):
+    """Self-starting version: returns the four system tracks 0-3 as bytes, and the symbol table"""
+    b, _, mem, t2, s = assemble(lang)
+    # memory image -> sectors: boot sector, engine ($0900-$1FFF), part 1 ($F100-$FDFF), track 3 = part 2
     spuren = bytearray(4 * 4096)
-    spuren[: len(b)] = b
+    spuren[:256] = b
     for i, pg in enumerate([*range(9, 0x20), *range(0xF1, 0xFE)]):
         t, k = (0, 15 - i) if i < 15 else (1 + (i - 15) // 16, 15 - (i - 15) % 16)
         spuren[(t * 16 + k) * 256 : (t * 16 + k) * 256 + 256] = mem[pg * 256 : pg * 256 + 256]
-    t2 = t2.ljust(4096, b"\0")
     for i in range(16):
         k = 15 - i
         spuren[(3 * 16 + k) * 256 : (3 * 16 + k) * 256 + 256] = t2[i * 256 : i * 256 + 256]
     return bytes(spuren), s
+
+
+def dos_file(lang="en"):
+    """Version for DOS 3.3: returns (load address, program) for a binary file that is started with BRUN"""
+    b, bs, mem, t2, s = assemble(lang)
+    q = f"STARTD = {s['STARTD']}\nENT = {bs['ENT']}\n"
+    org, stub, _, _ = asm6502.assemble(q + open(HD + "dos_start.s").read())
+    assert len(stub) <= 256
+    return org, stub.ljust(256, b"\0") + b + bytes(mem[0x900:0x2000] + mem[0xF100:0xFE00]) + t2
 
 
 def leer(spuren):

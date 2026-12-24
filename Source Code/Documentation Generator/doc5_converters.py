@@ -96,6 +96,8 @@ d.table(
         ["<code>--samples 1,3</code>", "MOD: play these instruments as samples"],
         ["<code>--toene 2,5</code>", "MOD: play these instruments as square waves"],
         ["<code>--ohne-samples</code>", "use square waves only"],
+        ["<code>--oktave N</code>", "move all square waves by N octaves (-3 to 3)"],
+        ["<code>--akkorde</code>, <code>--einzeltoene</code>", "MOD, chord samples: always all tones, or only the lowest tone"],
         ["<code>--sekunden N</code>", "convert only the first N seconds"],
         [
             "<code>--alf</code>",
@@ -185,7 +187,7 @@ g.arrow((110, 268), (110, 304), (198, 304))
 g.arrow((530, 268), (530, 304), (442, 304))
 d.fig(g, "Conversion of a module.")
 d.p(
-    "The converter finds the pitch of a melodic instrument by autocorrelation: it searches for the shift at which the waveform matches itself best. The loudness curve of the sample is measured in short steps and multiplied by the volume from the pattern. A plucked bass thus still sounds plucked, although it is now a square wave."
+    "The converter finds the pitch of a melodic instrument by autocorrelation: it searches for the shift at which the waveform matches itself best. For a recorded chord this shift belongs to a tone one to three octaves below the chord, which nobody hears. The spectrum therefore decides about the octave: if the found tone is missing in it, the lowest clear partial counts, and the other partials within the next octave are the chord tones. Free voices play them if the song still fits into memory; otherwise only the lowest tone is played. Very low instruments and notes below 54 Hz are raised by octaves, because square waves are thin and unclear there. The loudness curve of the sample is measured in short steps and multiplied by the volume from the pattern. A plucked bass thus still sounds plucked, although it is now a square wave."
 )
 d.p(
     "The program prints its decision for every instrument, for example <code>1:Sample, 4:Ton</code> (<i>Ton</i> = tone, square wave). If a sound is in the wrong group, <code>--samples</code> and <code>--toene</code> correct it."
@@ -294,6 +296,11 @@ d.table(
 d.p(
     "The program asks for the card, drums, drives, file and song name, and shows the progress during the conversion. It is simpler than the PC version: tempo changes are averaged, there are no quarter tones and no subroutines, and envelopes depend only on the instrument group. It cannot produce songs with samples or read MOD files, because the memory of the Apple II is too small for that work. Player 8 plays its ALF songs directly."
 )
+d.h3("English disk with menu: ALFMUSIC.dsk")
+d.p(
+    "This disk combines MIDI2ALF and Player 8, both with English texts. A menu starts the programs and shows a description. Four short MIDI files and three songs for the player are included. The menu appears after booting, or after <code>RUN HELLO</code> if the disk has no DOS. The following command makes a bootable copy:"
+)
+d.pre("python3 build_dos_disk.py ALFMUSIC.dsk --dos MY_DOS33.dsk")
 d.h2("How the results were checked")
 d.table(
     ["Test", "Result"],
@@ -319,11 +326,16 @@ d.table(
     [
         ["<code>Binaries/PC Tools/</code>", "converter and tools with the drum samples, ready to use"],
         ["<code>Binaries/MIDI2ALF.dsk</code>", "converter for the Apple II (section 10)"],
+        ["<code>Binaries/ALFMUSIC.dsk</code>", "English disk with menu, converter and player (section 10)"],
         ["<code>Binaries/Examples/</code>", "a MIDI file, a module and an ALF song to try"],
         ["<code>Source Code/PC Tools/</code>", "the same programs for development"],
         [
             "<code>Source Code/MIDI2ALF/</code>",
             "sources of the Apple II converter, and <code>diskette.py</code>",
+        ],
+        [
+            "<code>Source Code/DOS 3.3 Disk/</code>",
+            "menu, description and build program of <code>ALFMUSIC.dsk</code>",
         ],
         ["<code>Source Code/Demo Songs/</code>", "programs that create the demo songs and examples"],
         ["<code>Source Code/Tests/</code>", "comparison with libopenmpt, checks in the emulator"],

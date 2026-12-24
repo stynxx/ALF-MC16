@@ -1,0 +1,74 @@
+MC16 Disk Studio 1.1
+====================
+Wandelt MIDI-, MOD- und ALF-Musik für die ALF MC16 um und bearbeitet
+Disketten für den Player 8. Deutsch und Englisch, umschaltbar oben rechts.
+
+
+1. App bauen (einmalig)
+-----------------------
+Du brauchst Python 3.9 bis 3.14 und eine Internetverbindung.
+Falls Python fehlt: https://www.python.org/downloads/macos/ installieren.
+
+  a) Diesen Ordner an einen festen Platz legen, zum Beispiel in "Dokumente".
+  b) Das Programm "Terminal" öffnen.
+  c) bash und ein Leerzeichen tippen, die Datei "App bauen.command" in das
+     Terminalfenster ziehen und Return drücken.
+
+Das Skript lädt die nötigen Bibliotheken (etwa 150 MB) in den Ordner
+".umgebung" und baut dann "MC16 Disk Studio.app". Dein übriges System wird
+nicht verändert. Die fertige App kannst du nach "Programme" ziehen. Danach
+darfst du diesen Ordner löschen.
+
+Der Weg über das Terminal ist nötig, weil macOS heruntergeladene Skripte
+beim Doppelklick sperrt.
+
+Klappt das Bauen nicht: genauso "Ohne Bauen starten.command" benutzen.
+Das Programm läuft dann direkt, ohne App.
+
+
+2. Bedienung
+------------
+Links die Musik, rechts die Diskette.
+
+  1. Musikdateien in das linke Feld ziehen. Sie werden sofort umgewandelt.
+  2. "Anhören" spielt eine berechnete Klangvorschau.
+  3. Rechts "Neu" oder "Öffnen" wählen. Ein Abbild kann man auch in das
+     rechte Feld ziehen.
+  4. "Auf die Diskette", danach "Sichern".
+
+Einstellungen für die gewählte Datei:
+  Titel        Name im Menü des Players (höchstens 21 Zeichen)
+  Klang        Töne und Samples: neues Format mit Samples
+               nur Töne: neues Format ohne Samples
+               klassischer ALF-Song: braucht wenig Platz, keine Samples
+  Tonlage      verschiebt alle Rechtecktöne um ganze Oktaven
+  Akkorde      bei MOD-Dateien mit Akkord-Samples: alle Töne oder nur der
+               tiefste. "Automatisch" spielt alle, wenn der Speicher reicht.
+  Höchstens    kürzt lange Stücke (MOD und ALF)
+  Instrumente  bei MOD-Dateien: jedes Instrument als Sample oder als Ton
+Nach jeder Änderung wird neu umgewandelt.
+
+Eine ALF-Diskette (.dsk, .do, .po) im linken Feld: Du wählst Songs daraus
+aus und kannst sie unverändert übernehmen.
+
+Auf der Diskette kannst du Songs anhören, umbenennen, exportieren und
+löschen. Beim Löschen gehen auch die Samples weg, die kein anderer Song mehr
+braucht. "Bearbeiten > Widerrufen" macht Änderungen rückgängig.
+
+Gesichert wird erst, wenn du es sagst. Beim ersten Sichern einer
+vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
+
+
+3. Gut zu wissen
+----------------
+- "Speicher 160 von 182": So viele Speicherseiten braucht der Song auf dem
+  Apple II. Zu lange Songs kürzt das Programm und zeigt es an.
+- Meldet das Programm einen alten Startsektor, bleibt diese Diskette in
+  echten Laufwerken stehen. "Player erneuern" behebt das, die Songs bleiben.
+- Bei Demo-Disketten mit Titelbild ist der erste Song die Titelmusik. Vor
+  dem Löschen oder Ersetzen kommt eine Warnung.
+- Bearbeitet werden DOS-3.3-Abbilder mit 140 KB (.dsk, .do), keine
+  ProDOS-Abbilder.
+- Die Vorschau ist berechnet. Echte Karten können etwas anders klingen.
+
+Herkunft und Lizenz der Schlagzeug-Samples: ../THIRD_PARTY.md

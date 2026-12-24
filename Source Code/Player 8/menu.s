@@ -1,8 +1,7 @@
 ; Player 8 for the ALF MC16 - part 2: menu, directory, card test
 ;
 ; Documentation: "4 Player 8 Manual and Internals.pdf", section 2 (keys, messages) and section 7 (disk)
-; Runs in bank 1 of the language card at $D000. The screen texts are German; table 1 in
-; Document 4 translates them.
+; Runs in bank 1 of the language card at $D000. The screen texts are in texts_de.s and texts_en.s.
 ; ==================== Part 2: $D000 in bank 1: menu, directory, card test, ALF player ====================
        ORG $D000
 ZEILEN = 13               ; visible list lines (screen lines 5-17)
@@ -84,8 +83,12 @@ KEY    LDA $C000
        CMP #$CC           ; L: read directory
        BEQ KLES
        CMP #$D4           ; T: card test
+       BEQ KTEST
+       CMP #$9B           ; ESC: leave the player
        BNE KEY
-       JMP TEST
+       JSR INITK
+       JMP NEUST
+KTEST  JMP TEST
 KRET   JMP START1
 KAB    LDA #1
        BNE KSCH
@@ -604,55 +607,4 @@ TARTLO DB 0,5
 TART   DB "SONG ALF  "
 ZLO    DB $80+4,$00+4,$80+4,$28+4,$A8+4,$28+4,$A8+4,$28+4,$A8+4,$28+4,$A8+4,$50+4,$D0+4
 ZHI    DB 6,7,7,4,4,5,5,6,6,7,7,4,4
-ZKART  = $0480+10
-ZSLOTS = $0480+20
-ZSEITE = $0480+35
-ZLAUF  = $0500+12
-ZSLOT  = $05D0+7
-ZKANAL = $05D0+16
-ZFEHLT = $05D0+17
-TMENU  DW $0400+4
-       DB "ALF MC16 PLAYER 8 - ALF UND SAMPLES",0
-       DW $0480+1
-       DB "K:KARTEN    S:SLOT        P:SEITE",0
-       DW $0500+1
-       DB "D:LAUFWERK    L:LESEN  W:WIEDERH. NEIN",0
-       DW $0580
-       DB "----------------------------------------",0
-       DW $0550
-       DB "----------------------------------------",0
-       DW $05D0+1
-       DB "PFEILE:WAEHLEN  RETURN:SPIELEN  T:TEST",0
-       DW 0
-TEIN   DW $0500+35
-       DB "JA  ",0
-       DW 0
-TLEER  DW $0728+4
-       DB "KEINE SONGS GEFUNDEN. ANDERE",0
-       DW $07A8+4
-       DB "DISKETTE EINLEGEN UND L DRUECKEN",0
-       DW 0
-TDIR   DW $05D0
-       DB " LESE VERZEICHNIS ...                   ",0
-       DW 0
-TLADE  DW $05D0
-       DB " LADE VON DISKETTE ...                  ",0
-       DW 0
-TPLAY  DW $05D0
-       DB " SPIELT - JEDE TASTE STOPPT             ",0
-       DW 0
-TSLOT  DW $05D0
-       DB "  SLOT    SPIELT - TASTE STOPPT         ",0
-       DW 0
-TTEST  DW $05D0
-       DB "  SLOT    KANAL                         ",0
-       DW 0
-TFEHLT DW $05D0
-       DB " SAMPLE FEHLT:                          ",0
-       DW 0
-TGROSS DW $05D0
-       DB " ZU GROSS FUER 64K - TASTE DRUECKEN     ",0
-       DW 0
-TFORM  DW $05D0
-       DB " UNBEKANNTES FORMAT - TASTE DRUECKEN    ",0
-       DW 0
+; The screen texts follow in texts_de.s or texts_en.s

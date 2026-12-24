@@ -1,0 +1,231 @@
+"""All texts of the user interface: key -> (German, English), and the translation of the converter's messages"""
+import re
+
+T = {
+    "titel": ("MC16 Disk Studio", "MC16 Disk Studio"),
+    "sprache": ("Sprache", "Language"),
+    "m_datei": ("Ablage", "File"),
+    "m_bearb": ("Bearbeiten", "Edit"),
+    "m_hilfe": ("Hilfe", "Help"),
+    "kopf_musik": ("1 · Musik", "1 · Music"),
+    "kopf_disk": ("2 · Diskette", "2 · Disk"),
+    "hierher": (
+        "MIDI-, MOD- oder ALF-Dateien hierher ziehen",
+        "Drop MIDI, MOD or ALF files here",
+    ),
+    "hierher_disk": (
+        "Diskettenabbild (.dsk) hierher ziehen\noder „Neu“ wählen",
+        "Drop a disk image (.dsk) here\nor choose “New”",
+    ),
+    "waehlen": ("Musik öffnen …", "Open music …"),
+    "entfernen": ("Entfernen", "Remove"),
+    "sp_titel": ("Titel", "Title"),
+    "sp_art": ("Art", "Type"),
+    "sp_ergebnis": ("Ergebnis", "Result"),
+    "sp_sektoren": ("Sektoren", "Sectors"),
+    "sp_hinweis": ("Hinweis", "Note"),
+    "einst": ("Einstellungen", "Settings"),
+    "f_titel": ("Titel:", "Title:"),
+    "f_klang": ("Klang:", "Sound:"),
+    "f_dauer": ("Höchstens:", "At most:"),
+    "f_oktave": ("Tonlage:", "Pitch:"),
+    "okt_0": ("wie erkannt", "as detected"),
+    "okt_1": ("{n} Oktave", "{n} octave"),
+    "okt_n": ("{n} Oktaven", "{n} octaves"),
+    "f_akkorde": ("Akkorde:", "Chords:"),
+    "ak_": ("automatisch", "automatic"),
+    "ak_akkorde": ("mehrstimmig (Song wird evtl. kürzer)", "all tones (song may get shorter)"),
+    "ak_einzeltoene": ("nur der tiefste Ton", "lowest tone only"),
+    "sek_ganz": ("ganzes Stück", "whole piece"),
+    "k_samples": ("Töne und Samples", "Tones and samples"),
+    "k_toene": ("nur Töne, ohne Samples", "tones only, no samples"),
+    "k_alf": ("klassischer ALF-Song", "classic ALF song"),
+    "instr": ("Instrumente des Moduls:", "Instruments of the module:"),
+    "i_auto": ("automatisch", "automatic"),
+    "i_sample": ("Sample", "sample"),
+    "i_ton": ("Ton", "tone"),
+    "ohne_namen": ("ohne Namen", "unnamed"),
+    "hoeren": ("▶  Anhören", "▶  Listen"),
+    "stopp": ("■  Stopp", "■  Stop"),
+    "auf_disk": ("Auf die Diskette  →", "Add to disk  →"),
+    "neu": ("Neu", "New"),
+    "oeffnen": ("Öffnen …", "Open …"),
+    "sichern": ("Sichern", "Save"),
+    "sichern_als": ("Sichern als …", "Save as …"),
+    "umbenennen": ("Umbenennen …", "Rename …"),
+    "export": ("Exportieren …", "Export …"),
+    "loeschen": ("Löschen", "Delete"),
+    "widerruf": ("Widerrufen", "Undo"),
+    "beenden": ("Beenden", "Quit"),
+    "ueber": ("Über MC16 Disk Studio", "About MC16 Disk Studio"),
+    "samples_zeigen": ("Samples und andere Dateien anzeigen", "Show samples and other files"),
+    "unbenannt": ("Neue Diskette", "New disk"),
+    "geaendert": ("geändert", "edited"),
+    "frei": ("{frei} von {alle} Sektoren frei", "{frei} of {alle} sectors free"),
+    "keine_disk": ("Keine Diskette geöffnet", "No disk open"),
+    "start_aktuell": ("startet mit Player 8", "boots with Player 8"),
+    "start_anders": ("startet mit einer anderen Player-Fassung", "boots with another version of the player"),
+    "start_48": ("startet mit Player 8 für 48 KB", "boots with Player 8 for 48K"),
+    "start_dos": ("ohne eigenen Player, für Laufwerk 2 geeignet", "no player of its own, usable in drive 2"),
+    "alt": (
+        "Diese Diskette hat noch den alten Startsektor und bleibt in echten Laufwerken stehen.",
+        "This disk still has the old boot sector and hangs in real disk drives.",
+    ),
+    "alt_knopf": ("Player erneuern", "Update player"),
+    "alt_ok": ("Player erneuert. Bitte noch sichern.", "Player updated. Please save the disk."),
+    "a_song": ("Song", "Song"),
+    "a_alf": ("ALF-Song", "ALF song"),
+    "a_sample": ("Sample", "Sample"),
+    "a_test": ("Testlied", "Test song"),
+    "a_bild": ("Titelbild", "Title picture"),
+    "a_andere": ("Datei", "File"),
+    "wartet": ("wartet …", "waiting …"),
+    "rechnet": ("wird umgewandelt …", "converting …"),
+    "fehler": ("Fehler", "Error"),
+    "erg_song": ("{dauer} · Speicher {seiten} von {max}", "{dauer} · memory {seiten} of {max}"),
+    "erg_alf": ("{dauer} · {kb} KB", "{dauer} · {kb} KB"),
+    "fehlt": ("Sample fehlt: {namen}", "missing sample: {namen}"),
+    "gesperrt": ("gesperrt", "locked"),
+    "bereit": ("Bereit", "Ready"),
+    "spielt": ("Klangvorschau: {titel}", "Preview: {titel}"),
+    "vorbereiten": ("Klangvorschau wird berechnet: {titel}", "Calculating preview: {titel}"),
+    "kein_ton": (
+        "Auf diesem Rechner wurde kein Programm zum Abspielen gefunden.",
+        "No program for playing sound was found on this computer.",
+    ),
+    "zugefuegt": ("Auf die Diskette gelegt: {namen}. Bitte noch sichern.", "Added to the disk: {namen}. Please save it."),
+    "gesichert": ("Gesichert: {pfad}", "Saved: {pfad}"),
+    "gesichert_bak": (
+        "Gesichert: {pfad} (die vorherige Fassung liegt daneben als .bak)",
+        "Saved: {pfad} (the previous version is next to it as .bak)",
+    ),
+    "geloescht": ("Gelöscht: {namen}", "Deleted: {namen}"),
+    "exportiert": ("Exportiert nach {pfad}", "Exported to {pfad}"),
+    "f_sichern": (
+        "Die Änderungen an „{name}“ sind noch nicht gesichert.",
+        "The changes to “{name}” have not been saved.",
+    ),
+    "verwerfen": ("Nicht sichern", "Don’t save"),
+    "abbrechen": ("Abbrechen", "Cancel"),
+    "ok": ("OK", "OK"),
+    "ersetzen": ("Ersetzen", "Replace"),
+    "f_ersetzen": (
+        "„{name}“ ist schon auf der Diskette. Ersetzen?",
+        "“{name}” is already on the disk. Replace it?",
+    ),
+    "f_ersetzen_datei": ("„{name}“ gibt es in diesem Ordner schon. Ersetzen?", "“{name}” already exists in this folder. Replace it?"),
+    "f_loeschen": ("{namen} von der Diskette löschen?", "Delete {namen} from the disk?"),
+    "f_mit_samples": (
+        "Samples, die dann kein Song mehr braucht, werden mitgelöscht: {namen}",
+        "Samples that no other song needs will be deleted too: {namen}",
+    ),
+    "f_benutzt": (
+        "Achtung: Diese Samples werden noch von Songs gebraucht: {namen}",
+        "Attention: songs still need these samples: {namen}",
+    ),
+    "f_titelmusik": (
+        "Diese Diskette hat ein Titelbild. Der erste Song ist ihre Titelmusik; ohne ihn oder mit einem anderen "
+        "Song startet die Demo nicht mehr richtig.",
+        "This disk has a title picture. The first song is its title music; without it, or with a different song, "
+        "the demo no longer starts correctly.",
+    ),
+    "trotzdem": ("Trotzdem", "Continue"),
+    "f_neuername": ("Neuer Name (höchstens {n} Zeichen):", "New name (at most {n} characters):"),
+    "f_name_da": ("Diesen Namen gibt es schon auf der Diskette.", "This name already exists on the disk."),
+    "f_name_leer": ("Bitte einen Namen eingeben.", "Please enter a name."),
+    "zu_gross48": (
+        "Der Song braucht {seiten} Speicherseiten, der 48-KB-Player dieser Diskette hat nur {max}.",
+        "The song needs {seiten} pages of memory; the 48K player on this disk has only {max}.",
+    ),
+    "streit": (
+        "Auf der Diskette gibt es schon andere Samples mit denselben Namen: {namen}. Nimm für diesen Song eine andere Diskette.",
+        "The disk already has different samples with the same names: {namen}. Use another disk for this song.",
+    ),
+    "voll": (
+        "Die Diskette ist zu voll: {noetig} Sektoren nötig, {frei} frei. Lösche zuerst etwas oder nimm eine neue Diskette.",
+        "The disk is too full: {noetig} sectors needed, {frei} free. Delete something first or use a new disk.",
+    ),
+    "wahl_songs": ("ALF-Songs auswählen", "Select ALF songs"),
+    "wahl_text": ("Songs auf {name}:", "Songs on {name}:"),
+    "alle": ("Alle", "All"),
+    "keine_songs": ("Auf {name} sind keine ALF-Songs.", "There are no ALF songs on {name}."),
+    "unbekannt": ("Unbekannter Dateityp: {name}", "Unknown file type: {name}"),
+    "filter_musik": ("Musik und ALF-Disketten", "Music and ALF disks"),
+    "filter_disk": ("Diskettenabbild", "Disk image"),
+    "e_160": (
+        "Kein DOS-3.3-Abbild mit 140 KB in DOS-Sektorfolge (.dsk oder .do).",
+        "Not a 140K DOS 3.3 image in DOS sector order (.dsk or .do).",
+    ),
+    "e_kaputt": ("Das Verzeichnis der Diskette ist beschädigt.", "The catalog of the disk is damaged."),
+    "e_unklar": ("Unerwarteter Fehler", "Unexpected error"),
+    "ueber_text": (
+        "Wandelt MIDI-, MOD- und ALF-Musik für die ALF MC16 um und bearbeitet Disketten für den Player 8.\n\n"
+        "Die Klangvorschau ist berechnet. Auf den echten Karten kann es etwas anders klingen.",
+        "Converts MIDI, MOD and ALF music for the ALF MC16 and edits disks for Player 8.\n\n"
+        "The preview is calculated. The real cards can sound slightly different.",
+    ),
+}
+
+# messages of the converters (German) -> English
+M = [
+    (r"zu lang fuer 64K: auf (\d+) von (\d+) s gekuerzt", r"too long for 64K: shortened to \1 of \2 s"),
+    (r"passt nicht in den Speicher", "does not fit into the memory"),
+    (r"(\d+) gleichzeitige Schlaege ohne freie Spur weggelassen", r"\1 simultaneous drum hits left out (no free track)"),
+    (r"(\d+) Schlaege ohne passendes Sample weggelassen \(Tasten (.*)\)", r"\1 drum hits without a suitable sample left out (keys \2)"),
+    (r"keine Noten", "no notes"),
+    (r"doppelte Kanaele entfallen: (.*)", r"duplicate channels dropped: \1"),
+    (r"(\d+) verdoppelte Noten zusammengefasst", r"\1 doubled notes merged"),
+    (r"Stimmen reichen nicht ueberall: (\d+) von (\d+) Noten weggelassen, (\d+) gekuerzt", r"not enough voices everywhere: \1 of \2 notes left out, \3 shortened"),
+    (r"Stimmen reichen nicht: (\d+) Noten weggelassen, (\d+) gekuerzt", r"not enough voices: \1 notes left out, \2 shortened"),
+    (r"keine MOD-Datei oder gepackt", "not a MOD file, or packed"),
+    (r"keine MOD-Datei, gepackt oder beschaedigt", "not a MOD file, packed or damaged"),
+    (r"FLT8-Module werden nicht unterstuetzt", "FLT8 modules are not supported"),
+    (r"leeres Modul", "empty module"),
+    (r"Akkorde mehrstimmig, dafuer (\d+) Stimmen zusaetzlich", r"chords with all tones, using \1 more voices"),
+    (r"Akkorde nur mit dem tiefsten Ton, sonst reicht der Speicher nicht", "chords with the lowest tone only, otherwise the memory is too small"),
+    (r"sehr tiefe Instrumente um Oktaven gehoben: (.*)", r"very low instruments raised by octaves: \1"),
+    (r"(\d+) seltene Sample/Tonhoehe-Paare weggelassen", r"\1 rare sample/pitch pairs left out"),
+    (r"(\d+) Samples ohne freie Spur weggelassen", r"\1 samples left out (no free track)"),
+    (r"(\d+) Kanaele, (\d+) Samples uebernommen, (\d+) Rechteckstimmen", r"\1 channels, \2 samples used, \3 square-wave voices"),
+    (r"(\d+) leise Parts entfallen zugunsten der Samples", r"\1 quiet parts dropped in favour of the samples"),
+    (r"(\d+) Bytes: zu gross fuer den Player \(hoechstens 37 KB\)", r"\1 bytes: too large for the player (at most 37 KB)"),
+    (r"(\d+) Schlagzeugnoten weggelassen \(ohne Rauschen nicht spielbar\)", r"\1 drum notes left out (not playable without noise)"),
+    (r"(\d+) Schlagzeugnoten weggelassen(.*)", r"\1 drum notes left out\2"),
+    (r"Stimmen knapp: Trommeltoene als gestimmtes Rauschen", "few voices: drum tones as tuned noise"),
+    (r"(\d+) Noten in den Tonumfang oktaviert", r"\1 notes moved by octaves into the range"),
+    (r"braucht (\d+) MC16-Karten", r"needs \1 MC16 cards"),
+    (r"(\d+) KB: zu gross fuer PLAY \(max. 28 KB\)", r"\1 KB: too large for the original PLAY program (28 KB)"),
+    (r"dichter Satz: groeberes Zeitraster, damit der Player das Tempo haelt", "dense piece: coarser time grid so that the player keeps the tempo"),
+    (r"keine MIDI-Datei", "not a MIDI file"),
+    (r"nur Format 0/1 mit Viertel-Teilung", "only MIDI format 0 or 1 with quarter-note timing"),
+    (r"Song zu lang.*", "song too long"),
+    (r"Hoechstens 16 Samples", "at most 16 samples"),
+    (r"Songdaten zu gross.*", "song data too large"),
+    (r"Songkopf zu lang.*", "song header too long: use shorter names"),
+    (r"Sample-Datei fehlt: (.*)", r"sample file missing: \1"),
+    (r"Verzeichnis voll", "the catalog is full"),
+    (r"Endlosschleife ohne Dauer", "endless loop in the song"),
+]
+UML = [("fuer", "für"), ("zusaetzlich", "zusätzlich"), ("ueber", "über"), ("Schlaege", "Schläge"), ("schlaege", "schläge"), ("Kanaele", "Kanäle"), ("gekuerzt", "gekürzt"),
+       ("gross", "groß"), ("Tonhoehe", "Tonhöhe"), ("hoechstens", "höchstens"), ("Hoechstens", "Höchstens"), ("groeber", "gröber"),
+       ("haelt", "hält"), ("toene", "töne"), ("beschaedigt", "beschädigt"), ("unterstuetzt", "unterstützt"), ("laenge", "länge"), ("kuerzere", "kürzere")]
+
+sprache = "de"
+
+
+def tr(k, **w):
+    t = T[k][sprache == "en"]
+    return t.format(**w) if w else t
+
+
+def meldung(z):
+    """One message of the converter in the current language"""
+    if sprache == "en":
+        for a, b in M:
+            m = re.fullmatch(a, z)
+            if m:
+                return m.expand(b)
+        return z
+    for a, b in UML:
+        z = z.replace(a, b)
+    return z

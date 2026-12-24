@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+# copyrighted ROM images for the tests
+*.rom
+
+# created by the build script of the Mac app
+.umgebung/
+.bau/
+*.app/
