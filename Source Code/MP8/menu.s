@@ -311,19 +311,24 @@ ZG4    STA (SCR),Y
        JSR EINTR
        LDY #2
        LDA (PTR),Y
-       LDX #10            ; song for 128K on a smaller computer: marked
-       CMP #$20
+       ASL A
+       LDX #15            ; song for 128K on a smaller computer: marked
+       CMP #$40
        BNE ZG4A
-       LDY MEM
-       CPY #2
+       LDA MEM
+       CMP #2
        BCC ZG4B
-ZG4A   AND #$0F
-       TAX
-       LDA TARTLO,X
-       TAX
+ZG4A   LDA (PTR),Y        ; bit 7: compressed
+       LDX #10
+       ASL A
+       BCS ZG4B
+       LDX #0
+       AND #2             ; kind 1: ALF song
+       BEQ ZG4B
+       LDX #5
 ZG4B   STX KRT
        LDY #0
-ZG5    LDX KRT            ; "SONG  " or "ALF   "
+ZG5    LDX KRT            ; "MP8S ", "ALF  " or "MP8C "
        LDA TART,X
        ORA #$80
        INY
@@ -534,9 +539,32 @@ LD0A   LDA #0
        JSR LDURCH
        LDA DN
        STA LN
+       JSR KENNG
        INC ART
        JSR LDURCH
        JMP MOTAUS
+; Which songs are compressed? Their first line is MC16SONG5 or 6; bit 7 of the kind is set.
+KENNG  LDA #0
+       STA DI
+KE1    LDA DI
+       CMP LN
+       BEQ KE9
+       JSR EINTR
+       LDY #2
+       LDA (PTR),Y
+       AND #$0F
+       BNE KE2            ; ALF song
+       JSR OEFFNE         ; first sector to BUF, keeps PTR
+       LDA BUF+12
+       CMP #$35
+       BCC KE2
+       LDY #2
+       LDA (PTR),Y
+       ORA #$80
+       STA (PTR),Y
+KE2    INC DI
+       BNE KE1
+KE9    RTS
 ; One pass through the directory (track 17)
 LDURCH LDA #17
        STA LT
@@ -872,8 +900,7 @@ PRE    RTS
 DLO    DB <4050,<3214,<2703
 DHI    DB >4050,>3214,>2703
 TLMR   DB $CC,$CD,$D2
-TARTLO DB 0,5
-TART   DB "SONG ALF  128K "
+TART   DB "MP8S ALF  MP8C 128K "
 UADL   DB <ZA1A,<ZA2A,<ZA3A,<ZA1B,<ZA2B,<ZA3B
 UADH   DB >ZA1A,>ZA2A,>ZA3A,>ZA1B,>ZA2B,>ZA3B
 UZL    DB <ZUHR+3,<ZUHR+2,<ZUHR,<ZUHR+3,<ZUHR+2,<ZUHR

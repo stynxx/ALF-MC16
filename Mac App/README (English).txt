@@ -1,4 +1,4 @@
-VMM Studio 1.9            (2026) VMM - Vintage Micro Music
+VMM Studio 2.0            (2026) VMM - Vintage Micro Music
 ==========
 Earlier name: MC16 Disk Studio.
 Converts MIDI files, modules (MOD, S3M, XM, MED) and ALF songs for the ALF
@@ -34,11 +34,12 @@ program then runs directly, without an app.
 ------
 Three columns: import, edit, save.
 
-  1. Import: drop music files there. They are converted at once.
+  1. Import: drop music files there, also several at once.
      "Listen to the original" plays the file before the conversion. MIDI
      files contain only notes, their sound is simplified here.
-  2. Edit: settings for the selected piece. "Listen" plays the converted
-     version as it should sound on the Apple II.
+  2. Edit: settings for the selected piece. "Convert" converts the selected
+     pieces, "Convert all" below the list all that are new or changed.
+     "Listen" plays the result as it should sound on the Apple II.
   3. Save: choose "New" or "Open", or drop a disk image there. Then "Add to
      disk" and "Save".
 
@@ -70,7 +71,8 @@ Settings for the selected file:
   Channels     for modules and MIDI: channels without a tick are left out
   Instruments  for modules: each instrument as a sample, as a tone or not at
                all ("leave out")
-Every change starts a new conversion.
+Changes take effect with the next "Convert". Until then the list shows
+"changed": the last result can still be played, but not be put on the disk.
 
 An ALF disk (.dsk, .do, .po) dropped on the import field: select songs from it and
 use them unchanged.
