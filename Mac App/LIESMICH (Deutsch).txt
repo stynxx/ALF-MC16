@@ -11,6 +11,8 @@ Du brauchst Python 3.9 bis 3.14 und eine Internetverbindung.
 Falls Python fehlt: https://www.python.org/downloads/macos/ installieren.
 
   a) Diesen Ordner an einen festen Platz legen, zum Beispiel in "Dokumente".
+     Wer das Repository geladen hat, behält es ganz: Die App braucht den
+     Ordner "PC Tools" neben diesem.
   b) Das Programm "Terminal" öffnen.
   c) bash und ein Leerzeichen tippen, die Datei "App bauen.command" in das
      Terminalfenster ziehen und Return drücken.
@@ -90,4 +92,4 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
   ProDOS-Abbilder.
 - Die Vorschau ist berechnet. Echte Karten können etwas anders klingen.
 
-Herkunft und Lizenz der Schlagzeug-Samples: programm/THIRD_PARTY.md
+Herkunft und Lizenz der Schlagzeug-Samples: THIRD_PARTY.md

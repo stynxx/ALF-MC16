@@ -1,6 +1,6 @@
 """Layout for the documentation: SVG drawing (Svg), charts (Plot), text elements (Doc) and the style sheet."""
 
-import html, math, asyncio
+import html
 
 INK = "#191919"
 SUB = "#595959"
@@ -111,6 +111,21 @@ class Doc:
         s.add(
             f'<figure{f" style=width:{width}" if width else ""}>{svg.out() if isinstance(svg,Svg) else svg}<figcaption><b>Figure {s.f}.</b> {cap}</figcaption></figure>'
         )
+
+    def screen(s, rows, inverse, cap, width=None):
+        """A text screen of the Apple II; inverse: number of the line shown in inverse, or -1"""
+        g = Svg(640, 22 + 15 * len(rows))
+        g.rect(112, 2, 416, 18 + 15 * len(rows), "#14181c", "#14181c", 10)
+        for i, r in enumerate(rows):
+            y = 24 + 15 * i
+            if i == inverse:
+                g.rect(140, y - 11.8, 360, 15, "#9df0b0", "none", 0)
+            if r:
+                g.raw(
+                    f'<text x="144" y="{y}" class="mono" font-size="12.8" textLength="{len(r)*8.8:.1f}" xml:space="preserve" '
+                    f'fill="{"#14181c" if i == inverse else "#9df0b0"}">{html.escape(r)}</text>'
+                )
+        s.fig(g, cap, width)
 
     def table(s, head, rows, cap=None, num=(), widths=None, mono=(), w=None):
         s.t += 1 if cap else 0

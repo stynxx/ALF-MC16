@@ -12,7 +12,11 @@ import os
 import sys
 import types
 
-WERKZEUGE = getattr(sys, "_MEIPASS", None) or os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools")
+HIER = os.path.dirname(os.path.realpath(__file__))
+# the tools: inside the app; next to the program (download as ZIP file); in the repository in the folder "PC Tools"
+WERKZEUGE = getattr(sys, "_MEIPASS", None) or next(
+    (p for p in (os.path.join(HIER, "tools"), os.path.join(HIER, "..", "..", "PC Tools")) if os.path.isdir(p)), HIER
+)
 if WERKZEUGE not in sys.path:
     sys.path.insert(0, WERKZEUGE)
 

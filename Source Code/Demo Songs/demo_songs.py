@@ -5,14 +5,14 @@
   TEST SAMPLES             bass drum, snare, hi-hat; played by the card test (key T)
 
 Documentation: "2 MC16 Song and Sample Format.pdf", section 4 (song files);
-               "4 Player 8 Manual and Internals.pdf", sections 2 and 5
+               "4 MP8 Manual and Internals.pdf", sections 2 and 5
 """
 
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOLS = os.path.join(HERE, "..", "PC Tools")
+TOOLS = os.path.join(HERE, "..", "..", "PC Tools")
 sys.path[:0] = [HERE, TOOLS]
 import mc16werkzeug as mw
 import modsong

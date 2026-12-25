@@ -1,4 +1,4 @@
-MC16 Disk Studio 1.4
+MC16 Disk Studio 1.5
 ====================
 Converts MIDI, MOD and ALF music for the ALF MC16 and edits disks for
 the player MP8 (Music Player 8). The language can be switched at the top
@@ -10,7 +10,9 @@ right (Sprache > English).
 You need Python 3.9 to 3.14 and an internet connection.
 If Python is missing: install it from https://www.python.org/downloads/macos/
 
-  a) Put this folder in a permanent place, for example "Documents".
+  a) Put this folder in a permanent place, for example "Documents". If you
+     downloaded the repository, keep all of it: the app needs the folder
+     "PC Tools" next to this one.
   b) Open the program "Terminal".
   c) Type bash and a space, drag the file "App bauen.command" into the
      Terminal window and press Return.
@@ -88,4 +90,4 @@ the old version stays next to it as ".dsk.bak".
 - DOS 3.3 images of 140 KB (.dsk, .do) can be edited, ProDOS images cannot.
 - The preview is calculated. Real cards can sound slightly different.
 
-Origin and licence of the drum samples: programm/THIRD_PARTY.md
+Origin and licence of the drum samples: THIRD_PARTY.md

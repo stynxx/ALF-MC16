@@ -11,7 +11,6 @@ if len(sys.argv) > 1 and sys.argv[1] == "--worker":  # before Qt is loaded
 
     sys.exit(arbeiter.main(sys.argv[2:]))
 
-import glob
 import re
 import shutil
 import struct

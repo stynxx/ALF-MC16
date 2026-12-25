@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Packs MC16 Disk Studio as one ZIP file that can be used without the repository.
+
+    python3 pack_mac_app.py [FILE.zip]        default: "MC16 Disk Studio.zip" in the current folder
+
+In the repository the app uses the folder "PC Tools"; the ZIP file gets a copy of it as programm/tools."""
+
+import os
+import sys
+import zipfile
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+NAME = "MC16 Disk Studio"
+SKIP = {"__pycache__", ".umgebung", ".bau", ".DS_Store"}
+
+
+def files(folder):
+    for d, D, F in os.walk(folder):
+        D[:] = sorted(x for x in D if x not in SKIP and not x.endswith(".app"))
+        for f in sorted(F):
+            if f not in SKIP:
+                yield os.path.join(d, f)
+
+
+def main():
+    target = sys.argv[1] if len(sys.argv) > 1 else NAME + ".zip"
+    app, tools = os.path.join(ROOT, "Mac App"), os.path.join(ROOT, "PC Tools")
+    L = [(p, os.path.relpath(p, app)) for p in files(app)]
+    L += [(p, os.path.join("programm", "tools", os.path.relpath(p, tools))) for p in files(tools)]
+    L += [(os.path.join(ROOT, n), n) for n in ("LICENSE", "THIRD_PARTY.md")]
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+        for p, n in L:
+            z.write(p, os.path.join(NAME, n))  # keeps the right to run the scripts
+    print(f"{target}: {len(L)} files")
+
+
+if __name__ == "__main__":
+    main()

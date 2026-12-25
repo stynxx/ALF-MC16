@@ -6,14 +6,13 @@
 Documentation: "1 ALF Music File Format.pdf", section 9; "5 Converters and Tools.pdf", section 4
 """
 
+import os
 import struct
+import sys
 
-NOTE = {n: i for i, n in enumerate(("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"))}
-
-
-def key(name):
-    return NOTE[name[:-1]] + 12 * (int(name[-1]) + 1)
-
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "PC Tools"))
+import midifile
+from theory import key, third_below
 
 # ---------------- MIDI ----------------
 Q = 240  # ticks per quarter note
@@ -25,14 +24,6 @@ MELODY = LINE + END1 + " " + LINE + END2 + " " + MIDDLE + LINE + END2
 CHORDS = "C G C G C G C C G G G G C G C C".split()  # one chord per bar
 TONES = {"C": ("C4", "E4", "G4"), "G": ("B3", "D4", "G4")}
 ROOT = {"C": ("C3", "G2"), "G": ("G2", "D3")}
-
-
-def third_below(m):
-    """Diatonic third (C major) below a MIDI key"""
-    scale = [0, 2, 4, 5, 7, 9, 11]
-    o, k = divmod(m, 12)
-    i = scale.index(k) - 2
-    return 12 * (o - (i < 0)) + scale[i % 7]
 
 
 def ode_to_joy_midi():
@@ -70,36 +61,20 @@ def ode_to_joy_midi():
         tracks[tr] += [(end, key(n), 100, 3 * Q) for n in ks]
     tracks[4] += [(end, 36, 115, 60), (end, 49, 100, 60)]
 
-    def vlq(v):
-        b = [v & 127]
-        while v > 127:
-            v >>= 7
-            b.append(v & 127 | 128)
-        return bytes(reversed(b))
-
-    def chunk(events):
-        out = b""
-        last = 0
-        for t, _, m in sorted(events, key=lambda e: (e[0], e[1])):
-            out += vlq(t - last) + m
-            last = t
-        out += b"\0\xff\x2f\0"
-        return b"MTrk" + struct.pack(">I", len(out)) + out
-
     title = b"ODE TO JOY"
     meta = [
-        (0, 0, b"\xff\x03" + vlq(len(title)) + title),
+        (0, 0, midifile.meta(3, title)),
         (0, 0, b"\xff\x51\x03" + (60000000 // 132).to_bytes(3, "big")),
         (0, 0, bytes([255, 0x58, 4, 4, 2, 24, 8])),
     ]
-    out = [chunk(meta)]
+    out = [meta]
     # channel, program, pan: clarinet, clarinet, piano, plucked bass, drums
     for tr, (ch, prog, pan) in zip(tracks, ((0, 71, 64), (1, 71, 100), (2, 0, 25), (3, 32, 64), (9, 0, 64))):
         ev = [(0, 0, bytes([0xC0 | ch, prog])), (0, 0, bytes([0xB0 | ch, 10, pan]))]
         for t, k, v, d in tr:
             ev += [(t, 2, bytes([0x90 | ch, k, v])), (t + d, 1, bytes([0x80 | ch, k, 0]))]
-        out.append(chunk(ev))
-    return b"MThd" + struct.pack(">IHHH", 6, 1, len(out), Q) + b"".join(out)
+        out.append(ev)
+    return midifile.datei(Q, out)
 
 
 # ---------------- ALF example of Document 1 ----------------

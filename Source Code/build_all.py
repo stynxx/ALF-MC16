@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Builds everything in "Binaries" from "Source Code". Needs only Python 3.
+"""Builds everything in "Binaries" from "Source Code" and "PC Tools". Needs only Python 3.
 
   python3 build_all.py [--check]          --check: only compare, write nothing to "Binaries"
 
-Binaries/MC16PLAYER8.dsk    bootable Player 8 with demo songs         Document 4
+Binaries/MP8.dsk    bootable MP8 with demo songs         Document 4
 Binaries/MC16SONGS.dsk      second disk: songs made by the converter  Document 5
 Binaries/MIDI2ALF.dsk       MIDI converter for the Apple II (no DOS)  Document 5, section 10
-Binaries/ALFMUSIC.dsk       English menu, MIDI2ALF, Player 8 (no DOS)  Document 5, section 10
-Binaries/PC Tools/          converter and tools, ready to use         Document 5
+Binaries/ALFMUSIC.dsk       English menu, MIDI2ALF, MP8 (no DOS)  Document 5, section 10
+Binaries/ALFMP8.dsk         the same with DOS 3.3, bootable           Document 5, section 10
+PC Tools/player_system*.bin the player for new disks                  Document 4
 Binaries/Examples/          MIDI, MOD and ALF files to try
 """
 
@@ -16,16 +17,15 @@ import filecmp
 import io
 import os
 import shutil
-import struct
 import subprocess
 import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOLS = os.path.join(HERE, "PC Tools")
+TOOLS = os.path.join(HERE, "..", "PC Tools")
 sys.path[:0] = [
     os.path.join(HERE, d)
-    for d in ("Player 8", "PC Tools", "Demo Songs", "MIDI2ALF", "Common", "DOS 3.3 Disk")
+    for d in ("MP8", "../PC Tools", "Demo Songs", "MIDI2ALF", "Common", "DOS 3.3 Disk")
 ]
 sys.dont_write_bytecode = True
 
@@ -52,15 +52,15 @@ def build(out):
     save(path("Examples", "ode example.alf"), ode_to_joy.ode_example())
 
     # 3. Demo disk
-    disk = build_player.leer(system)
+    disk = mw.Diskette.neu(system)
     for name, content in demo_songs.all_files().items():
         disk.schreibe(name, content)
     ode = ode_to_joy.ode_example()
-    disk.schreibe("M:ODE EXAMPLE", struct.pack("<H", len(ode)) + ode, 1)
-    save(path("MC16PLAYER8.dsk"), disk.d)
+    disk.alf("M:ODE EXAMPLE", ode)
+    save(path("MP8.dsk"), disk.d)
 
     # 4. Song disk, made with the converter exactly as a user would do it
-    save(path("MC16SONGS.dsk"), build_player.leer(system).d)
+    save(path("MC16SONGS.dsk"), mw.Diskette.neu(system).d)
     tmp = tempfile.mkdtemp()
     for args in (["ode to joy.mid"], ["sternenflug.mod"], ["ode to joy.mid", "--alf"]):
         run(
@@ -81,10 +81,10 @@ def build(out):
     # 6. English disk with menu, converter and player; build_dos_disk.py --dos makes it bootable
     import build_dos_disk
 
-    save(path("ALFMUSIC.dsk"), build_dos_disk.build()[0])
+    save(path("ALFMUSIC.dsk"), build_dos_disk.build().d)
+    with open(os.path.join(HERE, "..", "Binaries", "ALFMP8.dsk"), "rb") as f:  # the same with the DOS that is on it
+        save(path("ALFMP8.dsk"), build_dos_disk.build(f.read()).d)
 
-    # 7. Tools for the PC: a copy of the source folder
-    shutil.copytree(TOOLS, path("PC Tools"), ignore=shutil.ignore_patterns("__pycache__"))
 
 
 def run(args):

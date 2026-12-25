@@ -1,4 +1,4 @@
-"""Checks Player 8 in the emulator: every write to the cards is compared with an independent model.
+"""Checks MP8 in the emulator: every write to the cards is compared with an independent model.
 
     export APPLE2E_ROM=Apple2e.rom DISK2_ROM=DISK2.rom      (your own ROM images)
     python3 check_player.py [DISK.dsk] [48|64|128]     memory of the computer, default 64. For 48K use the ROM of the II+.
@@ -10,7 +10,7 @@ Needs numpy and a C compiler. For each song and card configuration the result li
   spacing     cycles between two sample values (must be 74-74)
   divisors    number of divisors written, and how many were interrupted by a control word (must be 0)
 
-Documentation: "4 Player 8 Manual and Internals.pdf", sections 5 and 8;
+Documentation: "4 MP8 Manual and Internals.pdf", sections 5 and 8;
                "3 Playing Samples on the MC16.pdf", sections 5, 6 and 8
 """
 
@@ -21,15 +21,14 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOLS = os.path.join(HERE, "..", "PC Tools")
-sys.path[:0] = [TOOLS, os.path.join(HERE, "..", "Player 8")]
+TOOLS = os.path.join(HERE, "..", "..", "PC Tools")
+sys.path[:0] = [TOOLS, os.path.join(HERE, "..", "MP8")]
 import numpy as np
 import mc16werkzeug as mw
-import alf
 
 CPU = mw.CPU
-S = tempfile.mkdtemp(prefix="player8_") + os.sep  # work files
-DISK = os.path.join(HERE, "..", "..", "Binaries", "MC16PLAYER8.dsk")
+S = tempfile.mkdtemp(prefix="mp8_") + os.sep  # work files
+DISK = os.path.join(HERE, "..", "..", "Binaries", "MP8.dsk")
 AB, RET = "\x0a", "\r"  # cursor down, RETURN
 
 
@@ -306,8 +305,8 @@ if __name__ == "__main__":
         if nm[:2] == "M:":
             continue
         s = mw.song_lesen(DAT[nm])
-        if (s["bedarf"] or 0) > system:
-            print(nm, "needs", s["bedarf"], "|", schirm(lauf(AB * L.index(nm) + RET + "\x02" + "3;", 30)[1]).split("\n")[-3])
+        if (s["bedarf"] or 0) > system or not mw.groesse(DAT[nm], {n: DAT["SAMPLE " + n] for n in s["samples"]}, system)[3]:
+            print(nm, "does not fit |", schirm(lauf(AB * L.index(nm) + RET + "\x02" + "3;", 30)[1]).split("\n")[-3])
             continue
         secs = 35 + 2 * (list(mw.ablauf(s))[-1][0] / mw.RATE) * (3 if s["einzeln"] else 1)
         choose = AB * L.index(nm) + RET

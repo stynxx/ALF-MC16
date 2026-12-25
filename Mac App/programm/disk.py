@@ -1,26 +1,18 @@
 """Disk image with everything the user interface needs; reading and writing files is done by mc16werkzeug.Diskette"""
 import contextlib
-import io
 import os
 import re
 import shutil
 import struct
-import tempfile
 
-import arbeiter  # sets the path to the tools
+import arbeiter  # noqa: F401 - sets the path to the tools
 import mc16werkzeug as mw
 import texte
-from mc16werkzeug import Fehler
+from mc16werkzeug import Fehler, player
 
 ALLE = 480  # sectors for files: tracks 4 to 34 without the catalog track
 ARTEN = (("SONG ", "song"), ("SONG48 ", "song"), ("SONG128 ", "song"), ("M:", "alf"), ("SAMPLE ", "sample"), ("TEST ", "test"), ("BILD ", "bild"))
 SEITEN48 = 122  # player of the demo disk "Sternenflug 48K"
-
-
-def system(sprache="de"):
-    """System tracks of the player with German or English screen texts"""
-    with open(os.path.join(arbeiter.WERKZEUGE, f"player_system{'_en' if sprache == 'en' else ''}.bin"), "rb") as f:
-        return f.read()
 
 
 class Datei:
@@ -43,11 +35,7 @@ class Disk:
 
     @staticmethod
     def neu(sprache="de"):
-        with tempfile.TemporaryDirectory() as o, contextlib.redirect_stdout(io.StringIO()):
-            p = os.path.join(o, "neu.dsk")
-            mw.main(["neu", p, sprache])
-            with open(p, "rb") as f:
-                return Disk(f.read())
+        return Disk(mw.Diskette.neu(player(sprache)).d)
 
     @staticmethod
     def oeffne(pfad):
@@ -71,9 +59,7 @@ class Disk:
                 t, k = c[1], c[2]
                 if n > 15 or not gut(t, k) or t not in (0, 17):
                     raise ValueError
-            for e in s.D.eintraege():
-                if e[0] == 255:
-                    continue
+            for e in s.D.dateien():
                 t, k, n = e[0], e[1], 0
                 while t:
                     n += 1
@@ -96,7 +82,7 @@ class Disk:
         return os.path.basename(s.pfad) if s.pfad else texte.tr("unbenannt")
 
     def dateien(s):
-        return [Datei(e) for e in s.D.eintraege() if e[0] != 255]
+        return [Datei(e) for e in s.D.dateien()]
 
     def frei(s):
         return len(s.D.freie())
@@ -108,8 +94,8 @@ class Disk:
         """content for the export; other file types than the ones of the player as whole sectors"""
         e = s.D.finde(name)
         if e[2] & 127 in (1, 2, 4):
-            return s.D.lies(name)
-        return b"".join(bytes(s.D.sek(*x)) for x in s.D.sektoren(e)[1])
+            return s.D.inhalt(e)
+        return s.D.roh(e)
 
     def braucht(s, name):
         """names of the samples that a song needs"""
@@ -155,7 +141,7 @@ class Disk:
     def sprache(s):
         """language of the current player, None = other player"""
         d = bytes(s.D.d[:16384])
-        return next((x for x in ("de", "en") if d == system(x)), None)
+        return next((x for x in ("de", "en") if d == player(x)), None)
 
     def hat_bild(s):
         return any(f.art == "bild" for f in s.dateien())
@@ -183,7 +169,7 @@ class Disk:
 
     def erneuere(s, sprache="de"):
         with s.aenderung():
-            p = system(sprache)
+            p = player(sprache)
             s.D.d[: len(p)] = p
 
     def lege_ab(s, song, daten, samples):

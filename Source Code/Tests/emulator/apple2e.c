@@ -1,4 +1,4 @@
-/* Small Apple IIe emulator for testing Player 8 and MIDI2ALF.
+/* Small Apple IIe emulator for testing MP8 and MIDI2ALF.
  *
  * It simulates the 65C02/6502 instruction timing, the language card, 128K, the keyboard, and Disk II drives at
  * nibble level. Every write to a card in slots 1-5 is logged with its processor cycle: "cycle port value",
@@ -11,7 +11,7 @@
  * Keys are typed when the program waits for them. In KEYFILE, ^A prints the text screen, ^Bn; waits n seconds.
  * KEYAT=seconds presses a key at that time (to test stopping). TICKPC=hex logs each visit to an address.
  *
- * Documentation: "4 Player 8 Manual and Internals.pdf", section 8 (checks)
+ * Documentation: "4 MP8 Manual and Internals.pdf", section 8 (checks)
  */
 #include <math.h>
 #include <stdio.h>

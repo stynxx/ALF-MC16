@@ -325,16 +325,16 @@ d.p(
     "The emulator checks also confirm that the spacing of the sample values is exactly 74 cycles throughout, that every value sent to a DAC belongs to a sample or to silence, and that no divisor is interrupted by a control word."
 )
 d.note(
-    "<b>State of testing (December 2026).</b> Sample playback was confirmed on real cards in an Apple IIe with the first test disk, and again in the channel test of the second. The corrected handling of the 8253 and all later versions have so far been checked only in the emulator."
+    "<b>State of testing (December 2026).</b> Sample playback was confirmed on real cards in an Apple IIe with the first test disk, and again in the channel test of the second. The current player MP8 with the corrected handling of the 8253 has been confirmed on an Apple IIe with 128 KB and three cards."
 )
 d.h2("Limits of the method")
 d.ul(
-    "The processor is fully occupied. No picture, no disk access and no keyboard input other than a stop key are possible during playback.",
+    "The processor is fully occupied. No moving picture, no disk access and no keyboard input other than a stop key are possible during playback. MP8 shows a clock, whose digits are written in time slots that were free.",
     "The program needs a 6502 or 65C02 at 1 MHz. An accelerator must be switched off.",
     "Highest frequency 6.9 kHz with three sample DACs.",
     "Samples start on a grid of 9.3 ms and always play at their recorded pitch. Other pitches need their own sample.",
 )
 
 d.p(
-    "The program that generates the playback engine is <code>Source Code/Player 8/sample_engine.py</code>. The emulator and the checks are in <code>Source Code/Tests/</code>."
+    "The program that generates the playback engine is <code>Source Code/MP8/sample_engine.py</code>. The emulator and the checks are in <code>Source Code/Tests/</code>."
 )

@@ -5,9 +5,12 @@ MIDI: a small synthesizer with sounds for the 16 groups of General MIDI and for 
       only the notes, so every program plays it with its own sounds.
 Time 0 is the same as for the options --von and --bis of mc16konv.py."""
 import math
-import wave
 
 import numpy as np
+
+import arbeiter  # noqa: F401 - sets the path to the tools
+from mc16werkzeug import schreibe_wav
+from midifile import frequenz
 
 R = 44100
 
@@ -15,12 +18,15 @@ R = 44100
 def schreibe(x, ziel):
     """x: array (values, 2)"""
     s = np.abs(x).max() or 1
-    with wave.open(ziel, "w") as w:
-        w.setparams((2, 2, R, 0, "NONE", ""))
-        w.writeframes((x * (30000 / s)).astype("<i2").tobytes())
+    schreibe_wav(ziel, 2, R, (x * (30000 / s)).astype("<i2").tobytes())
 
 
 def mod(pfad, ziel, maxs=600):
+    schreibe(mische_mod(pfad, maxs), ziel)
+
+
+def mische_mod(pfad, maxs=600):
+    """The module as array (values, 2) with R values per second"""
     import mc16konv
 
     with open(pfad, "rb") as f:
@@ -63,7 +69,7 @@ def mod(pfad, ziel, maxs=600):
         ende = t
     if alt:
         rechne(alt, ende + 0.02)
-    schreibe(np.concatenate(teile) if teile else np.zeros((R, 2)), ziel)
+    return np.concatenate(teile) if teile else np.zeros((R, 2))
 
 
 # Groups of General MIDI: loudness of the partials; attack, fall (time constant, 0 = none), level held, release (seconds)
@@ -145,7 +151,7 @@ def midi(pfad, ziel, maxs=600):
         else:
             g = min(15, n["prog"] // 8)
             ob, an, fall, halt, aus = KLANG[g]
-            f = 440 * 2 ** ((n["key"] - 69 + n["bend"]) / 12)
+            f = frequenz(n["key"] + n["bend"])
             z = max(1, min(len(ob), int(12000 / f)))
             if (g, z) not in tafeln:
                 w = sum(o * np.sin((i + 1) * phase) for i, o in enumerate(ob[:z]))

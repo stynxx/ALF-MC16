@@ -15,90 +15,35 @@ MIDI-Dateien werden verschlankt (nur was der Konverter braucht); --original laes
 import sys
 import os
 import re
-import struct
 import argparse
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "PC Tools"))
 import build_midi2alf as build
 import basictok
-import dos33
-
-
-def vlq(v):
-    b = [v & 127]
-    while v > 127:
-        v >>= 7
-        b.append(v & 127 | 128)
-    return bytes(reversed(b))
+import midifile
+from dos33 import Diskette
 
 
 def slim(d):
     """One track, running status; CC11 curves are reduced to the loudest level in the velocity."""
-    hl, fmt, ntr, div = struct.unpack(">IHHH", d[4:14])
-    pos = 8 + hl
-    ev = []
-    order = 0
-    assert d[:4] == b"MThd" and fmt < 2 and not div & 0x8000, "kein brauchbares MIDI (Format 0/1)"
-    for tr in range(ntr):
-        n = struct.unpack(">I", d[pos + 4 : pos + 8])[0]
-        i = pos + 8
-        end = i + n
-        pos = end
-        t = 0
-        st = 0
-
-        def var():
-            nonlocal i
-            v = 0
-            while True:
-                b = d[i]
-                i += 1
-                v = v << 7 | b & 127
-                if not b & 128:
-                    return v
-
-        while i < end:
-            t += var()
-            if d[i] & 128:
-                st = d[i]
-                i += 1
-            if st == 0xFF:
-                k = d[i]
-                i += 1
-                n = var()
-                x = d[i : i + n]
-                i += n
-                if k in (0x51, 0x58, 1) or k == 3 and tr == 0:
-                    ev.append([t, 0, order, bytes([0xFF, k]) + vlq(n) + x])
-            elif st in (0xF0, 0xF7):
-                n = var()
-                i += n
-            else:
-                k = 1 if st & 0xF0 in (0xC0, 0xD0) else 2
-                ev.append([t, 1, order, bytes([st]) + d[i : i + k]])
-                i += k
-            order += 1
-    by = {}  # double format (Microsoft 1992): channels 11-16 are a copy of 1-10
-    for e in ev:
-        m = e[3]
-        if m[0] & 0xF0 == 0x90 and m[2]:
-            by.setdefault(m[0] & 15, set()).add((e[0], m[1]))
-    dop = {
-        c
-        for c in range(10, 16)
-        if c in by
-        and len(by[c]) >= 8
-        and any(o in by and len(by[c] & by[o]) >= 0.9 * len(by[c]) for o in range(10))
-    }
+    div, alle = midifile.lies(d)
+    dop = midifile.doppelt((st & 15, t, a) for t, _, _, st, a, b in alle if st & 0xF0 == 0x90 and b)
     if dop:
         print(
             "  Doppelformat: Kanal", ", ".join(str(c + 1) for c in sorted(dop)), "sind Kopien und entfallen"
         )
-    ev = [e for e in ev if e[3][0] == 0xFF or e[3][0] & 15 not in dop]
-    ev.sort(key=lambda e: (e[0], e[2]))
+    ev = []  # [tick, order, message]
+    for t, order, tr, st, a, b in alle:
+        if st == 0xFF:
+            if a in (0x51, 0x58, 1) or a == 3 and tr == 0:
+                ev.append([t, order, midifile.meta(a, b)])
+        elif st & 15 not in dop:
+            ev.append([t, order, bytes([st, a] if st & 0xF0 in (0xC0, 0xD0) else [st, a, b])])
     expr = [127] * 16
     on = {}
     out = []
     for e in ev:
-        m = e[3]
+        m = e[2]
         c = m[0] & 15
         k = m[0] & 0xF0
         if m[0] == 0xFF:
@@ -117,47 +62,13 @@ def slim(d):
             e.append(on[c, m[1]])
         elif k in (0x80, 0x90):
             on.pop((c, m[1]), None)
-            e[3] = bytes([0x90 | c, m[1], 0])
+            e[2] = bytes([0x90 | c, m[1], 0])
         out.append(e)
-    b = bytearray()
-    last = 0
-    st = 0
     for e in out:
-        m = e[3]
-        if len(e) > 4:
-            m = m[:2] + bytes([max(1, round(m[2] * e[4][1] / 127))])
-        b += vlq(e[0] - last)
-        last = e[0]
-        if m[0] == 0xFF:
-            st = 0
-            b += m
-        else:
-            b += m[1:] if m[0] == st else m
-            st = m[0]
-    b += b"\0\xff\x2f\0"
-    return b"MThd" + struct.pack(">IHHH", 6, 0, 1, div) + b"MTrk" + struct.pack(">I", len(b)) + bytes(b)
-
-
-def files(img):
-    at = lambda t, s: img[(t * 16 + s) * 256 : (t * 16 + s) * 256 + 256]
-    v = at(17, 0)
-    t, s = v[1], v[2]
-    while t:
-        c = at(t, s)
-        for i in range(11, 256, 35):
-            e = c[i : i + 35]
-            if e[0] in (0, 255):
-                continue
-            a, b = e[0], e[1]
-            r = b""
-            while a:
-                l = at(a, b)
-                for j in range(12, 256, 2):
-                    if l[j] or l[j + 1]:
-                        r += at(l[j], l[j + 1])
-                a, b = l[1], l[2]
-            yield bytes(x & 127 for x in e[3:33]).decode("latin1").rstrip(), e[2] & 127, r
-        t, s = c[1], c[2]
+        if len(e) > 3:  # note with the loudest expression value while it sounds
+            m = e[2]
+            e[2:] = [m[:2] + bytes([max(1, round(m[2] * e[3][1] / 127))])]
+    return midifile.datei(div, [out], running=True)
 
 
 def main():
@@ -169,14 +80,13 @@ def main():
     o = a.parse_args()
     boot = open(o.dos, "rb").read() if o.dos else None
     code, src = build.program()
-    d = dos33.Disk(boot)
-    if not boot:
-        d.d[:256] = build.boot_message()
+    d = Diskette.neu(boot[: 3 * 4096] if boot else build.boot_message(), ab=3)
     d.basic("HELLO", basictok.tokenize(re.sub(r"(?m)^(\d+\s+REM).*$", r"\1", src)))
-    d.binary("MIDIKERN", 0x2500, code)
-    for n, t, r in files(boot) if boot else ():
-        if n == "PLAY":
-            d.add("PLAY", t, r)
+    d.binaer("MIDIKERN", 0x2500, code)
+    vorlage = Diskette(boot) if boot else None
+    for e in vorlage.dateien() if boot else ():
+        if vorlage.name(e) == "PLAY":
+            d.schreibe("PLAY", vorlage.roh(e), e[2] & 127)
     names = set()
     for f in o.midi:
         raw = open(f, "rb").read()
@@ -195,12 +105,12 @@ def main():
         need = (len(x) + 4 + 255) // 256 + 1
         if len(x) > 65000:
             sys.exit(f"{f}: {len(x)} Bytes sind zu gross (hoechstens 65000)")
-        if need + 20 > d.free():
+        if need + 20 > len(d.freie()):
             sys.exit(f"{f}: passt nicht mehr auf die Diskette")
-        d.binary(m + ".MID", 0x2000, x)
+        d.binaer(m + ".MID", 0x2000, x)
         print(f"{m}.MID: {len(raw)} -> {len(x)} Bytes")
-    open(o.ziel, "wb").write(d.image())
-    print(f"{o.ziel}: noch {d.free()} Sektoren ({d.free()//4} KB) frei")
+    open(o.ziel, "wb").write(d.d)
+    print(f"{o.ziel}: noch {len(d.freie())} Sektoren ({len(d.freie())//4} KB) frei")
 
 
 if __name__ == "__main__":

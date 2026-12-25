@@ -14,7 +14,7 @@ copyright. Set two variables to your own copies:
 ```
 export APPLE2E_ROM=/path/to/Apple2e.rom
 export DISK2_ROM=/path/to/DISK2.rom
-python3 check_player.py ../../Binaries/MC16PLAYER8.dsk
+python3 check_player.py ../../Binaries/MP8.dsk
 python3 check_alf.py "../../Binaries/Examples/ode example.alf"
 ```
 
