@@ -14,7 +14,7 @@ import alf
 
 def disk(songs, out):
     """Player disk with the given ALF songs"""
-    D = mw.Diskette.neu(mw.player())
+    D = mw.neue_diskette(dos=False)
     for n, x in songs:
         D.alf("M:" + n, x)
     open(out, "wb").write(D.d)

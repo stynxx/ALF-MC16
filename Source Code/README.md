@@ -23,7 +23,7 @@ exactly the files in `Binaries`.
 | `sample_engine.py` | generates the 6502 program that plays samples and voices with exact timing | 3, sections 4 to 6; 2, section 5 |
 | `boot.s` | boot sector and disk routine | 4, sections 6 and 7 |
 | `loader.s` | loading and unpacking, assignment to the cards, preparation of the events | 4, sections 4 to 6; 2, section 4 |
-| `clock.s` | table of times for the clock while a song plays | 4, section 2 |
+| `clock.s` | table of times for the clock while a song plays, search for disk controllers | 4, section 2 |
 | `menu.s`, `texts_de.s`, `texts_en.s` | menu, directory, card test; screen texts | 4, section 2 |
 | `setup.s` | start: tests the memory (48, 64, 128 KB), puts the player into its place; also the start from DOS 3.3 | 4, sections 6 and 7 |
 | `alf_player.s` | player for original ALF songs | 1, sections 3 to 8; 4, section 3 |
@@ -40,7 +40,7 @@ exactly the files in `Binaries`.
 | `midi2alf.py` | notes from MIDI events, assignment of voices, ALF writer | 5, sections 4 and 9 |
 | `prodos.py` | reads ProDOS disk images | 1, section 1 |
 | **`MIDI2ALF/`** | converter on the Apple II: `midi2alf.bas.txt` (Applesoft), `kern.s` (6502), `diskette.py` (makes disks) | 5, section 10 |
-| **`DOS 3.3 Disk/`** | start menu `hello.bas.txt`, description `README.TXT`, `build_dos_disk.py` (English disk; `--dos` makes it bootable) | 5, section 10 |
+| **`DOS 3.3 Disk/`** | start menus `hello.bas.txt` and `hello_mp8.bas.txt` (song disks), description `README.TXT`, `build_dos_disk.py` (English disk; `--dos` makes it bootable) | 5, section 10 |
 | **`Demo Songs/`** | programs that create the demo songs and example files | 2, section 4 |
 | **`Tests/`** | emulator and checks, see the README there | 4, section 8; 5, section 11 |
 | **`Common/`** | `asm6502.py`, the assembler | |

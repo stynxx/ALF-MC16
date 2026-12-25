@@ -26,7 +26,7 @@ NC     = $E4              ; number of cards selected, 1-3
 ST     = $E5              ; first slot
 WAS    = $E6              ; loaded song (directory number), $FF = none
 ALT    = $E7              ; slot the event stream currently points to
-WDH    = $E8              ; repeat
+WDH    = $E8              ; go on with the next song at the end
 KAN    = $E9
 KRT    = $EA
 KN     = $EB
@@ -60,7 +60,7 @@ LN     = $B4              ; number of songs in the list
 PACKT  = $B7              ; <>0: song and samples are compressed in one file
 NLIT   = $8E              ; single bytes left
 ART    = $B5
-LOOP   = $B6
+LOOP   = $B6              ; <>0: the next song follows
 PAN    = $99              ; 0: lowest slot is left, 1: right
 VN     = $9A              ; number of voices
 TN     = $9B              ; number of sample tracks
@@ -124,6 +124,7 @@ VO1    STA POS,X
        BPL VO1
        INX                ; 0
        STX WDH
+       STX LOOP
        STX PAN
        STX LW
        JSR BANK1
@@ -136,8 +137,6 @@ BANK1  BIT BNKA           ; BIT: A is preserved
 BANK2  BIT BNKB
        BIT BNKB
        RTS
-MENUE  JSR BANK1
-       JMP MENU
 ; Play a song with samples: the engine needs bank 2 (samples)
 SPIELS JSR BANK2
        JSR GO
@@ -289,12 +288,18 @@ FWART  JSR MOTAUS
        LDA #$FF
        STA WAS
        LDA $C010
+       JSR BANK1
+       LDA LOOP           ; between two songs the message stays for 3 seconds
+       BEQ FW1
+       LDY #230
+       JSR PAUSE
+       LDA $C000
+       BPL FW2
 FW1    LDA $C000
        BPL FW1
-       STA $C010
-       LDX #$FF
-       TXS
-       JMP MENUE
+       LDA #0
+       STA LOOP
+FW2    JMP MENU
 FGROSS LDA #<TGROSS       ; too large for this computer
        LDX #>TGROSS
        JSR PRINTB

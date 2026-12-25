@@ -33,7 +33,7 @@ import texte
 import tracker
 from texte import meldung, tr
 
-VERSION = "2.2"
+VERSION = "2.3"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
@@ -137,6 +137,7 @@ class Stueck:
         s.ziele = {64}  # memory of the computer: 48, 64 or 128; the same for all pieces, like the number of cards
         s.karten = 3
         s.huelle = "auto"  # loudness curve of the tones of a module: "auto", "sample" or "adsr"
+        s.tief = "auto"  # raise very low instruments of a module: "auto", or "0" to "3" octaves
         s.namen = {}
         s.vorgabe = {}
         s.ordner = None
@@ -196,6 +197,8 @@ class Stueck:
             a += ["--" + s.fuelle]
         if s.huelle != "auto" and s.art == "MOD":
             a += ["--huelle", s.huelle]
+        if s.tief != "auto" and s.art == "MOD":
+            a += ["--tief", s.tief]
         if s.karten != 3:
             a += ["--karten", str(s.karten)]
         if s.klang != "alf":
@@ -555,7 +558,10 @@ class Fenster(QMainWindow):
         s.f_huelle = QComboBox()
         s.f_huelle.activated.connect(s.einstellung)
         s.f_huelle.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-        s.l_oktave, s.l_fuelle, s.l_kanaele, s.l_huelle = QLabel(), QLabel(), QLabel(), QLabel()
+        s.f_tief = QComboBox()
+        s.f_tief.activated.connect(s.einstellung)
+        s.f_tief.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        s.l_oktave, s.l_fuelle, s.l_kanaele, s.l_huelle, s.l_tief = QLabel(), QLabel(), QLabel(), QLabel(), QLabel()
         s.f_karten = QComboBox()  # general settings, for all pieces: sound cards and memory
         for n, k in enumerate(KARTEN):
             s.f_karten.addItem(k, n + 1 if n < 3 else None)
@@ -609,6 +615,7 @@ class Fenster(QMainWindow):
         f.addRow(s.l_teil, s.f_teil)
         f.addRow(s.l_klang, s.f_klang)
         f.addRow(s.l_oktave, s.f_oktave)
+        f.addRow(s.l_tief, s.f_tief)
         f.addRow(s.l_fuelle, s.f_fuelle)
         f.addRow(s.l_huelle, s.f_huelle)
         f.addRow(s.l_kanaele, s.f_kanaele)
@@ -684,7 +691,7 @@ class Fenster(QMainWindow):
         s.ablage2.dateien.connect(s.nimm_disk)
         s.alles = QCheckBox()
         s.alles.toggled.connect(s.zeige_disk)
-        s.platz = QProgressBar(textVisible=False, maximum=dk.ALLE, maximumHeight=10)
+        s.platz = QProgressBar(textVisible=False, maximumHeight=10)
         s.l_platz = QLabel()
         z4 = QHBoxLayout()
         z4.addWidget(s.platz, 1)
@@ -754,6 +761,7 @@ class Fenster(QMainWindow):
             (1, None, None, None, None),
             (1, "widerruf", s.widerrufe, S.Undo, R.NoRole),
             (1, "umbenennen", s.benenne, None, R.NoRole),
+            (1, "zu_dos", s.zu_dos, None, R.NoRole),
             (1, "loeschen", s.loesche, "Ctrl+Backspace", R.NoRole),
             (3, "ueber", lambda: frage(s, tr("titel") + " " + VERSION + "  (2026) VMM", [tr("ok")], tr("ueber_text")), None, R.AboutRole),
         ):
@@ -787,7 +795,7 @@ class Fenster(QMainWindow):
         s.setWindowTitle(tr("titel") + "[*]")
         for w, k in (
             (s.l_sprache, "sprache"), (s.kopf1, "kopf_musik"), (s.kopf2, "kopf_disk"), (s.kopf3, "kopf_bearb"), (s.l_leer, "leer"), (s.b_orig, "original"), (s.l_teil, "f_teil"), (s.l_bis, "bis"), (s.b_von, "hier"), (s.b_bis, "hier"), (s.b_wahl, "waehlen"), (s.b_weg, "entfernen"),
-            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_huelle, "f_huelle"), (s.l_karten, "f_karten"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"), (s.b_wandel, "wandeln"), (s.b_alle, "alle_wandeln"),
+            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_huelle, "f_huelle"), (s.l_tief, "f_tief"), (s.l_karten, "f_karten"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"), (s.b_wandel, "wandeln"), (s.b_alle, "alle_wandeln"),
             (s.b_auf, "auf_disk"), (s.b_neu, "neu"), (s.b_oeffnen, "oeffnen"), (s.b_sichern, "sichern"), (s.b_als, "sichern_als"),
             (s.l_warn, "alt"), (s.l_psprache, "psprache"), (s.b_warn, "alt_knopf"), (s.alles, "samples_zeigen"), (s.f_packen, "packen"), (s.b_hoer2, "hoeren"), (s.b_name, "umbenennen"),
             (s.b_export, "export"), (s.b_loesch, "loeschen"), (s.spieler.halt, "stopp"), (s.ablage1.hinweis, "hierher"),
@@ -801,6 +809,7 @@ class Fenster(QMainWindow):
         for n in range(3, len(KARTEN)):
             s.f_karten.setItemText(n, f"{KARTEN[n]} – {tr('spaeter')}")
         s.f_huelle.setToolTip(tr("t_huelle"))
+        s.f_tief.setToolTip(tr("t_tief"))
         s.f_ziel.setToolTip(tr("t_ziel"))
         s.f_bis.setSpecialValueText(tr("ende"))
         s.f_bis.setValue(s.f_bis.value())
@@ -955,6 +964,10 @@ class Fenster(QMainWindow):
             s.f_text.setPlainText(x.beschreibung if x.notiz is None else x.notiz)
             for w in (s.f_text, s.l_text):
                 w.setVisible(x.art != "ALF" or x.klang != "alf")  # an ALF song keeps its own title lines
+            s.f_tief.clear()
+            for k in ("auto", "0", "1", "2", "3"):
+                s.f_tief.addItem(tr("ti_" + k), k)
+            s.f_tief.setCurrentIndex(s.f_tief.findData(x.tief))
             s.f_huelle.clear()
             for k in ("auto", "sample", "adsr"):
                 s.f_huelle.addItem(tr("hu_" + k), k)
@@ -963,7 +976,7 @@ class Fenster(QMainWindow):
                 w.setVisible(x.klang != "alf")
             for w in (s.f_kanaele, s.l_kanaele):
                 w.setVisible(bool(x.kanaele))
-            for w in (s.f_fuelle, s.l_fuelle, s.f_huelle, s.l_huelle):
+            for w in (s.f_fuelle, s.l_fuelle, s.f_huelle, s.l_huelle, s.f_tief, s.l_tief):
                 w.setVisible(x.art == "MOD")
             for w in (s.f_teil, s.l_teil):  # an ALF song is taken over unchanged
                 w.setVisible(x.art != "ALF" or x.klang != "alf")
@@ -1058,9 +1071,9 @@ class Fenster(QMainWindow):
         von, bis = round(s.f_von.value(), 1), round(s.f_bis.value(), 1)
         if bis and bis <= von:
             bis = 0.0  # to the end
-        neu = (s.f_titel.text().strip(), s.f_klang.currentData(), von, bis, s.f_oktave.currentData(), s.f_fuelle.currentData(), s.f_huelle.currentData())
-        if neu != (x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle):
-            x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle = neu
+        neu = (s.f_titel.text().strip(), s.f_klang.currentData(), von, bis, s.f_oktave.currentData(), s.f_fuelle.currentData(), s.f_huelle.currentData(), s.f_tief.currentData())
+        if neu != (x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle, x.tief):
+            x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle, x.tief = neu
             s.nochmal(x)
 
     def veraltet(s, x):
@@ -1267,8 +1280,26 @@ class Fenster(QMainWindow):
         s.melde(tr("gesichert_bak" if bak else "gesichert", pfad=p))
         return True
 
+    def zu_dos(s):
+        """menu: disk with DOS 3.3 and start menu from one that starts MP8 directly"""
+        if not s.disk or s.disk.mit_dos() or s.disk.hat_bild():
+            return
+        try:
+            s.disk.zu_dos(s.disk.sprache() or texte.sprache)
+        except dk.Fehler as e:
+            return s.hinweis(meldung(str(e)))
+        s.zeige_disk()
+        s.melde(tr("dos_ok"))
+
     def erneuere(s, sprache=None):
-        s.disk.erneuere(sprache or texte.sprache)
+        if sprache is None and not s.disk.mit_dos() and not s.disk.hat_bild():
+            w = frage(s, tr("f_dos"), [tr("dos_knopf"), tr("alt_knopf"), tr("abbrechen")], tr("f_dos_text"))
+            if w != 1:
+                return s.zu_dos() if w == 0 else None
+        try:
+            s.disk.erneuere(sprache or texte.sprache)
+        except dk.Fehler as e:
+            return s.hinweis(meldung(str(e)))
         s.zeige_disk()
         s.melde(tr("alt_ok"))
 
@@ -1318,9 +1349,10 @@ class Fenster(QMainWindow):
                 i.setSelected(f.name in gewaehlt)
             s.l_disk.setText(d.name + (f"  —  {tr('geaendert')}" if d.geaendert else ""))
             v = d.version() if art in ("aktuell", "alt", "anders") else ""
-            s.l_start.setText(tr("start_version", v=v) if v else tr({"aktuell": "start_aktuell", "alt": "start_anders", "anders": "start_anders", "48": "start_48", "dos": "start_dos"}[art]))
-            s.platz.setValue(min(dk.ALLE, max(0, dk.ALLE - d.frei())))
-            s.l_platz.setText(tr("frei", frei=d.frei(), alle=dk.ALLE))
+            s.l_start.setText(tr("start_mit_dos" if d.mit_dos() else "start_version", v=v) if v else tr({"aktuell": "start_aktuell", "alt": "start_anders", "anders": "start_anders", "48": "start_48", "dos": "start_dos"}[art]))
+            s.platz.setMaximum(max(1, d.alle()))
+            s.platz.setValue(d.alle() - d.frei())
+            s.l_platz.setText(tr("frei", frei=d.frei(), alle=d.alle()))
         else:
             s.l_disk.setText(tr("keine_disk"))
             s.l_start.clear()
@@ -1354,7 +1386,7 @@ class Fenster(QMainWindow):
             (s.b_name, len(B) == 1 and B[0][1] in ("song", "alf")), (s.b_export, bool(B)), (s.b_loesch, bool(B)),
         ):
             b.setEnabled(ja)
-        z = dict(wandeln=s.b_wandel.isEnabled(), sichern=s.b_sichern.isEnabled(), sichern_als=bool(d), umbenennen=s.b_name.isEnabled(), loeschen=bool(B))
+        z = dict(wandeln=s.b_wandel.isEnabled(), sichern=s.b_sichern.isEnabled(), sichern_als=bool(d), umbenennen=s.b_name.isEnabled(), zu_dos=bool(d and not d.mit_dos() and not d.hat_bild()), loeschen=bool(B))
         for a, k in s.aktionen:
             if k in z:
                 a.setEnabled(z[k])

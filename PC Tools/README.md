@@ -16,7 +16,11 @@ documentation use it as well. Documentation: [Document 5](../Dokumentation/5%20C
 | `midi2alf.py` | library: notes, voices, ALF songs from MIDI |
 | `alf.py`, `alfdrums.py` | library: ALF format, model of the original player, drums |
 | `Samples/` | drum samples ([origin and licence](../THIRD_PARTY.md)) |
+| `hello_de.bin`, `hello_en.bin` | start menu for disks with DOS 3.3, generated from `Source Code/DOS 3.3 Disk` |
 | `player_system.bin`, `player_system_en.bin` | the player MP8 with German and English texts, generated from `Source Code/MP8` |
+
+New disks contain DOS 3.3. The tools take it from `ALFMP8.dsk` in the folder `Binaries`; if you use this folder alone, copy
+that file into it. `neu ... ohne-dos` makes disks without DOS.
 
 Start with
 

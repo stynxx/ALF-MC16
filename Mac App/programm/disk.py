@@ -11,8 +11,8 @@ import mc16werkzeug as mw
 import texte
 from mc16werkzeug import Fehler, player
 
-ALLE = 480  # sectors for files: tracks 4 to 34 without the catalog track
 ARTEN = (("SONG ", "song"), ("SONG48 ", "song"), ("SONG128 ", "song"), ("M:", "alf"), ("SAMPLE ", "sample"), ("TEST ", "test"), ("BILD ", "bild"))
+SYSTEM = ("HELLO", "MP8")
 SEITEN48 = 122  # player of the demo disk "Sternenflug 48K"
 
 
@@ -36,7 +36,7 @@ class Disk:
 
     @staticmethod
     def neu(sprache="de"):
-        return Disk(mw.Diskette.neu(player(sprache)).d)
+        return Disk(mw.neue_diskette(sprache).d)
 
     @staticmethod
     def oeffne(pfad):
@@ -88,6 +88,10 @@ class Disk:
     def frei(s):
         return len(s.D.freie())
 
+    def alle(s):
+        """sectors for music and other files, without the start menu and the player"""
+        return s.frei() + sum(f.sektoren for f in s.dateien() if f.name not in SYSTEM)
+
     def lies(s, name):
         return s.D.lies(name)
 
@@ -132,25 +136,29 @@ class Disk:
         v = mw.player_version(s.D)
         return "V%d.%d" % v if v else ""
 
+    def mit_dos(s):
+        """does DOS 3.3 start from this disk, with the player as a file?"""
+        return not mw.hat_startplayer(s.D)
+
     def startart(s):
-        d = bytes(s.D.d[:16384])
         if s.sprache():
             return "aktuell"
-        t = bytes(b & 127 for b in d)
-        if b"MC16-PLAYER WIRD GELADEN" not in t[:256] and b"MP8 " not in t[:256]:
+        if mw.player_inhalt(s.D) is None:
             return "dos"
-        if b"\xa9\x3c\xc9\x40\xd0" in d[:256]:
+        if s.mit_dos():
+            return "alt"
+        if b"\xa9\x3c\xc9\x40\xd0" in bytes(s.D.d[:256]):
             return "48"
         # an earlier MP8 or Player 8; disks with a title picture have their own version
-        t = mw.system_lesen(t)
+        t = bytes(b & 127 for b in mw.player_inhalt(s.D))
         if (b"ALF MC16 PLAYER 8" in t or b"MP8 V" in t) and not s.hat_bild():
             return "alt"
         return "anders"
 
     def sprache(s):
         """language of the current player, None = other player"""
-        d = bytes(s.D.d[:16384])
-        return next((x for x in ("de", "en") if d == player(x)), None)
+        p = mw.player_inhalt(s.D)
+        return next((x for x in ("de", "en") if p == (mw.player_datei(x) if s.mit_dos() else mw.system_lesen(player(x)))), None)
 
     def hat_bild(s):
         return any(f.art == "bild" for f in s.dateien())
@@ -178,8 +186,12 @@ class Disk:
 
     def erneuere(s, sprache="de"):
         with s.aenderung():
-            p = player(sprache)
-            s.D.d[: len(p)] = p
+            mw.erneuere(s.D, sprache)
+
+    def zu_dos(s, sprache="de"):
+        """the same files on a disk with DOS 3.3 and start menu"""
+        with s.aenderung():
+            s.D.d[:] = mw.zu_dos(s.D, sprache).d
 
     def lege_ab(s, song, daten, samples, packen=False):
         """song: name on the disk; daten: content of the file; samples {name: content}; packen: all in one file"""

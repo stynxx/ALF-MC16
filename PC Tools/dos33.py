@@ -32,9 +32,9 @@ def folge(schritt):
 
 
 class Diskette:
-    """d: content of the image; ab: first track that may be used for files"""
+    """d: content of the image; ab: first track that may be used for files, if the table of contents says it is free"""
 
-    def __init__(s, daten, ab=4):
+    def __init__(s, daten, ab=3):
         if len(daten) != GROESSE:
             raise Fehler("Kein 140K-Abbild in DOS-Sektorfolge (.dsk/.do)")
         s.d = bytearray(daten)

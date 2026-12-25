@@ -10,7 +10,7 @@ d = Doc(
     4,
 )
 d.p(
-    "MP8 (Music Player 8) is a self-starting disk for the Apple II. It lists the songs on a disk and plays two kinds of files: original ALF songs (Document 1) and songs with samples in the formats MC16SONG3 to MC16SONG6 (Document 2). The first part of this document is a manual, the second explains how the player works. This text describes version 1.4; test versions were called Player 8."
+    "MP8 (Music Player 8) is a program for the Apple II on bootable disks. It lists the songs on a disk and plays two kinds of files: original ALF songs (Document 1) and songs with samples in the formats MC16SONG3 to MC16SONG6 (Document 2). The first part of this document is a manual, the second explains how the player works. This text describes version 1.5; test versions were called Player 8."
 )
 d.h2("Requirements")
 d.table(
@@ -31,12 +31,12 @@ d.p(
 )
 d.h2("Operation")
 d.p(
-    "Boot <code>MP8.dsk</code> in drive 1. The player reads the directory and shows the list. The first line shows the memory it has found, the second line the settings. The disk may then be replaced by any other song disk. The first demo song needs 64 KB; <code>MC16SONGS.dsk</code> has a version of it for 48 KB."
+    "Boot <code>MP8.dsk</code> in drive 1. DOS 3.3 starts and shows a menu: <b>1</b> or RETURN starts MP8, <b>2</b> shows the directory, <b>3</b> leads to BASIC (<code>RUN HELLO</code> returns to the menu). The player reads the directory and shows the list. The first line shows the memory it has found, the second line the settings. The disk may then be replaced by any other song disk. The first demo song needs 64 KB; <code>MC16SONGS.dsk</code> has a version of it for 48 KB."
 )
 d.screen(
     [
-        "MP8 V1.4 (2026) VMM                  64K",
-        "CARDS 3   SLOT 234  DISK S6 D1  REP NO",
+        "MP8 V1.5 (2026) VMM                  64K",
+        "CARDS 3   SLOT 234  DISK S6 D1 CONT NO",
         "O:OPTIONS     L:READ DISK    ESC:RESTART",
         "-" * 40,
         "",
@@ -71,10 +71,10 @@ d.table(
         ["RETURN", "SPIELEN", "load and play; any key stops"],
         ["O", "OPTIONEN", "options page with all settings; O, RETURN or ESC lead back to the list"],
         ["L", "DISK LESEN", "read the directory again after changing the disk"],
-        ["ESC", "NEUSTART", "leave the player and boot the disk in drive 1"],
+        ["ESC", "NEUSTART", "leave the player and boot the disk in drive 1, which leads back to the menu"],
         ["K", "KARTEN", "number of cards, 1 to 3"],
         ["S", "SLOTS", "first slot; the cards follow in neighbouring slots"],
-        ["W", "WIEDERHOLUNG", "repeat the song, on or off"],
+        ["F", "FORTSETZEN", "continue: when a song ends, the next one in the list follows, and the first one after the last; on or off"],
         ["C", "CONTROLLER-SLOT", "go to the next slot with a Disk II controller"],
         ["D", "LAUFWERK", "drive 1 or 2"],
         ["P", "SEITEN", "swap left and right"],
@@ -305,14 +305,18 @@ for a, b, t, c in (
 g.arrow((16 + 17.5 * sc, 92), (16 + 17.5 * sc, 68))
 g.text(16 + 17.5 * sc, 106, "track 17: directory", 11.5, "middle")
 d.fig(
-    g, "A player disk is a normal DOS 3.3 data disk. The first four tracks contain the player instead of DOS."
+    g, "A disk without DOS. Its directory is that of a normal DOS 3.3 data disk; the first four tracks contain the player."
 )
 d.p(
-    "The ROM of the disk controller loads the first sector. This sector loads the rest of the four tracks to $4000 and stays in memory as the disk routine. Before the first head movement it switches off magnet 0 of the drive, which the ROM leaves on; otherwise a real drive would not leave track 0. Then the start program <code>setup.s</code> tests the memory and copies the parts of the player to the addresses in Figure 4. DOS is not needed, which leaves its memory free for music. An empty player disk has 480 free sectors (120 KB)."
+    "The player exists in two forms with the same program. New disks contain DOS 3.3, a start menu and the player as a file. The form without DOS starts directly from the first four tracks and leaves 54 sectors more for music; <code>mc16werkzeug.py neu … ohne-dos</code> creates it."
 )
-d.h3("Version for DOS 3.3")
+d.h3("Disk without DOS")
 d.p(
-    "The disks <code>ALFMUSIC.dsk</code> and <code>ALFMP8.dsk</code> contain the same player with English texts as a normal binary file, <code>MP8</code>. It is started from the menu of these disks or with <code>BRUN MP8</code>. DOS loads it to $4000, where it contains the same data as the four tracks. The start program also rebuilds the decoding table that the controller ROM otherwise creates when booting. Then both versions work alike. DOS is overwritten, so ESC boots the disk again, which leads back to the menu."
+    "The ROM of the disk controller loads the first sector. This sector loads the rest of the four tracks to $4000 and stays in memory as the disk routine. Before the first head movement it switches off magnet 0 of the drive, which the ROM leaves on; otherwise a real drive would not leave track 0. Then the start program <code>setup.s</code> tests the memory and copies the parts of the player to the addresses in Figure 4. DOS is not needed, which leaves its memory free for music. An empty disk of this kind has 480 free sectors (120 KB)."
+)
+d.h3("Disk with DOS 3.3")
+d.p(
+    "Tracks 0 to 2 contain DOS 3.3. The Applesoft program <code>HELLO</code> shows the start menu, and the player is a normal binary file, <code>MP8</code>, started from the menu or with <code>BRUN MP8</code>. All files can be copied, renamed and deleted with the usual programs, for example FID. An empty disk has 426 free sectors (106 KB). <code>ALFMUSIC.dsk</code> and <code>ALFMP8.dsk</code> use the same player. DOS loads it to $4000, where it contains the same data as the four tracks. The start program also rebuilds the decoding table that the controller ROM otherwise creates when booting. Then both versions work alike. DOS is overwritten, so ESC boots the disk again, which leads back to the menu."
 )
 d.h2("Checks")
 d.p(
@@ -329,6 +333,7 @@ d.table(
             "Compressed songs and the same songs as separate files, 48, 64 and 128 KB, 3, 2 and 1 cards",
             "all writes as predicted, sample spacing always 74 cycles",
         ],
+        ["Continue with ALF songs, songs with samples and a song that needs more memory; stop by a key while playing, loading and during a message", "works"],
         [
             "Songs of the demo disks on computers with 48, 64 and 128 KB, with 3, 2 and 1 cards",
             "all writes as predicted, sample spacing always 74 cycles",
@@ -349,14 +354,14 @@ d.table(
     widths=[56, 44],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4 (versions before 1.2), and an Apple II+ with 64 KB. The new list of version 1.4 has only been tested in the emulator. The start from a controller in a slot other than 6 has not been tested."
+    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4 (versions before 1.2), and an Apple II+ with 64 KB. The function “continue” and the disks with DOS 3.3 and MP8 of version 1.5 have only been tested in the emulator. The start from a controller in a slot other than 6 has not been tested."
 )
 
 d.h2("Files in the repository")
 d.table(
     ["File", "Content"],
     [
-        ["<code>Binaries/MP8.dsk</code>", "bootable player disk with demo songs"],
+        ["<code>Binaries/MP8.dsk</code>", "bootable disk with DOS 3.3, player and demo songs"],
         ["<code>Binaries/MC16SONGS.dsk</code>", "further songs, made with the converter"],
         ["<code>Source Code/MP8/boot.s</code>", "boot sector and disk routine (section 7)"],
         ["<code>…/loader.s</code>", "loading and unpacking, assignment to the cards, event stream (sections 4 and 5)"],
