@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# Converter for MP8: MIDI, Amiga MOD and ALF -> songs with samples (MC16SONG3, MC16SONG4 for 128K), or ALF format with --alf.
+# Converter for MP8: MIDI, modules (Amiga MOD, S3M) and ALF -> songs with samples (MC16SONG3, MC16SONG4 for 128K), or ALF format with --alf.
 #
 # Documentation: "5 Converters and Tools.pdf"
 #   options                          section 3
 #   aus_midi()   from MIDI           section 4
-#   aus_mod()    from Amiga modules  section 5
+#   aus_mod()    from modules        section 5 (tracker.py reads and plays them)
 #   aus_alf()    from ALF songs      section 6
 #   packe()      fitting into memory section 7
 # Output format: "2 MC16 Song and Sample Format.pdf", sections 3 and 4
@@ -12,11 +12,11 @@
 # All sources are first turned into the intermediate form Stueck (timelines); packe() then searches the
 # finest resolution that fits, and mc16werkzeug.song_datei() writes the file.
 # The text below is the help shown by the program (German; translated in Document 5, section 3).
-"""Wandelt MIDI-, Amiga-MOD- und ALF-Dateien in Songs fuer den Player MP8 um (nur Python 3).
+"""Wandelt MIDI-, MOD-, S3M- und ALF-Dateien in Songs fuer den Player MP8 um (nur Python 3).
 
   python3 mc16konv.py QUELLE... [-o ORDNER] [--disk ZIEL.dsk] [--wav]
 
-QUELLE: .mid, .mod, .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --song auswaehlen)
+QUELLE: .mid, .mod, .s3m, .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --song auswaehlen)
   --disk ZIEL.dsk    Songs und Samples gleich auf diese Diskette schreiben (Kopie der Player-Diskette oder leere DOS-3.3-Diskette)
   --alf              ALF-Format statt des neuen Formats: MIDI wird in ALF umgewandelt, ALF-Songs werden unveraendert
                      uebernommen. Auf der Diskette heissen sie M:NAME, der Player spielt sie direkt (ohne Samples).
@@ -25,6 +25,7 @@ QUELLE: .mid, .mod, .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --son
   --titel TEXT       Titel und Dateiname vorgeben
   --text "A|B|C|D"   Beschreibung, die der Player unter der Liste zeigt: bis zu 4 Zeilen mit 40 Zeichen. Ohne Angabe
                      kommt sie aus der Datei (MOD: Namen der Instrumente, MIDI: Texte und Spurnamen, ALF: Titelzeilen).
+  Was unten fuer MOD gilt, gilt auch fuer S3M.
   --samples 1,3      MOD: diese Instrumente als Sample spielen      --toene 2,5   MOD: diese als Rechteckton
   --ohne-samples     alles mit Rechtecktoenen, ohne Schlagzeug-Samples
   --oktave N         alle Rechtecktoene um N Oktaven verschieben (-3 bis 3)
@@ -41,7 +42,6 @@ QUELLE: .mid, .mod, .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --son
 import sys
 import os
 import re
-import struct
 import math
 import argparse
 import bisect
@@ -49,6 +49,7 @@ import cmath
 import operator
 from collections import Counter, defaultdict
 import mc16werkzeug as mw
+import tracker
 from mc16werkzeug import RATE, UHR, PEGEL, Fehler, teiler
 from midifile import frequenz
 
@@ -81,7 +82,7 @@ def umbruch(absaetze):
 def text_mod(ins):
     """Description from the names of the instruments: authors use them for messages. Names of instruments without
     sound and names that look like a message come first, the real names of instruments behind them"""
-    N = [(zeile(x["name"]), x["len"]) for x in ins[1:]]
+    N = [(" ".join(zeile(x["name"]).split()), x["len"]) for x in ins[1:]]
     N = [(re.sub(r"^ST-\w\w:", "", n), l) for n, l in N]
     N = [(n, l) for n, l in N if re.search(r"[A-Z0-9]", n)]
     botschaft = lambda n, l: not l or re.search(r"^#|\bBY\b|\(C\)|[!?*]| .* ", n)
@@ -224,20 +225,29 @@ def packe(st, system=64):
                 return b, r, stufe, st.ende
         if durchgang == 0:
             sparen(st)
-    lo, hi = 0, len(max(st.teile, key=len))
     G = max(st.teile, key=len)
-    b = None  # does not fit: cut the end
-    while hi - lo > 1:
-        m = (lo + hi) // 2
-        x = probiere(0.04, 12, G[m]) if G[m] > 1 else None
-        if x:
-            lo, b = m, x
-        else:
-            hi = m
-    if not b:
+
+    def kuerze(r, stufe):
+        """does not fit: cut the end"""
+        lo, hi, b = 0, len(G), None
+        while hi - lo > 1:
+            m = (lo + hi) // 2
+            x = probiere(r, stufe, G[m]) if G[m] > 1 else None
+            if x:
+                lo, b = m, x
+            else:
+                hi = m
+        return b, r, stufe, G[lo]
+
+    x = kuerze(0.04, 12)
+    if getattr(st, "dicht", False) and x[3] < 0.8 * st.ende:  # a much shorter piece: rather coarser fades
+        y = kuerze(0.08, 24)
+        if y[3] > 1.1 * x[3]:
+            x = y
+    if not x[0]:
         raise Fehler("passt nicht in den Speicher")
-    st.info.append(f"zu lang fuer {system}K: auf {G[lo]:.0f} von {st.ende:.0f} s gekuerzt")
-    return b, 0.04, 12, G[lo]
+    st.info.append(f"zu lang fuer {system}K: auf {x[3]:.0f} von {st.ende:.0f} s gekuerzt")
+    return x
 
 
 def seiten_verteilen(wunsch, platz):
@@ -473,278 +483,11 @@ def aus_midi(pfad, o):
     return st
 
 
-# ---------------- Amiga MOD (Document 5, section 5) ----------------
-PAULA = 7093789.2 / 2
-
-
-def lies_mod(d):
-    kz = d[1080:1084]
-    n = 31
-    kan = {
-        b"M.K.": 4,
-        b"M!K!": 4,
-        b"FLT4": 4,
-        b"4CHN": 4,
-        b"6CHN": 6,
-        b"8CHN": 8,
-        b"FLT8": 8,
-        b"OCTA": 8,
-        b"CD81": 8,
-    }.get(kz)
-    if kan is None and kz[1:] == b"CHN" and kz[:1].isdigit():
-        kan = int(kz[:1])
-    if kan is None and kz[2:] == b"CH" and kz[:2].isdigit():
-        kan = int(kz[:2])
-    if kan is None:
-        n = 15
-        kan = 4
-        if len(d) < 1700 or any(d[20 + 30 * i + 25] > 64 or d[20 + 30 * i + 24] > 15 for i in range(15)):
-            raise Fehler("keine MOD-Datei oder gepackt")
-    if kz == b"FLT8":
-        raise Fehler("FLT8-Module werden nicht unterstuetzt")
-    ins = [None]
-    o = 20
-    for i in range(n):
-        x = d[o : o + 30]
-        l, ft, vol, ls, ll = struct.unpack(">HBBHH", x[22:30])
-        ins.append(
-            dict(
-                name=x[:22].split(b"\0")[0].decode("latin-1").strip(),
-                len=2 * l,
-                ft=(ft & 15) - 16 * ((ft & 15) > 7),
-                vol=min(64, vol),
-                ls=2 * ls if n == 31 else ls,
-                ll=2 * ll,
-            )
-        )
-        o += 30
-    laenge = d[o]
-    folge = list(d[o + 2 : o + 130])
-    o += 130 + (4 if n == 31 else 0)
-    np = max(folge) + 1
-    daten = sum(i["len"] for i in ins[1:])
-    brauch = lambda k: o + k * 256 * kan + daten
-    if laenge and laenge <= 128 and abs(len(d) - brauch(max(folge[:laenge]) + 1)) < abs(len(d) - brauch(np)):
-        np = max(folge[:laenge]) + 1  # entries behind the end do not count
-    if not 1 <= laenge <= 128 or max(folge) > 127 or len(d) < o + np * 256 * kan:
-        raise Fehler("keine MOD-Datei, gepackt oder beschaedigt")
-    if (
-        kz == b"M.K."
-        and all(i["vol"] == 64 and i["ft"] == 0 for i in ins[1:] if i["len"])
-        and 0 <= len(d) - (o + np * 2048 + daten) <= 2
-    ):
-        kan = 8  # 8 channels under a wrong signature (WOW)
-    pat = []
-    for p in range(np):
-        rows = []
-        for r in range(64):
-            z = []
-            for c in range(kan):
-                a, b, c_, e = d[o : o + 4]
-                o += 4
-                z.append(((a & 0xF0) | c_ >> 4, (a & 15) << 8 | b, c_ & 15, e))
-            rows.append(z)
-        pat.append(rows)
-    for i in ins[1:]:
-        if d[o : o + 5] == b"ADPCM":  # packed samples (ModPlug)
-            tab = [x - 256 if x > 127 else x for x in d[o + 5 : o + 21]]
-            w = 0
-            y = []
-            for b in d[o + 21 : o + 21 + (i["len"] + 1) // 2]:
-                for q in (b & 15, b >> 4):
-                    w = (w + tab[q] + 128) % 256 - 128
-                    y.append(w)
-            i["pcm"] = y[: i["len"]]
-            o += 21 + (i["len"] + 1) // 2
-            i["loop"] = i["ll"] > 2 and i["ls"] < len(i["pcm"])
-            continue
-        i["pcm"] = [x - 256 if x > 127 else x for x in d[o : o + i["len"]]]
-        o += i["len"]
-        i["loop"] = i["ll"] > 2 and i["ls"] < len(i["pcm"])
-    return dict(
-        titel=d[:20].split(b"\0")[0].decode("latin-1").strip(),
-        kan=kan,
-        ins=ins,
-        folge=folge[:laenge],
-        pat=pat,
-    )
-
-
-SINUS = [round(255 * math.sin(math.pi * i / 32)) for i in range(32)]
-
-
-def spiele_mod(M, maxs):
-    """Tracker playback tick by tick: yields (seconds, [channel state], start of a pattern position)"""
-    K = [
-        dict(
-            i=0,
-            per=0,
-            ziel=0,
-            vol=0,
-            pos=0.0,
-            porta=0,
-            vs=0,
-            vd=0,
-            vp=0,
-            ts=0,
-            td=0,
-            tp=0,
-            off=0,
-            neu=None,
-            loop=0,
-            lz=0,
-            aus=0,
-            av=0,
-        )
-        for _ in range(M["kan"])
-    ]
-    sp, bpm = 6, 125
-    o = r = 0
-    t = 0.0
-    war = set()
-    halt = 0
-
-    def per(p, ft):
-        return p * 2 ** (-ft / 96)
-
-    while o < len(M["folge"]) and t < maxs:
-        if (o, r) in war and not halt:
-            break
-        war.add((o, r))
-        Z = M["pat"][M["folge"][o]][r]
-        brk = jmp = None
-        verz = 0
-        loop = None
-        for k, (i, p, e, x) in zip(K, Z):
-            if e == 15 and x:
-                if x < 32:
-                    sp = x
-                else:
-                    bpm = x
-            elif e == 11:
-                jmp = x
-                brk = brk or 0
-            elif e == 13:
-                brk = min(63, (x >> 4) * 10 + (x & 15))
-                jmp = jmp if jmp is not None else o + 1
-            elif e == 14 and x >> 4 == 14:
-                verz = x & 15
-        ticks = sp * (1 + verz)
-        for tk in range(ticks):
-            for c, (k, (i, p, e, x)) in enumerate(zip(K, Z)):
-                k["neu"] = None
-                hi, lo = x >> 4, x & 15
-                delay = lo if e == 14 and hi == 13 else 0
-                if tk == delay and (tk == 0 or delay):
-                    if 0 < i < len(M["ins"]):
-                        k["i"] = i
-                        k["vol"] = M["ins"][i]["vol"]
-                    if p:
-                        ft = M["ins"][k["i"]]["ft"] if k["i"] else 0
-                        if e == 14 and hi == 5:
-                            ft = lo - 16 * (lo > 7)
-                        q = per(p, ft)
-                        if e in (3, 5) and k["per"]:
-                            k["ziel"] = q
-                        else:
-                            k["per"] = k["ziel"] = q
-                            k["pos"] = 0.0
-                            k["vp"] = k["tp"] = 0
-                            k["neu"] = 0
-                        if e == 9 and k["neu"] is not None:
-                            k["off"] = x * 256 or k["off"]
-                            k["pos"] = k["neu"] = k["off"]
-                if tk == 0:
-                    if e == 12:
-                        k["vol"] = min(64, x)
-                    elif e == 3 and x:
-                        k["porta"] = x
-                    elif e == 4:
-                        k["vs"] = hi or k["vs"]
-                        k["vd"] = lo or k["vd"]
-                    elif e == 7:
-                        k["ts"] = hi or k["ts"]
-                        k["td"] = lo or k["td"]
-                    elif e == 14:
-                        if hi == 1:
-                            k["per"] = max(113, k["per"] - lo)
-                        elif hi == 2:
-                            k["per"] = min(856, k["per"] + lo)
-                        elif hi == 10:
-                            k["vol"] = min(64, k["vol"] + lo)
-                        elif hi == 11:
-                            k["vol"] = max(0, k["vol"] - lo)
-                        elif hi == 6:
-                            if lo == 0:
-                                k["loop"] = r
-                            else:
-                                if k["lz"] == 0:
-                                    k["lz"] = lo
-                                    loop = k["loop"]
-                                else:
-                                    k["lz"] -= 1
-                                    if k["lz"]:
-                                        loop = k["loop"]
-                elif tk % sp:
-                    if e == 1:
-                        k["per"] = max(113, k["per"] - x)
-                    elif e == 2:
-                        k["per"] = min(856, k["per"] + x)
-                    if e in (3, 5) and k["per"] and k["ziel"]:
-                        k["per"] = (
-                            min(k["ziel"], k["per"] + k["porta"])
-                            if k["per"] < k["ziel"]
-                            else max(k["ziel"], k["per"] - k["porta"])
-                        )
-                    if e in (5, 6, 10):
-                        k["vol"] = max(0, min(64, k["vol"] + (hi if hi else -lo)))
-                    if e in (4, 6):
-                        k["vp"] = (k["vp"] + k["vs"]) & 63
-                    if e == 7:
-                        k["tp"] = (k["tp"] + k["ts"]) & 63
-                if e == 14 and hi == 12 and tk == lo:
-                    k["vol"] = 0
-                if e == 14 and hi == 9 and lo and tk and tk % lo == 0:
-                    k["pos"] = 0.0
-                    k["neu"] = 0
-                pe = k["per"]
-                vo = k["vol"]
-                if e == 0 and x and pe:
-                    pe *= 2 ** (-(0, hi, lo)[tk % 3] / 12)
-                if e in (4, 6):
-                    pe += SINUS[k["vp"] & 31] * k["vd"] / 128 * (1 if k["vp"] < 32 else -1)
-                if e == 7:
-                    vo = max(
-                        0, min(64, vo + SINUS[k["tp"] & 31] * k["td"] / 64 * (1 if k["tp"] < 32 else -1))
-                    )
-                k["rate"] = PAULA / pe if pe > 0 else 0
-                k["av"] = vo
-            yield t, K, (o, r) if tk == 0 else None
-            for k in K:
-                k["pos"] += k["rate"] * 2.5 / bpm
-            t += 2.5 / bpm
-        if loop is not None:
-            r = loop
-            [war.discard((o, q)) for q in range(loop, 64)]
-            continue
-        if jmp is not None:
-            if jmp <= o and (jmp, brk or 0) in war:
-                break
-            o, r = jmp, brk or 0
-        else:
-            r += 1
-            if r == 64:
-                o += 1
-                r = 0
-        for k in K:
-            if r == 0:
-                k["loop"] = 0
-
-
+# ---------------- Amiga MOD and S3M (Document 5, section 5) ----------------
 def tonhoehe(i):
     """Basic period of an instrument in sample values, and quality 0..1 (autocorrelation)"""
     p = i["pcm"]
-    if len(p) < 32:
+    if len(p) < 32 and not (i["loop"] and i["ll"] > 3):
         return 32.0, 0.0
     if i["loop"]:
         q = p[i["ls"] : i["ls"] + i["ll"]]
@@ -940,15 +683,127 @@ SCHLAG = (
 )
 
 
+def stimmen_teilen(S, kan, nv, akt, hoch, seite, muster):
+    """More channels than voices: give every note its own place, the important ones first: melody, then bass, then the
+    accompaniment, last echoes and doubled notes. S: {channel: [[time, divisor, loudness, start of a note], ...]} for every
+    tick; muster: [(time, pattern number)]; a repeated pattern gets the same voices again, so that it is stored only once.
+    Adds the voices ("v", n) to S, akt, hoch and seite. Returns the voices and the numbers of notes that were left out
+    and cut, of echoes among them, and of all notes."""
+    n_t = len(S[kan[0]])
+    zeit = [x[0] for x in S[kan[0]]]
+    N = []  # notes: channel, first tick, end, divisor at the start, loudness
+    for c in kan:
+        z = S[c]
+        a = None
+        for j in range(n_t + 1):
+            laut = j < n_t and z[j][2] > 0
+            if a is not None and (not laut or z[j][3]):
+                l = sorted(x[2] for x in z[a:j])
+                N.append(dict(c=c, a=a, e=j, d=z[a][1], l=l[-1 - len(l) // 4]))
+                a = None
+            if laut and a is None:
+                a = j
+    N.sort(key=lambda n: (n["a"], -n["l"]))
+    # ---- What is the note? ----
+    aktiv = []
+    for n in N:
+        aktiv = [m for m in aktiv if m["e"] > n["a"] or zeit[n["a"]] - zeit[m["a"]] < 0.6]
+        n["echo"] = any(
+            m["c"] != n["c"] and not m.get("echo") and abs(m["d"] / n["d"] - 1) < 0.015 and m["l"] >= n["l"] and zeit[n["a"]] - zeit[m["a"]] < 0.6
+            for m in aktiv
+        )
+        aktiv.append(n)
+    for j, n in enumerate(N):
+        n["hoch"] = math.log2(UHR / n["d"] / 110)  # octaves above 110 Hz
+        n["rolle"] = 0.0
+    klingt = []
+    j = 0
+    while j < len(N):  # at every start: the most prominent high tone is the melody, the lowest one the bass
+        k = j
+        while k < len(N) and N[k]["a"] == N[j]["a"]:
+            k += 1
+        klingt = [m for m in klingt if m["e"] > N[j]["a"]] + [m for m in N[j:k] if not m["echo"]]
+        if klingt:
+            mel = max(klingt, key=lambda m: m["l"] + 20 * min(3.5, m["hoch"]))
+            tief = max(klingt, key=lambda m: m["d"])
+            if mel["a"] == N[j]["a"]:
+                mel["rolle"] = 1.0
+            if tief["a"] == N[j]["a"] and tief["hoch"] < 1.2 and tief is not mel:
+                tief["rolle"] = 0.8
+        j = k
+    # a line stays a line: half of the value comes from the other notes of the channel within the same pattern
+    G = defaultdict(list)
+    grenze = [bisect.bisect_left(zeit, t - 1e-6) for t, _ in muster]
+    for n in N:
+        n["m"] = max(0, bisect.bisect_right(grenze, n["a"]) - 1)
+        G[n["c"], n["m"]].append(n["rolle"])
+    for n in N:
+        g = G[n["c"], n["m"]]
+        n["wert"] = n["l"] / 255 + 0.5 * n["rolle"] + 0.5 * sum(g) / len(g) - 0.7 * n["echo"]
+    # ---- Places ----
+    belegt = [bytearray(n_t) for _ in range(nv)]
+    wer = [dict() for _ in range(nv)]  # tick -> channel, at the ends of the notes
+    platz = []  # [voice, first tick, end, note]
+    weg = kurz = echos = 0
+    frueher = {}  # (pattern, distance to its start, channel) -> voice
+    for n in sorted(N, key=lambda n: (n["m"], -n["wert"])):
+        a, e = n["a"], n["e"]
+        key = (muster[n["m"]][1], a - grenze[n["m"]], n["c"])
+        wunsch = frueher.get(key)
+        frei = []
+        for v in range(nv):
+            b = belegt[v].find(1, a, e)
+            f = (e if b < 0 else b) - a
+            frei.append((f >= e - a and v == wunsch, f, wer[v].get(a) == n["c"] or wer[v].get(e) == n["c"], -v))
+        _, f, _, v = max(frei)
+        v = -v
+        if f < e - a and (f < 0.5 * (e - a) and zeit[min(a + f, n_t - 1)] - zeit[a] < 0.12 or f == 0):
+            # a less important note of the pattern before may be cut
+            alt = [x for x in platz[-60:] if x[1] < grenze[n["m"]] and x[1] < a < x[2] and x[3]["wert"] < n["wert"]]
+            alt = [x for x in alt if belegt[x[0]].find(1, x[2], max(x[2], e)) < 0]
+            if not alt:
+                weg += 1
+                echos += n["echo"]
+                continue
+            x = min(alt, key=lambda x: x[3]["wert"])
+            v, f = x[0], e - a
+            belegt[v][a : x[2]] = bytes(x[2] - a)
+            x[2] = a
+            kurz += 1
+        kurz += f < e - a
+        belegt[v][a : a + f] = b"\1" * f
+        wer[v][a] = wer[v][a + f] = n["c"]
+        platz.append([v, a, a + f, n])
+        frueher[key] = v
+    neu = [("v", v) for v in range(nv)]
+    summe = [[0.0, 0.0] for _ in range(nv)]
+    akt_, hoch_ = [0.0] * nv, [0.0] * nv
+    for v in range(nv):
+        S[neu[v]] = [[t, None, 0, False] for t in zeit]
+    for v, a, e, n in platz:
+        z = S[neu[v]]
+        z[a:e] = [list(x) for x in S[n["c"]][a:e]]
+        z[a][3] = True
+        g = sum(x[2] for x in z[a:e]) / 255 * (0.3 + max(0, n["wert"]))
+        akt_[v] += g
+        hoch_[v] += g * n["hoch"]
+        summe[v][0] += g * seite[n["c"]]
+        summe[v][1] += g
+    neu = [x for x in neu if akt_[x[1]] > 0]
+    for x in neu:
+        akt[x], hoch[x], seite[x] = akt_[x[1]], hoch_[x[1]], summe[x[1]][0] / summe[x[1]][1]
+    return neu, (weg, kurz, echos, len(N))
+
+
 def aus_mod(pfad, o):
-    M = lies_mod(open(pfad, "rb").read())
+    M = tracker.lies(open(pfad, "rb").read())
     I = M["ins"]
-    st = Stueck(sauber(M["titel"] or os.path.splitext(os.path.basename(pfad))[0])[:30] or "MOD")
+    st = Stueck(sauber(M["titel"] or os.path.splitext(os.path.basename(pfad))[0])[:30] or M["art"])
     st.text = text_mod(M["ins"])
     maxs = min(o.bis, o.von + 420)
     A = []
     pos = []
-    for t, K, p in spiele_mod(M, maxs):
+    for t, K, p in tracker.spiele(M, maxs):
         A.append(
             (
                 t,
@@ -956,9 +811,9 @@ def aus_mod(pfad, o):
                     (
                         k["i"],
                         k["rate"],
-                        0 if k["i"] in o.ohne_instrumente or c + 1 in o.ohne_kanaele else k["av"],
+                        0 if k["i"] in o.ohne_instrumente or M["an"][c] + 1 in o.ohne_kanaele else k["av"],
                         k["pos"],
-                        None if k["i"] in o.ohne_instrumente or c + 1 in o.ohne_kanaele else k["neu"],
+                        None if k["i"] in o.ohne_instrumente or M["an"][c] + 1 in o.ohne_kanaele else k["neu"],
                     )
                     for c, k in enumerate(K)
                 ],
@@ -991,13 +846,21 @@ def aus_mod(pfad, o):
         if not x["pcm"]:
             continue
         P, akkord, g = tonlage(x)
-        hint = any(h in x["name"].lower() for h in SCHLAG)
+        if M["art"] == "S3M":  # the names are often lines of a message: only the start of a word counts ("hat", not "that")
+            hint = bool(re.search(r"\b(" + "|".join(SCHLAG) + ")", x["name"].lower()))
+        else:
+            hint = any(h in x["name"].lower() for h in SCHLAG)
         hoehen = len({k[0] for k in nutz[i]})
         s = (hint and not x["loop"]) or (not x["loop"] and (hoehen <= 2 or (g < 0.55 and hoehen <= 5)))
         if g >= 0.6 and not hint and len(x["pcm"]) / 8287 > 0.35:  # e.g. a guitar chord: cut off as a sample
             s = False
+        if "adlib" in x:
+            P, akkord, g, s = 32.0, (), 1.0, False
         if g < 0.5 and hoehen <= 12:  # noise: also with a loop it is no tone
             s = True
+        if M["art"] == "S3M" and not x["loop"] and g < 0.8:  # hi-hats at several pitches: a "tone" of more than 4 kHz is noise
+            r = sorted(q for q, _ in nutz[i].elements())[sum(nutz[i].values()) // 2]
+            s = s or 8287 * 2 ** (r / 12) / P > 4000
         if i in o.samples:
             s = True
         if i in o.toene or o.ohne_samples:
@@ -1162,7 +1025,7 @@ def aus_mod(pfad, o):
     if verl:
         st.info.append(f"{verl} Samples ohne freie Spur weggelassen")
     T = max([j for _, j, _ in st.spiel], default=-1) + 1
-    pan = lambda c: (0.15, 0.85, 0.85, 0.15)[c % 4]
+    pan = lambda c: M["pan"][c]
     pl = [""] * T
     frei = "LMR"
     for c, j in sorted(heim.items(), key=lambda x: x[1]):
@@ -1187,8 +1050,8 @@ def aus_mod(pfad, o):
                 arp.add((c, A[x][0]))
     platzt = [False] * pool  # was the voice used at all?
     platz = [None] * pool  # (channel, number of the layer) that a free voice plays at the moment
-    akt = [0.0] * M["kan"]
-    hoch = [0.0] * M["kan"]
+    akt = dict.fromkeys(range(M["kan"]), 0.0)
+    hoch = dict.fromkeys(range(M["kan"]), 0.0)
     S = defaultdict(list)
     heb = [1] * M["kan"]
     for t, Z in A:
@@ -1253,11 +1116,18 @@ def aus_mod(pfad, o):
                 S["x", j].append((t, teiler(f * fk) if l else None, l, neu is not None))
             else:
                 S["x", j].append((t, None, 0, False))
-    kan = sorted((c for c in range(M["kan"]) if akt[c] > 0), key=lambda c: -akt[c])[:nv]
+    kan = sorted((c for c in range(M["kan"]) if akt[c] > 0), key=lambda c: -akt[c])
+    seite = {c: pan(c) for c in kan}
+    if len(kan) > nv:
+        kan, fort = stimmen_teilen(S, kan, nv, akt, hoch, seite, [(t, M["folge"][q]) for t, (q, r) in pos if r == 0] or [(0.0, 0)])
+        if fort[0] or fort[1]:
+            st.info.append("%d von %d Toenen weggelassen, davon %d Echos; %d gekuerzt" % (fort[0], fort[3], fort[2], fort[1]))
     stimmen = kan + [("x", j) for j in range(pool) if platzt[j]]
     for v, c in enumerate(stimmen):
         ld = ll = None
         for t, d, l, neu in S[c]:
+            if M["art"] == "S3M" and ld and d and not neu and abs(d / ld - 1) < 0.008:
+                d = ld  # vibrato and slides of less than 14 cents need much memory and are hardly heard
             if d and d != ld and l:
                 st.ton.append((t, v, d))
                 ld = d
@@ -1274,7 +1144,7 @@ def aus_mod(pfad, o):
         )
         stimmen = [stimmen[i] for i in o_]
         st.stereo = seiten_verteilen(
-            [pan(c) if isinstance(c, int) else 0.5 for c in stimmen], 2 if T == 3 else 3
+            [seite.get(c, 0.5) for c in stimmen], 2 if T == 3 else 3
         )
     st.ende = ende + 0.1
     g64 = []
@@ -1291,6 +1161,7 @@ def aus_mod(pfad, o):
     st.info.insert(0, "Instrumente: " + ", ".join(art))
     st.info.insert(0, f"{M['kan']} Kanaele, {len(roh)} Samples uebernommen, {len(stimmen)} Rechteckstimmen")
     st.akkorde = any(platzt)
+    st.dicht = M["art"] == "S3M"
     if getattr(st, "gestimmt", None):
         st.info.append("Instrumente aneinander angepasst (Cent): " + ", ".join(st.gestimmt))
     if gehoben:
@@ -1478,7 +1349,7 @@ def main():
                 jobs.append((nm, None, x[0]))
             elif e in (".mid", ".midi"):
                 jobs.append((nm, lambda q=q: aus_midi(q, o), None))
-            elif e == ".mod" or os.path.basename(q).lower().startswith("mod."):
+            elif tracker.ist_modul(os.path.basename(q)):
                 jobs.append((nm, lambda q=q: aus_mod(q, o), None))
             elif e in (".alf", ".dsk", ".do", ".po"):
                 import alf

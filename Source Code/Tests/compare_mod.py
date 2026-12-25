@@ -1,6 +1,6 @@
 """Compares the tracker simulation in mc16konv.py with libopenmpt (through ffmpeg).
 
-    python3 compare_mod.py module1.mod module2.mod ...        needs numpy and an ffmpeg with libopenmpt
+    python3 compare_mod.py module1.mod module2.s3m ...        needs numpy and an ffmpeg with libopenmpt
 
 Prints both lengths and the similarity of the spectra in windows of 85 ms (1 = equal).
 Documentation: "5 Converters and Tools.pdf", sections 5 and 11
@@ -13,7 +13,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Mac App", "programm"))
-import original  # plays the simulation of the converter (mc16konv.spiele_mod)
+import original  # plays the simulation of the converter (tracker.py)
 
 R = original.R
 

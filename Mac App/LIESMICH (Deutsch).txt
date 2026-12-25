@@ -1,6 +1,6 @@
-MC16 Disk Studio 1.5
+MC16 Disk Studio 1.6
 ====================
-Wandelt MIDI-, MOD- und ALF-Musik für die ALF MC16 um und bearbeitet
+Wandelt MIDI-, MOD-, S3M- und ALF-Musik für die ALF MC16 um und bearbeitet
 Disketten für den Player MP8 (Music Player 8). Deutsch und Englisch,
 umschaltbar oben rechts.
 
@@ -56,13 +56,13 @@ Einstellungen für die gewählte Datei:
   Zielsystem   Speicher des Apple: 48K (II+), 64K oder 128K (//e). Mehr
                Speicher erlaubt längere Stücke und Samples.
   Tonlage      verschiebt alle Rechtecktöne um ganze Oktaven
-  Klangfülle   bei MOD-Dateien: "voller" legt freie Rechteckstimmen als
+  Klangfülle   bei MOD und S3M: "voller" legt freie Rechteckstimmen als
                Quinte, Oktave oder Akkordton dazu. Das braucht Speicher, lange
                Stücke werden kürzer. "Einfach" lässt sie weg. "Automatisch"
                nimmt sie nur, wenn das Stück dadurch nicht kürzer wird.
-  Kanäle       bei MOD- und MIDI-Dateien: Kanäle ohne Häkchen werden
+  Kanäle       bei MOD, S3M und MIDI: Kanäle ohne Häkchen werden
                weggelassen
-  Instrumente  bei MOD-Dateien: jedes Instrument als Sample, als Ton oder gar
+  Instrumente  bei MOD und S3M: jedes Instrument als Sample, als Ton oder gar
                nicht ("weglassen")
 Nach jeder Änderung wird neu umgewandelt.
 

@@ -3,7 +3,7 @@ This development used Claude.AI (Opus 5.6) and was therefore AI-assisted.
 
 The ALF MC16 is a music card for the Apple II from 1978. It was built for square waves only. This project plays
 recorded drums and other sounds on it, together with up to six square-wave voices, without any change to the
-hardware. It also plays original ALF songs and converts MIDI files and Amiga modules.
+hardware. It also plays original ALF songs and converts MIDI files and tracker modules (MOD, S3M).
 
 | Folder | Content |
 |---|---|

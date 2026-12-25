@@ -9,7 +9,7 @@ W_ABS="$(cd "$W" && pwd)"
 [ "$(uname)" = Darwin ] && S=programm/symbol.icns || S=programm/symbol.png
 "$UMG/bin/python" -m PyInstaller --noconfirm --clean --log-level ERROR --windowed --name "MC16 Disk Studio" \
   --icon "$PWD/$S" --osx-bundle-identifier de.mc16.diskstudio --paths programm --paths "$W" \
-  --hidden-import mc16konv --hidden-import mc16werkzeug --hidden-import midi2alf --hidden-import alf --hidden-import alfdrums --hidden-import prodos --hidden-import original \
+  --hidden-import tracker --hidden-import mc16konv --hidden-import mc16werkzeug --hidden-import midi2alf --hidden-import alf --hidden-import alfdrums --hidden-import prodos --hidden-import original \
   --exclude-module scipy --exclude-module tkinter --exclude-module PySide6.QtNetwork --exclude-module PySide6.QtQml --exclude-module PySide6.QtQuick \
   --add-data "$W_ABS/Samples:Samples" --add-data "$W_ABS/player_system.bin:." --add-data "$W_ABS/player_system_en.bin:." --add-data "$PWD/programm/symbol.png:." \
   --distpath .bau/fertig --workpath .bau/arbeit --specpath .bau programm/main.py \

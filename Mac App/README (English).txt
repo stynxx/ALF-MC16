@@ -1,6 +1,6 @@
-MC16 Disk Studio 1.5
+MC16 Disk Studio 1.6
 ====================
-Converts MIDI, MOD and ALF music for the ALF MC16 and edits disks for
+Converts MIDI, MOD, S3M and ALF music for the ALF MC16 and edits disks for
 the player MP8 (Music Player 8). The language can be switched at the top
 right (Sprache > English).
 
@@ -56,12 +56,12 @@ Settings for the selected file:
   Computer     memory of the Apple: 48K (II+), 64K or 128K (//e). More memory
                allows longer pieces and samples.
   Pitch        moves all square-wave tones by whole octaves
-  Fullness     for MOD files: "fuller" adds free square-wave voices as a
+  Fullness     for MOD and S3M: "fuller" adds free square-wave voices as a
                fifth, octave or chord tone. This needs memory, long pieces get
                shorter. "Simple" leaves them out. "Automatic" uses them only
                if the piece does not get shorter.
-  Channels     for MOD and MIDI files: channels without a tick are left out
-  Instruments  for MOD files: each instrument as a sample, as a tone or not at
+  Channels     for MOD, S3M, MIDI: channels without a tick are left out
+  Instruments  for MOD and S3M: each instrument as a sample, as a tone or not at
                all ("leave out")
 Every change starts a new conversion.
 

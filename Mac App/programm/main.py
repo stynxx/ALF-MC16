@@ -29,19 +29,16 @@ from PySide6.QtWidgets import (
 import arbeiter
 import disk as dk
 import texte
+import tracker
 from texte import meldung, tr
 
-VERSION = "1.5"
-MUSIK = (".mid", ".midi", ".mod", ".alf")
+VERSION = "1.6"
+MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 ABBILD = (".dsk", ".do", ".po")
 
 
 def zeit(s):
     return f"{int(s + 0.5) // 60}:{int(s + 0.5) % 60:02d}"
-
-
-def ist_mod(p):
-    return p.lower().endswith(".mod") or os.path.basename(p).lower().startswith("mod.")
 
 
 def frage(eltern, text, knoepfe, zusatz=""):
@@ -115,7 +112,7 @@ class Stueck:
     def __init__(s, pfad, name=None):
         s.pfad = pfad
         s.name = name or os.path.splitext(os.path.basename(pfad))[0]
-        s.art = "MOD" if ist_mod(pfad) else "ALF" if pfad.lower().endswith(".alf") else "MIDI"
+        s.art = "MOD" if tracker.ist_modul(os.path.basename(pfad)) else "ALF" if pfad.lower().endswith(".alf") else "MIDI"
         s.titel = name or ""  # empty: the converter takes the title from the file
         s.klang = "alf" if s.art == "ALF" else "samples"
         s.von = 0.0  # part of the piece in seconds; bis 0 = to the end
@@ -136,12 +133,10 @@ class Stueck:
         s.leeren()
         if s.art == "MOD":
             try:
-                import mc16konv
-
                 with open(pfad, "rb") as f:
-                    m = mc16konv.lies_mod(f.read())
+                    m = tracker.lies(f.read())
                 s.namen = {i: x["name"].strip() for i, x in enumerate(m["ins"]) if x and x["pcm"]}
-                s.kanaele = {i + 1: "" for i in range(m["kan"])}
+                s.kanaele = {i + 1: "" for i in m["an"]}
             except Exception:  # the converter reports what is wrong with the file
                 pass
         elif s.art == "MIDI":
@@ -779,7 +774,7 @@ class Fenster(QMainWindow):
         return o if o and os.path.isdir(o) else os.path.expanduser("~")
 
     def waehle_musik(s):
-        L, _ = QFileDialog.getOpenFileNames(s, tr("waehlen"), s.ordner(), f"{tr('filter_musik')} (*.mid *.midi *.mod mod.* *.alf *.dsk *.do *.po)")
+        L, _ = QFileDialog.getOpenFileNames(s, tr("waehlen"), s.ordner(), f"{tr('filter_musik')} (*.mid *.midi *.mod mod.* *.s3m *.alf *.dsk *.do *.po)")
         if L:
             s.merk.setValue("ordner", os.path.dirname(L[0]))
             s.nimm_musik(L)
@@ -793,7 +788,7 @@ class Fenster(QMainWindow):
         s.still_sein()
         for p in L:
             e = os.path.splitext(p)[1].lower()
-            if e in MUSIK or ist_mod(p):
+            if e in MUSIK or tracker.ist_modul(os.path.basename(p)):
                 s.stuecke.append(Stueck(p))
             elif e in ABBILD:
                 s.importiere(p)
