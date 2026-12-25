@@ -27,6 +27,7 @@ Samples "SAMPLE <Name>", originale ALF-Songs "M:<Name>" (Typ I).
 """
 
 import os
+import re
 import struct
 import sys
 import wave
@@ -57,7 +58,15 @@ def player(sprache="de"):
 def kann_gepackt(D):
     """Can the player on this disk load compressed songs (MP8 from version 1.2 on)? Yes if there is no player on it."""
     d = bytes(D.d[:16384])
-    return not any(x in d[:256] for x in (b"MP8 ", b"MC16-PLAYER")) or d in (player("de"), player("en"))
+    if not any(x in d[:256] for x in (b"MP8 ", b"MC16-PLAYER")):
+        return True
+    v = re.search(rb"MP8 V(\d+)\.(\d+)", system_lesen(d))
+    return bool(v) and (int(v[1]), int(v[2])) >= (1, 2)
+
+
+def system_lesen(d):
+    """Tracks 0-3 in the order of the program: the sectors of a track lie on the disk in reverse order"""
+    return b"".join(d[(16 * a + 15 - i) * 256 :][:256] for a in range(4) for i in range(16))
 
 
 # ---------- File formats (Document 2, sections 3 and 4) ----------

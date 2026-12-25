@@ -56,11 +56,12 @@ The sources refer to these documents by number and section.
 
 ## State of testing
 
-The player MP8 has been confirmed on a real Apple IIe with 128 KB and three MC16 cards. Converted MOD and S3M songs sound
-there like the preview on the Mac. VMM Studio has been built and used on an Apple M1 with macOS 26 (version 1.7, then
-called MC16 Disk Studio). Compressed songs and songs from XM and OctaMED files have so far been tested only in the emulator. All versions for 48, 64 and 128 KB have also been checked in an emulator
-that models the head of a real disk drive and logs every write to the cards. Not yet tested on real hardware: 48 KB,
-and starting from a disk controller in a slot other than 6. Reports are welcome.
+The player MP8 has been confirmed on a real Apple IIe with 128 KB and three MC16 cards, and on an Apple II+ with 64 KB.
+Converted MOD and S3M songs sound there like the preview on the Mac. VMM Studio has been built and used on an Apple M1 with
+macOS 26 (versions up to 2.0), including the import of XM files. OctaMED files have so far been tested only in the emulator, and so
+has the list of songs in MP8 V1.4. All versions for 48, 64 and 128 KB have also been checked in an emulator that models the
+head of a real disk drive and logs every write to the cards. Not yet tested on real hardware: 48 KB, and starting from a disk
+controller in a slot other than 6. Reports are welcome.
 
 **Older disks:** self-booting player disks from before 24 December 2026 can hang in real disk drives, because the boot
 sector left a magnet of the drive switched on. Use the current images, or renew the player with the Mac app.

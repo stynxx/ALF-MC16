@@ -10,7 +10,7 @@ d = Doc(
     4,
 )
 d.p(
-    "MP8 (Music Player 8) is a self-starting disk for the Apple II. It lists the songs on a disk and plays two kinds of files: original ALF songs (Document 1) and songs with samples in the formats MC16SONG3 to MC16SONG6 (Document 2). The first part of this document is a manual, the second explains how the player works. This text describes version 1.2; test versions were called Player 8."
+    "MP8 (Music Player 8) is a self-starting disk for the Apple II. It lists the songs on a disk and plays two kinds of files: original ALF songs (Document 1) and songs with samples in the formats MC16SONG3 to MC16SONG6 (Document 2). The first part of this document is a manual, the second explains how the player works. This text describes version 1.4; test versions were called Player 8."
 )
 d.h2("Requirements")
 d.table(
@@ -35,14 +35,14 @@ d.p(
 )
 d.screen(
     [
-        "MP8 V1.2 MUSIC PLAYER 8 (2026) VMM   64K",
+        "MP8 V1.4 (2026) VMM                  64K",
         "CARDS 3   SLOT 234  DISK S6 D1  REP NO",
         "O:OPTIONS     L:READ DISK    ESC:RESTART",
         "-" * 40,
         "",
-        "    SONG   STERNENFLUG (MOD)",
-        "    SONG   DREI SAMPLES",
-        "    ALF    ODE EXAMPLE",
+        "     MP8S   STERNENFLUG (MOD)       64K",
+        "     MP8S   DREI SAMPLES            64K",
+        "     ALF    ODE EXAMPLE",
         "",
         "",
         "",
@@ -88,7 +88,7 @@ d.table(
     widths=[16, 24, 60],
 )
 d.p(
-    "In the list, <code>SONG</code> marks the format with samples and <code>ALF</code> an original ALF song. The list holds up to 64 entries. Sample files count as entries but are not shown."
+    "In the list, <code>MP8S</code> marks a song for MP8 with separate sample files, <code>MP8C</code> a compressed one that contains its samples, and <code>ALF</code> an original ALF song. On the right is the memory the song was made for. To find this out, the player reads the first sector of every song, which takes about half a second each. The list holds up to 64 entries. Sample files count as entries but are not shown."
 )
 d.p(
     "<b>Clock and description.</b> While a song with samples plays, the status line shows the elapsed time and the length. Below it are up to four lines that describe the song, for example its author or instruments. They stay until another song is loaded. Songs made by older converters have neither, but play as before."
@@ -108,7 +108,7 @@ d.table(
     widths=[28, 18, 32, 22],
 )
 d.p(
-    "If there is only a version for 128 KB, the list on a smaller computer marks it with <code>128K</code>, and starting it gives a message instead of music."
+    "If there is only a version for 128 KB, starting it on a smaller computer gives a message instead of music."
 )
 d.h3("Which card is left?")
 d.p(
@@ -349,7 +349,7 @@ d.table(
     widths=[56, 44],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4. These tests used versions before 1.2. The compressed songs of version 1.2 have only been tested in the emulator. The start from a controller in a slot other than 6 has not been tested."
+    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4 (versions before 1.2), and an Apple II+ with 64 KB. The new list of version 1.4 has only been tested in the emulator. The start from a controller in a slot other than 6 has not been tested."
 )
 
 d.h2("Files in the repository")

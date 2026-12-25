@@ -33,7 +33,7 @@ import texte
 import tracker
 from texte import meldung, tr
 
-VERSION = "1.9"
+VERSION = "2.1"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
@@ -140,13 +140,13 @@ class Stueck:
         s.namen = {}
         s.vorgabe = {}
         s.ordner = None
-        s.stand = "wartet"
+        s.stand = "offen"  # "offen", "wartet", "rechnet", "fertig", "fehler"; "alt": the settings have changed since the conversion
         s.leeren()
         if s.art == "MOD":
             try:
                 with open(pfad, "rb") as f:
                     m = tracker.lies(f.read())
-                s.namen = {i: x["name"].strip() for i, x in enumerate(m["ins"]) if x and x["pcm"]}
+                s.namen = {i: x["name"].strip() for i, x in enumerate(m["ins"]) if x and x["pcm"] and "folgt" not in x}
                 s.kanaele = {i + 1: "" for i in m["an"]}
             except Exception:  # the converter reports what is wrong with the file
                 pass
@@ -264,13 +264,13 @@ class Stueck:
 
     def kurz(s):
         """text for the list"""
-        return zeit(s.dauer) if s.stand == "fertig" else s.text()
+        return zeit(s.dauer) if s.stand == "fertig" else tr({"alt": "alt_kurz", "offen": "offen_kurz"}[s.stand]) if s.stand in ("alt", "offen") else s.text()
 
     def text(s):
         if s.stand == "fehler":
             return tr("fehler")
         if s.stand != "fertig":
-            return tr(s.stand)
+            return tr("alt_lang" if s.stand == "alt" else s.stand)
         if len(s.fassungen) > 1:
             return " · ".join(f"{f.system}K {zeit(f.dauer)}" for f in s.fassungen)
         if s.song.startswith("SONG"):
@@ -618,9 +618,11 @@ class Fenster(QMainWindow):
         s.meldungen.setWidget(s.info)
         s.info.setAlignment(Qt.AlignmentFlag.AlignTop)
         f.addRow(s.meldungen)
+        s.b_wandel, s.b_alle = K(s.wandle), K(lambda: s.wandle(s.stuecke))
         s.b_hoer1, s.b_auf = K(s.hoere_stueck), K(s.auf_disk)
         s.b_auf.setDefault(True)
         z2 = QHBoxLayout()
+        z2.addWidget(s.b_wandel)
         z2.addWidget(s.b_hoer1)
         z2.addStretch()
         z2.addWidget(s.b_auf)
@@ -628,6 +630,7 @@ class Fenster(QMainWindow):
         z0 = QHBoxLayout()
         z0.addWidget(s.b_orig)
         z0.addStretch()
+        z0.addWidget(s.b_alle)
         links = QWidget()
         l = QVBoxLayout(links)
         l.addWidget(s.kopf1)
@@ -747,6 +750,8 @@ class Fenster(QMainWindow):
             (0, "sichern", s.sichere, S.Save, R.NoRole),
             (0, "sichern_als", s.sichere_als, "Ctrl+Shift+S", R.NoRole),
             (0, "beenden", s.close, S.Quit, R.QuitRole),
+            (1, "wandeln", s.wandle, "Ctrl+U", R.NoRole),
+            (1, None, None, None, None),
             (1, "widerruf", s.widerrufe, S.Undo, R.NoRole),
             (1, "umbenennen", s.benenne, None, R.NoRole),
             (1, "loeschen", s.loesche, "Ctrl+Backspace", R.NoRole),
@@ -782,7 +787,7 @@ class Fenster(QMainWindow):
         s.setWindowTitle(tr("titel") + "[*]")
         for w, k in (
             (s.l_sprache, "sprache"), (s.kopf1, "kopf_musik"), (s.kopf2, "kopf_disk"), (s.kopf3, "kopf_bearb"), (s.l_leer, "leer"), (s.b_orig, "original"), (s.l_teil, "f_teil"), (s.l_bis, "bis"), (s.b_von, "hier"), (s.b_bis, "hier"), (s.b_wahl, "waehlen"), (s.b_weg, "entfernen"),
-            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_huelle, "f_huelle"), (s.l_karten, "f_karten"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"),
+            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_huelle, "f_huelle"), (s.l_karten, "f_karten"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"), (s.b_wandel, "wandeln"), (s.b_alle, "alle_wandeln"),
             (s.b_auf, "auf_disk"), (s.b_neu, "neu"), (s.b_oeffnen, "oeffnen"), (s.b_sichern, "sichern"), (s.b_als, "sichern_als"),
             (s.l_warn, "alt"), (s.l_psprache, "psprache"), (s.b_warn, "alt_knopf"), (s.alles, "samples_zeigen"), (s.f_packen, "packen"), (s.b_hoer2, "hoeren"), (s.b_name, "umbenennen"),
             (s.b_export, "export"), (s.b_loesch, "loeschen"), (s.spieler.halt, "stopp"), (s.ablage1.hinweis, "hierher"),
@@ -802,6 +807,9 @@ class Fenster(QMainWindow):
         for w in (s.b_von, s.b_bis):
             w.setToolTip(tr("t_hier"))
         s.b_orig.setToolTip(tr("t_original"))
+        s.b_wandel.setToolTip(tr("t_wandeln"))
+        s.b_alle.setToolTip(tr("t_alle_wandeln"))
+        s.f_text.setPlaceholderText(tr("text_leer"))
         s.liste.setHeaderLabels([tr("sp_titel"), tr("sp_art"), tr("sp_ergebnis")])
         s.inhalt.setHeaderLabels([tr("sp_titel"), tr("sp_art"), tr("sp_sektoren"), tr("sp_hinweis")])
         for m, k in zip(s.menues, ("m_datei", "m_bearb", "sprache", "m_hilfe")):
@@ -846,7 +854,6 @@ class Fenster(QMainWindow):
             else:
                 s.hinweis(tr("unbekannt", name=os.path.basename(p)))
         s.zeige_stuecke(neu=True)
-        s.weiter()
 
     def importiere(s, pfad):
         """ALF songs from a disk image"""
@@ -960,7 +967,10 @@ class Fenster(QMainWindow):
                 w.setVisible(x.art == "MOD")
             for w in (s.f_teil, s.l_teil):  # an ALF song is taken over unchanged
                 w.setVisible(x.art != "ALF" or x.klang != "alf")
-            I = sorted(set(x.vorgabe) | {i for i, w in x.instr.items() if w == "weg"})  # left out: must stay in the list
+            I = sorted(set(x.vorgabe or x.namen) | {i for i, w in x.instr.items() if w == "weg"})  # left out: must stay in the list
+            for z in range(s.instr.rowCount()):
+                s.instr.cellWidget(z, 1).hide()  # they are deleted a little later
+            s.instr.setRowCount(0)
             s.instr.setRowCount(len(I))
             for z, i in enumerate(I):
                 it = QTableWidgetItem(f"{i}  {x.namen.get(i) or tr('ohne_namen')}")
@@ -968,7 +978,7 @@ class Fenster(QMainWindow):
                 s.instr.setItem(z, 0, it)
                 c = QComboBox()
                 v = tr("i_sample") if x.vorgabe.get(i) == "Sample" else tr("i_ton")
-                c.addItem(tr("i_auto") + ("" if i in x.instr else f" ({v})"), None)
+                c.addItem(tr("i_auto") + (f" ({v})" if i in x.vorgabe and i not in x.instr else ""), None)
                 for k in ("sample", "ton", "weg") if x.klang == "samples" else ("weg",):
                     c.addItem(tr("i_" + k), k)
                 c.setCurrentIndex(max(0, c.findData(x.instr[i])) if i in x.instr else 0)
@@ -1022,10 +1032,7 @@ class Fenster(QMainWindow):
             x.ziele, x.karten = {ziel}, karten
             if x.klang == "alf" and (nur_ziel or x.art == "ALF"):  # an ALF song has one version for every memory
                 continue
-            if s.arbeit and s.arbeit[1] is x:
-                s.brich_ab()
-            x.stand = "wartet"
-            x.leeren()
+            s.veraltet(x)
         s.zeige_stuecke()
         QTimer.singleShot(0, s.gewaehlt)
         s.weiter()
@@ -1056,13 +1063,31 @@ class Fenster(QMainWindow):
             x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle = neu
             s.nochmal(x)
 
-    def nochmal(s, x):
+    def veraltet(s, x):
+        """The settings have changed: the last result can still be heard, but no longer be put on the disk"""
         if s.arbeit and s.arbeit[1] is x:
             s.brich_ab()
-        x.stand = "wartet"
-        x.leeren()
+        if x.stand != "wartet":  # a waiting piece will be converted with the new settings
+            x.stand = "alt" if x.wav else "offen"
+
+    def nochmal(s, x):
+        """after a change of the settings; the conversion waits for the button"""
+        s.veraltet(x)
         s.zeige_stuecke()
         QTimer.singleShot(0, s.gewaehlt)  # not while the widget that was used still handles its signal
+        s.weiter()
+
+    def wandle(s, A=None):
+        """Button: convert the selected pieces, or those in A"""
+        s.f_von.interpretText()  # a field that is still being edited counts as well
+        s.f_bis.interpretText()
+        s.einstellung()
+        s.beschreibe()
+        for x in s.auswahl() if A is None else A:
+            if x.stand in ("offen", "alt", "fehler"):
+                x.stand = "wartet"
+        s.zeige_stuecke()
+        s.gewaehlt()
         s.weiter()
 
     def brich_ab(s):
@@ -1082,6 +1107,7 @@ class Fenster(QMainWindow):
         s.nr += 1
         o = os.path.join(s.tmp.name, f"konv{s.nr}")
         os.makedirs(o)
+        x.leeren()
         x.ordner = o
         x.stand = "rechnet"
 
@@ -1274,14 +1300,18 @@ class Fenster(QMainWindow):
                 if not s.alles.isChecked() and f.art not in ("song", "alf", "test"):
                     continue
                 h = [tr("gesperrt")] if f.gesperrt else []
+                marke, hilfe = "" if f.art == "song" else tr("a_" + f.art), ""
+                if f.art == "song":  # the same marks as in the list of the player
+                    marke = "MP8C" if dk.mw.gepackt(d.lies(f.name)) else "MP8S"
+                    hilfe = tr("t_" + marke)
+                    marke += {"SONG48 ": " 48K", "SONG128 ": " 128K"}.get(f.vor, " 64K")
                 if f.art in ("song", "test"):
                     x = [n for n in d.braucht(f.name) if n not in da]
-                    if dk.mw.gepackt(d.lies(f.name)):
-                        h.append(tr("komprimiert"))
                     if x:
                         h.append("⚠︎ " + tr("fehlt", namen=", ".join(x)))
-                i = QTreeWidgetItem([f.titel, tr("a_" + f.art) + {"SONG48 ": " 48K", "SONG128 ": " 128K"}.get(f.vor, ""), str(f.sektoren), ", ".join(h)])
+                i = QTreeWidgetItem([f.titel, marke, str(f.sektoren), ", ".join(h)])
                 i.setTextAlignment(2, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                i.setToolTip(1, hilfe)
                 i.setData(0, Qt.ItemDataRole.UserRole, f.name)
                 i.setData(1, Qt.ItemDataRole.UserRole, f.art)
                 s.inhalt.addTopLevelItem(i)
@@ -1311,6 +1341,11 @@ class Fenster(QMainWindow):
             w.setEnabled(len(A) == 1 and s.spieler.p is not None and s.spieler.stueck is A[0])
         s.b_hoer1.setEnabled(any(x.wav for x in A))
         s.b_auf.setEnabled(any(x.stand == "fertig" for x in A))
+        s.b_auf.setToolTip(tr("t_erst_wandeln") if A and not s.b_auf.isEnabled() else "")
+        s.b_wandel.setEnabled(any(x.stand in ("offen", "alt", "fehler") for x in A))
+        s.b_wandel.setDefault(s.b_wandel.isEnabled())  # emphasis on the next step
+        s.b_auf.setDefault(not s.b_wandel.isEnabled())
+        s.b_alle.setEnabled(any(x.stand in ("offen", "alt") for x in s.stuecke))
         d = s.disk
         for b, ja in (
             (s.b_sichern, bool(d and (d.geaendert or not d.pfad))), (s.b_als, bool(d)),
@@ -1318,7 +1353,7 @@ class Fenster(QMainWindow):
             (s.b_name, len(B) == 1 and B[0][1] in ("song", "alf")), (s.b_export, bool(B)), (s.b_loesch, bool(B)),
         ):
             b.setEnabled(ja)
-        z = dict(sichern=s.b_sichern.isEnabled(), sichern_als=bool(d), umbenennen=s.b_name.isEnabled(), loeschen=bool(B))
+        z = dict(wandeln=s.b_wandel.isEnabled(), sichern=s.b_sichern.isEnabled(), sichern_als=bool(d), umbenennen=s.b_name.isEnabled(), loeschen=bool(B))
         for a, k in s.aktionen:
             if k in z:
                 a.setEnabled(z[k])

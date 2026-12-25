@@ -137,8 +137,7 @@ class Disk:
         if b"\xa9\x3c\xc9\x40\xd0" in d[:256]:
             return "48"
         # an earlier MP8 or Player 8; disks with a title picture have their own version
-        # the sectors of a track lie on the disk in reverse order
-        t = b"".join(t[(16 * a + 15 - i) * 256 :][:256] for a in range(4) for i in range(16))
+        t = mw.system_lesen(t)
         if (b"ALF MC16 PLAYER 8" in t or b"MP8 V" in t) and not s.hat_bild():
             return "alt"
         return "anders"
