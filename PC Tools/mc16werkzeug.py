@@ -16,6 +16,7 @@
   hole    DISK.dsk "DATEINAME" ziel.bin     Datei aus der Diskette holen
   setze   DISK.dsk "DATEINAME" quelle.bin   Datei auf die Diskette schreiben (ersetzt eine gleichnamige)
   loesche DISK.dsk "DATEINAME"              Datei loeschen
+  packe   DISK.dsk                          alle Songs komprimieren, jeder mit seinen Samples in einer Datei
   text    song.bin song.txt                 Song in lesbaren Text wandeln
   song    song.txt song.bin                 Text in Song-Datei wandeln
   sample  klang.wav sample.bin              WAV (16 Bit PCM) in Sample-Datei wandeln
@@ -36,6 +37,7 @@ CPU = 1020484
 TAKTE = 74
 RATE = CPU / TAKTE
 UHR = 1782000
+SCHRITT, SCHRITT_GEPACKT = 3, 6  # distance of the sectors on the disk: measured, shortest loading time of the player
 PEGEL = [2 ** (v // 32) * (v % 32 + 33) - 33 for v in range(256)]
 
 
@@ -50,6 +52,12 @@ def player(sprache="de"):
     n = f"player_system{'_en' if sprache == 'en' else ''}.bin"
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), n), "rb") as f:
         return f.read()
+
+
+def kann_gepackt(D):
+    """Can the player on this disk load compressed songs (MP8 from version 1.2 on)? Yes if there is no player on it."""
+    d = bytes(D.d[:16384])
+    return not any(x in d[:256] for x in (b"MP8 ", b"MC16-PLAYER")) or d in (player("de"), player("en"))
 
 
 # ---------- File formats (Document 2, sections 3 and 4) ----------
@@ -274,7 +282,158 @@ def uhr(w, m, n):
     return f"ZEIT={int(ende) // 60}:{int(ende) % 60:02d},{stufe},{n - 1:02X}"
 
 
+# ---------- Song and samples compressed in one file (Document 2, section 4) ----------
+def druecke(alt, neu):
+    """Compress the bytes neu, which follow alt in memory. Byte below 128: so many bytes + 1 follow. From 128: copy
+    (byte - 128) + 3 bytes that are already there; the negative distance follows (2 bytes)."""
+    b = alt + neu
+    a0, n = len(alt), len(b)
+    orte = {}
+    L, W = [0] * n, [0] * n  # longest match and its place
+    vor = 0
+    for i in range(n - 2):
+        k = b[i : i + 3]
+        K = orte.setdefault(k, [])
+        if i >= a0:
+            m = min(130, n - i)
+            best, wo = 0, 0
+            if vor > 3:  # the match of the byte before, one shorter
+                best, wo = L[i - 1] - 1, W[i - 1] + 1
+            if best < 40:
+                for j in K[: -65 if len(K) > 64 else None : -1]:
+                    if best and b[j : j + best + 1] != b[i : i + best + 1]:
+                        continue
+                    l = max(3, best)
+                    while l < m and b[j + l] == b[i + l]:
+                        l += 1
+                    if l > best:
+                        best, wo = l, j
+                        if l == m:
+                            break
+            L[i], W[i] = min(best, m), wo
+            vor = L[i]
+        K.append(i)
+    kosten = [0] * (n + 2)  # from a new control byte on
+    lauf = [0] * (n + 2)  # inside a run of single bytes
+    kopie = bytearray(n + 1)
+    for i in range(n - 1, a0 - 1, -1):
+        lauf[i] = 1 + min(lauf[i + 1] if i + 1 < n else 1 << 30, kosten[i + 1])
+        kosten[i] = 1 + lauf[i]
+        if L[i] > 2 and 3 + kosten[i + L[i]] <= kosten[i]:
+            kosten[i] = 3 + kosten[i + L[i]]
+            kopie[i] = 1
+    aus = bytearray()
+    i = a0
+    while i < n:
+        if kopie[i]:
+            aus += bytes([128 | L[i] - 3]) + struct.pack("<H", (W[i] - i) & 0xFFFF)
+            i += L[i]
+        else:
+            j = i + 1
+            while j < n and j - i < 128 and not (kopie[j] and kosten[j] <= lauf[j]):
+                j += 1
+            aus += bytes([j - i - 1]) + b[i:j]
+            i = j
+    return bytes(aus)
+
+
+def loese(alt, f, i, n):
+    """Counterpart of druecke: n bytes from f[i:], returns (alt + bytes, new position)"""
+    b = bytearray(alt)
+    n += len(b)
+    while len(b) < n:
+        c = f[i]
+        if c < 128:
+            b += f[i + 1 : i + 2 + c]
+            i += c + 2
+        else:
+            j = len(b) + struct.unpack("<H", f[i + 1 : i + 3])[0] - 65536
+            for k in range(j, j + c - 125):
+                b.append(b[k])
+            i += 3
+    return b, i
+
+
+def _stuecke(m, n, gross):
+    """The parts of the song data in the order of the file: (bank, length)"""
+    return [(0, 256), (0, 128 * m), (1, 128 * m), (0, 128 * m), (1, 128 * m)] if gross else [(0, n)]
+
+
+def packe_datei(f, samples):
+    """Song file (MC16SONG3 or 4) and its samples {name: file} -> one compressed file (MC16SONG5 or 6)"""
+    s = song_lesen(f)
+    e = f.index(b"\rDATEN\r", 4) + 7
+    gross = f[12] == 52
+    w = f[e + 3 : e + 3 + s["laenge"]]
+    aus = bytearray(f[4:12] + bytes([f[12] + 2]) + f[13 : e + 3])
+    bank = [b"", b""]
+    i = 0
+    for k, n in _stuecke(s["seiten"], s["laenge"], gross):
+        aus += druecke(bank[k], w[i : i + n])
+        bank[k] += w[i : i + n]
+        i += n
+    aus += f[e + 3 + s["laenge"] : e + 3 + s["laenge"] + (160 if b"\rINFO=" in f[:e] else 0)]
+    for n in s["samples"]:
+        b = sample_lesen(samples[n])
+        aus += struct.pack("<H", len(b)) + druecke(b"", b)
+    return dos(bytes(aus))
+
+
+def packe_alle(D):
+    """Compress all songs of a disk; samples that no other file needs any more are deleted. Returns the number of songs"""
+    if not kann_gepackt(D):
+        raise Fehler("Der Player auf dieser Diskette ist zu alt fuer komprimierte Songs")
+    N = [D.name(e) for e in D.dateien()]
+    songs = [n for n in N if n.startswith(("SONG ", "SONG48 ", "SONG128 ")) and D.lies(n)[12] in b"34"]
+    neu = {}
+    weg = set()
+    for n in songs:
+        f = D.lies(n)
+        S = {x: D.lies("SAMPLE " + x) for x in song_lesen(f)["samples"]}
+        neu[n] = packe_datei(f, S)
+        weg |= set(S)
+    for n in N:
+        if n.startswith("TEST "):
+            weg -= set(song_lesen(D.lies(n))["samples"])
+    for n in [*songs, *("SAMPLE " + x for x in weg)]:
+        D.loesche(n)
+    for n, f in neu.items():
+        D.schreibe(n, f, schritt=SCHRITT_GEPACKT)
+    return len(songs)
+
+
+def gepackt(f):
+    return f[4:12] == b"MC16SONG" and f[12:13] in (b"5", b"6")
+
+
+def entpacke_datei(f):
+    """Counterpart of packe_datei: (song file, {name: sample file}); a file that is not compressed: (file, None)"""
+    if not gepackt(f):
+        return f, None
+    e = f.index(b"\rDATEN\r", 4) + 7
+    gross = f[12] == 54
+    m = f[e]
+    n = 256 + 512 * m if gross else struct.unpack("<H", f[e + 1 : e + 3])[0]
+    i = e + 3
+    bank = [b"", b""]
+    w = b""
+    for k, l in _stuecke(m, n, gross):
+        a = len(bank[k])
+        bank[k], i = loese(bank[k], f, i, l)
+        w += bank[k][a:]
+    text = f[i : i + 160] if b"\rINFO=" in f[:e] else b""
+    i += len(text)
+    kopf = f[4:12] + bytes([f[12] - 2]) + f[13 : e + 3]
+    S = {}
+    for z in f[4:e].decode("ascii").split("\r"):
+        if z.startswith("SAMPLE="):
+            b, i = loese(b"", f, i + 2, struct.unpack("<H", f[i : i + 2])[0])
+            S[z[7:]] = sample_datei(b)
+    return dos(kopf + w + text), S
+
+
 def song_lesen(f):
+    f = entpacke_datei(f)[0]
     if f[4:13] not in (b"MC16SONG3", b"MC16SONG4"):
         raise Fehler("Keine Song-Datei der Version 3")
     e = f.index(b"\rDATEN\r", 4) + 7
@@ -532,7 +691,7 @@ def main(a):
         open(a[1], "wb").write(D.d)
         print(a[1], "angelegt,", len(D.freie()), "Sektoren frei")
         return 0
-    if len(a) < 2 or a[0] not in ("liste", "hole", "setze", "loesche", "text", "song", "sample", "wav"):
+    if len(a) < 2 or a[0] not in ("liste", "packe", "hole", "setze", "loesche", "text", "song", "sample", "wav"):
         print(__doc__)
         return 1
     lies = lambda p: open(p, "rb").read()
@@ -542,12 +701,15 @@ def main(a):
         print(f"{p}: {len(b)} Bytes")
 
     b = a[0]
-    if b in ("liste", "hole", "setze", "loesche"):
+    if b in ("liste", "packe", "hole", "setze", "loesche"):
         D = Diskette(lies(a[1]))
         if b == "liste":
             for e in D.dateien():
                 print("%3d Sektoren  %s" % (e[33] | e[34] << 8, D.name(e)))
             print(len(D.freie()), "Sektoren frei")
+        elif b == "packe":
+            print(packe_alle(D), "Songs komprimiert,", len(D.freie()), "Sektoren frei")
+            schreib(a[1], D.d)
         elif b == "hole":
             schreib(a[3], D.lies(a[2]))
         else:

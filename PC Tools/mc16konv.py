@@ -19,6 +19,8 @@
 
 QUELLE: .mid, .mod, .s3m, .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --song auswaehlen)
   --disk ZIEL.dsk    Songs und Samples gleich auf diese Diskette schreiben (Kopie der Player-Diskette oder leere DOS-3.3-Diskette)
+  --getrennt         Song und Samples als einzelne, nicht komprimierte Dateien auf die Diskette schreiben (fuer Player vor
+                     MP8 1.2, oder um Samples auszutauschen). Sonst kommt beides komprimiert in eine Datei.
   --alf              ALF-Format statt des neuen Formats: MIDI wird in ALF umgewandelt, ALF-Songs werden unveraendert
                      uebernommen. Auf der Diskette heissen sie M:NAME, der Player spielt sie direkt (ohne Samples).
   --wav              Hoerprobe schreiben (braucht numpy)
@@ -1504,6 +1506,7 @@ def main():
     p.add_argument("--ohne-kanaele", type=zl, default=set())
     p.add_argument("--ziel", type=zl, default={64})
     p.add_argument("--karten", type=int, default=3, choices=(1, 2, 3))
+    p.add_argument("--getrennt", action="store_true")
     p.add_argument("--huelle", default="auto", choices=("auto", "sample", "adsr"))
     o = p.parse_args()
     if not o.ziel or o.ziel - set(mw.SYSTEME):
@@ -1556,6 +1559,9 @@ def main():
             D = mw.Diskette(open(o.disk, "rb").read())
         except (OSError, Fehler) as x:
             sys.exit(f"Fehler: {o.disk}: {x}")
+    if D is not None and not o.getrennt and not mw.kann_gepackt(D):
+        print("Aelterer Player auf der Diskette: Songs und Samples werden als einzelne Dateien geschrieben")
+        o.getrennt = True
     # classic ALF songs run on every computer, the others exist once for each memory size
     jobs = [(*j, z) for j in jobs for z in ([64] if o.alf else sorted(o.ziel))]
     for nm, f, roh, o.system in jobs:
@@ -1617,9 +1623,14 @@ def main():
             if D is not None:
                 alt = bytes(D.d)
                 try:
-                    D.schreibe(vor + name, F)
-                    for n, b in st.daten.items():
-                        D.schreibe("SAMPLE " + n, b)
+                    if o.getrennt:
+                        D.schreibe(vor + name, F, schritt=mw.SCHRITT)
+                        for n, b in st.daten.items():
+                            D.schreibe("SAMPLE " + n, b, schritt=mw.SCHRITT)
+                    else:
+                        g = mw.packe_datei(F, st.daten)
+                        D.schreibe(vor + name, g, schritt=mw.SCHRITT_GEPACKT)
+                        print(f"   komprimiert mit Samples: {len(g)} Bytes")
                 except Fehler:
                     D.d[:] = alt
                     raise

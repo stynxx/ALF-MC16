@@ -66,6 +66,12 @@ T = {
         "Der Konverter teilt Stimmen und Schlagzeug für diese Zahl von Karten ein: 3, 6 oder 9 Kanäle.",
         "The converter arranges voices and drums for this number of cards: 3, 6 or 9 channels.",
     ),
+    "packen": ("Neue Songs komprimiert speichern (eine Datei)", "Store new songs compressed (one file)"),
+    "komprimiert": ("komprimiert", "compressed"),
+    "t_packen": (
+        "Song und Samples kommen in eine Datei. Das braucht auf der Diskette nur etwa ein Drittel bis zwei Drittel des Platzes und lädt schneller. Braucht den Player MP8 ab Version 1.2.",
+        "Song and samples go into one file. It needs only about one third to two thirds of the space on the disk and loads faster. Needs the player MP8 from version 1.2 on.",
+    ),
     "fu_": ("automatisch", "automatic"),
     "fu_voller": ("voller (Song evtl. kürzer)", "fuller (song may get shorter)"),
     "fu_einfach": ("einfach", "simple"),
@@ -175,8 +181,8 @@ T = {
     "f_name_da": ("Diesen Namen gibt es schon auf der Diskette.", "This name already exists on the disk."),
     "f_name_leer": ("Bitte einen Namen eingeben.", "Please enter a name."),
     "f_player": (
-        "Songs für 48K oder 128K zeigt erst der neue Player MP8. Den Player auf dieser Diskette erneuern?",
-        "Only the new player MP8 shows songs for 48K or 128K. Update the player on this disk?",
+        "Komprimierte Songs und Songs für 48K oder 128K spielt erst der neue Player MP8. Den Player auf dieser Diskette erneuern?",
+        "Only the new player MP8 plays compressed songs and songs for 48K or 128K. Update the player on this disk?",
     ),
     "nicht48": (
         "Diese Diskette hat einen eigenen 48-KB-Player, der nur Songs mit dem Ziel 64K kennt.",

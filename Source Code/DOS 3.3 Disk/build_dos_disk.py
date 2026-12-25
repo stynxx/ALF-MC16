@@ -43,7 +43,7 @@ def convert(folder, *args):
     open(disk, "wb").write(mw.Diskette.neu(mw.player()).d)
     tool = os.path.join(HERE, "..", "..", "PC Tools", "mc16konv.py")
     subprocess.run(
-        [sys.executable, tool, *args, "--disk", disk, "-o", folder], check=True, stdout=subprocess.DEVNULL
+        [sys.executable, tool, *args, "--getrennt", "--disk", disk, "-o", folder], check=True, stdout=subprocess.DEVNULL
     )
     d = mw.Diskette(open(disk, "rb").read())
     return {d.name(e): d.inhalt(e) for e in d.dateien()}

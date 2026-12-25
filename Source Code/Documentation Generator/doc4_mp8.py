@@ -10,7 +10,7 @@ d = Doc(
     4,
 )
 d.p(
-    "MP8 (Music Player 8) is a self-starting disk for the Apple II. It lists the songs on a disk and plays two kinds of files: original ALF songs (Document 1) and songs with samples in the formats MC16SONG3 and MC16SONG4 (Document 2). The first part of this document is a manual, the second explains how the player works. This text describes version 1.1; test versions were called Player 8."
+    "MP8 (Music Player 8) is a self-starting disk for the Apple II. It lists the songs on a disk and plays two kinds of files: original ALF songs (Document 1) and songs with samples in the formats MC16SONG3 and MC16SONG4 (Document 2). The first part of this document is a manual, the second explains how the player works. This text describes version 1.2; test versions were called Player 8."
 )
 d.h2("Requirements")
 d.table(
@@ -35,7 +35,7 @@ d.p(
 )
 d.screen(
     [
-        "MP8 V1.1 MUSIC PLAYER 8 (2026) VMM   64K",
+        "MP8 V1.2 MUSIC PLAYER 8 (2026) VMM   64K",
         "CARDS 3   SLOT 234  DISK S6 D1  REP NO",
         "O:OPTIONS     L:READ DISK    ESC:RESTART",
         "-" * 40,

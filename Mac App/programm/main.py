@@ -33,7 +33,7 @@ import texte
 import tracker
 from texte import meldung, tr
 
-VERSION = "1.8"
+VERSION = "1.9"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
@@ -639,6 +639,8 @@ class Fenster(QMainWindow):
         g = QFormLayout(s.kasten_allg)
         g.addRow(s.l_karten, s.f_karten)
         g.addRow(s.l_ziel, s.f_ziel)
+        s.f_packen = QCheckBox(checked=str(s.merk.value("packen", "1")) != "0")  # how songs are stored on the disk
+        s.f_packen.toggled.connect(lambda an: s.merk.setValue("packen", "1" if an else "0"))
         l.addWidget(s.kasten_allg)
         l.addWidget(s.l_ergebnis)
         l.addWidget(s.l_leer, 1)
@@ -699,6 +701,7 @@ class Fenster(QMainWindow):
         r.addLayout(z6)
         r.addWidget(s.warnung)
         r.addWidget(s.ablage2, 1)
+        r.addWidget(s.f_packen)
         r.addWidget(s.alles)
         r.addLayout(z4)
         r.addLayout(z5)
@@ -775,7 +778,7 @@ class Fenster(QMainWindow):
             (s.l_sprache, "sprache"), (s.kopf1, "kopf_musik"), (s.kopf2, "kopf_disk"), (s.kopf3, "kopf_bearb"), (s.l_leer, "leer"), (s.b_orig, "original"), (s.l_teil, "f_teil"), (s.l_bis, "bis"), (s.b_von, "hier"), (s.b_bis, "hier"), (s.b_wahl, "waehlen"), (s.b_weg, "entfernen"),
             (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_huelle, "f_huelle"), (s.l_karten, "f_karten"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"),
             (s.b_auf, "auf_disk"), (s.b_neu, "neu"), (s.b_oeffnen, "oeffnen"), (s.b_sichern, "sichern"), (s.b_als, "sichern_als"),
-            (s.l_warn, "alt"), (s.l_psprache, "psprache"), (s.b_warn, "alt_knopf"), (s.alles, "samples_zeigen"), (s.b_hoer2, "hoeren"), (s.b_name, "umbenennen"),
+            (s.l_warn, "alt"), (s.l_psprache, "psprache"), (s.b_warn, "alt_knopf"), (s.alles, "samples_zeigen"), (s.f_packen, "packen"), (s.b_hoer2, "hoeren"), (s.b_name, "umbenennen"),
             (s.b_export, "export"), (s.b_loesch, "loeschen"), (s.spieler.halt, "stopp"), (s.ablage1.hinweis, "hierher"),
             (s.ablage2.hinweis, "hierher_disk"),
         ):
@@ -783,6 +786,7 @@ class Fenster(QMainWindow):
         s.kasten.setTitle(tr("einst"))
         s.kasten_allg.setTitle(tr("einst_allg"))
         s.f_karten.setToolTip(tr("t_karten"))
+        s.f_packen.setToolTip(tr("t_packen"))
         for n in range(3, len(KARTEN)):
             s.f_karten.setItemText(n, f"{KARTEN[n]} – {tr('spaeter')}")
         s.f_huelle.setToolTip(tr("t_huelle"))
@@ -1143,7 +1147,8 @@ class Fenster(QMainWindow):
             s.setze_disk(dk.Disk.neu(texte.sprache))
         gut = []
         F = [f for x in A for f in x.fassungen]
-        if any(f.system != 64 for f in F) and s.disk.startart() == "alt" and not frage(s, tr("f_player"), [tr("alt_knopf"), tr("trotzdem")]):
+        neu = s.f_packen.isChecked() and any(not f.song.startswith("M:") for f in F)
+        if (neu or any(f.system != 64 for f in F)) and s.disk.startart() == "alt" and not frage(s, tr("f_player"), [tr("alt_knopf"), tr("trotzdem")]):
             s.disk.erneuere(texte.sprache)
         for f in F:
             da = {d.name for d in s.disk.dateien()}
@@ -1156,7 +1161,7 @@ class Fenster(QMainWindow):
                 s.hinweis(tr("zu_gross48", seiten=f.seiten, max=dk.SEITEN48) if f.system == 64 else tr("nicht48"))
                 continue
             try:
-                s.disk.lege_ab(f.song, f.daten, f.samples)
+                s.disk.lege_ab(f.song, f.daten, f.samples, s.f_packen.isChecked() and s.disk.kann_gepackt())
                 gut.append(f.song)
             except dk.Fehler as e:
                 s.hinweis(meldung(str(e)))
@@ -1265,6 +1270,8 @@ class Fenster(QMainWindow):
                 h = [tr("gesperrt")] if f.gesperrt else []
                 if f.art in ("song", "test"):
                     x = [n for n in d.braucht(f.name) if n not in da]
+                    if dk.mw.gepackt(d.lies(f.name)):
+                        h.append(tr("komprimiert"))
                     if x:
                         h.append("⚠︎ " + tr("fehlt", namen=", ".join(x)))
                 i = QTreeWidgetItem([f.titel, tr("a_" + f.art) + {"SONG48 ": " 48K", "SONG128 ": " 128K"}.get(f.vor, ""), str(f.sektoren), ", ".join(h)])
@@ -1335,9 +1342,10 @@ class Fenster(QMainWindow):
                 a = ["sample", q, w]
             else:
                 a = ["song", q, o, w]
-                for i, n in enumerate(s.disk.braucht(name)):
+                b, S = dk.mw.entpacke_datei(b)
+                for n, x in (S if S is not None else {n: s.disk.lies("SAMPLE " + n) for n in s.disk.braucht(name)}).items():
                     with open(os.path.join(o, f"SAMPLE {n}.bin"), "wb") as f:
-                        f.write(s.disk.lies("SAMPLE " + n))
+                        f.write(x)
             with open(q, "wb") as f:
                 f.write(b)
         except (dk.Fehler, OSError, struct.error) as f:

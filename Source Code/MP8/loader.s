@@ -57,6 +57,8 @@ SQ     = $B0
 OBEN   = $B2              ; first visible entry
 WAHL   = $B3              ; selected entry
 LN     = $B4              ; number of songs in the list
+PACKT  = $B7              ; <>0: song and samples are compressed in one file
+NLIT   = $8E              ; single bytes left
 ART    = $B5
 LOOP   = $B6
 PAN    = $99              ; 0: lowest slot is left, 1: right
@@ -348,6 +350,7 @@ OEFFNE LDA DI
        JSR LTSL
        LDA #0
        STA SQ
+       STA PACKT
        LDA #>BUF
        STA SQ+1
 ; Read the next data sector to (SQ)
@@ -383,23 +386,27 @@ LTSL   LDA LT
        LDA #12
        STA TI
        RTS
-; Copy LEN bytes from BUF+BO and the following sectors to ZIEL
-LESEN  LDA LEN+1          ; rest of the first sector: at most 256-BO
-       BNE LE1
-       LDA BO
-       EOR #$FF
-       CMP LEN            ; 255-BO >= LEN ?
-       BCC LE1
-       LDA LEN
-       JMP LE4
-LE1    LDA #0
-       SEC
-       SBC BO
-       JSR KOPIE
+; Copy or unpack LEN bytes from BUF+BO and the following sectors to ZIEL
+LESEN  LDA #0
+       STA BNK
+       BEQ LES1
+; The same for A pages to page X of bank Y (songs for 128K)
+LESENB STX ZIEL+1
+       STY BNK
+       STA LEN+1
        LDA #0
-       STA BO
-LE2    LDA LEN+1
-       BEQ LE3
+       STA ZIEL
+       STA LEN
+LES1   LDA PACKT
+       BNE ENTP
+LB1    LDA LEN
+       ORA LEN+1
+       BEQ LEE
+       LDA BO             ; whole pages of main memory without a detour: the next sector is close behind
+       ORA BNK
+       BNE LB2
+       LDA LEN+1
+       BEQ LB2
        LDA ZIEL
        STA SQ
        LDA ZIEL+1
@@ -407,39 +414,9 @@ LE2    LDA LEN+1
        JSR NSEK
        INC ZIEL+1
        DEC LEN+1
-       JMP LE2
-LE3    LDA LEN
-       BEQ LEE
-       LDA #0
-       STA SQ
-       LDA #>BUF
-       STA SQ+1
-       JSR NSEK
-       LDA LEN
-LE4    PHA                ; BO: next byte in the buffer, for the text behind the data
-       JSR KOPIE
-       PLA
-       CLC
-       ADC BO
-       STA BO
-       RTS
-; Copy A pages from BUF+BO and the following sectors to page X of bank Y (songs for 128K)
-LESENB STX ZIEL+1
-       STY BNK
-       STA LEN+1
-       LDA #0
-       STA ZIEL
-       STA LEN
-LB1    LDA LEN
-       ORA LEN+1
-       BEQ LEE
-       LDA BO
-       BNE LB2
-       STA SQ             ; the buffer is used up
-       LDA #>BUF
-       STA SQ+1
-       JSR NSEK
-LB2    LDA LEN+1          ; 256-BO bytes, but at most LEN
+       JMP LB1
+LB2    JSR FUELL
+       LDA LEN+1          ; 256-BO bytes, but at most LEN
        BNE LB3
        LDA BO
        EOR #$FF
@@ -450,7 +427,10 @@ LB2    LDA LEN+1          ; 256-BO bytes, but at most LEN
 LB3    LDA #0
        SEC
        SBC BO
-LB4    PHA
+LB4    JSR PUFF
+       JMP LB1
+; Copy A bytes (0 = 256) from the buffer to ZIEL in bank BNK
+PUFF   PHA
        LDX BNK
        STA $C004,X        ; the disk routine needs main memory, so only this copy writes to the other bank
        JSR KOPIE
@@ -459,7 +439,78 @@ LB4    PHA
        CLC
        ADC BO
        STA BO
-       JMP LB1
+       RTS
+; Next sector if the buffer is used up
+FUELL  LDY BO
+       BNE FL1
+       STY SQ
+       LDA #>BUF
+       STA SQ+1
+       JSR NSEK
+       LDY #0
+FL1    RTS
+; Next byte of the file
+GETB   JSR FUELL
+       LDA BUF,Y
+       INC BO
+       RTS
+; Unpack LEN bytes to ZIEL in bank BNK (Document 2, section 4). A byte below 128: so many bytes + 1 follow. Otherwise
+; copy (byte AND 127) + 3 bytes that are already in memory, from ZIEL + the negative distance that follows (2 bytes).
+ENTP   LDA LEN
+       ORA LEN+1
+       BEQ FL1
+       JSR GETB
+       TAX
+       BMI EP4
+       INX
+       STX NLIT
+EP1    JSR FUELL          ; single bytes: as many as there are in the buffer
+       LDA #0
+       SEC
+       SBC BO
+       BEQ EP2            ; 256
+       CMP NLIT
+       BCC EP3
+EP2    LDA NLIT
+EP3    STA TMP
+       LDA NLIT
+       SEC
+       SBC TMP
+       STA NLIT
+       LDA TMP
+       JSR PUFF
+       LDA NLIT
+       BNE EP1
+       BEQ ENTP
+EP4    AND #127           ; copy: code and data are visible in both banks, so the bank can stay for the whole run
+       CLC
+       ADC #3
+       STA CNT
+       JSR GETB
+       STA PTR
+       JSR GETB
+       TAX
+       LDA PTR
+       CLC
+       ADC ZIEL
+       STA PTR
+       TXA
+       ADC ZIEL+1
+       STA PTR+1
+       LDX BNK
+       LDY #0
+       STA $C002,X
+       STA $C004,X
+EP5    LDA (PTR),Y
+       STA (ZIEL),Y
+       INY
+       CPY CNT
+       BNE EP5
+       STA $C002
+       STA $C004
+       TYA
+       JSR KO2
+       JMP ENTP
 ; Four lines of 40 characters behind the song data -> screen lines 20-23; without text the lines become empty
 TEXT   LDA #$50
        LDX #6
@@ -496,67 +547,6 @@ HEX    CMP #58
        BCC HX1
        SBC #7
 HX1    AND #15
-       RTS
-; Tables for the clock: BUF seconds, $0200 tens, $0100 minutes, entry X = step X-1 of the page order. The times
-; (4 bits, seconds until the next step or pair of steps) lie behind the page order.
-UHRTAB LDA #$B0
-       STA ZT1
-       STA ZT2
-       STA ZT3
-       LDY NPL
-       INY                ; first entry
-       LDX #0
-UH1    INX
-       LDA ZT1
-       STA BUF,X
-       LDA ZT2
-       STA $0200,X
-       LDA ZT3
-       STA $0100,X
-       DEX                ; X = step
-       CPX NPL
-       BEQ UH9
-       TXA
-       INX
-       STX S1
-       LSR A              ; C = 1: odd step
-       LDX STUFE
-       DEX
-       BEQ UH2            ; one entry for each step
-       BCC UH5            ; one entry for two steps: counts behind the second
-       LSR A
-UH2    LDA ORD,Y
-       BCC UH3A           ; first entry in the upper half of the byte
-       INY
-       BCS UH3B
-UH3A   LSR A
-       LSR A
-       LSR A
-       LSR A
-UH3B   AND #15
-       STA TMP
-UH4    DEC TMP
-       BMI UH5
-       INC ZT1
-       LDA ZT1
-       CMP #$BA
-       BCC UH4
-       LDA #$B0
-       STA ZT1
-       INC ZT2
-       LDA ZT2
-       CMP #$B6
-       BCC UH4
-       LDA #$B0
-       STA ZT2
-       INC ZT3
-       BNE UH4
-UH5    LDX S1
-       BNE UH1
-UH9    LDA #$B0
-       STA ZT1
-       STA ZT2
-       STA ZT3
        RTS
 GESAMT DB 0,0,0,0         ; length of the song, m:ss
 ; Copy A bytes (1-255, 0 = 256) from BUF+BO to ZIEL, advance pointers
@@ -595,11 +585,15 @@ HO1    LDA BUF+4,X
        BNE HOF
        DEX
        BPL HO1
-       LDA BUF+12         ; version 3, or 4 for 128K
+       LDA BUF+12         ; version 3, or 4 for 128K; 5 and 6: the same, compressed
        SEC
        SBC #51
-       CMP #2
+       CMP #4
        BCS HOF
+       LSR A
+       STA PACKT
+       LDA #0
+       ROL A
        ASL A
        STA BED
        LDX #STILLE
@@ -719,8 +713,8 @@ HO8    LDA MEM
        ADC #3
        STA BO
        LDA BUF+12
-       CMP #52
-       BEQ HO13
+       LSR A
+       BCC HO13
        JSR PLATZ
        JSR LESEN
        LDX #0             ; page order: page numbers from 0 -> memory pages
@@ -746,10 +740,14 @@ SA1    JSR NAMEN0
        JSR NAMEDZ
        BCS SA2            ; no more SAMPLE lines
        JSR NAMEZU
-       JSR SUCHE
+       LDA PACKT
+       BEQ SA1A
+       JSR SLADP          ; the samples follow in the same file
+       JMP SA1B
+SA1A   JSR SUCHE
        BCS FEHLT1
        JSR SLAD
-       BCS HOG
+SA1B   BCS HOG
        INC SN
        LDA SN
        CMP #16
@@ -920,11 +918,15 @@ SA8    LDA BUF+4,X
        JMP FFORM
 SA8A   DEX
        BPL SA8
-       LDA BUF+14
+       LDA #14
+       STA BO
+SLADP  JSR GETB           ; length
        STA LEN
-       CMP #1
-       LDA BUF+15
+       JSR GETB
        STA LEN+1
+       LDA LEN
+       CMP #1
+       LDA LEN+1
        ADC #0
        STA NP             ; pages
        CLC                ; does it fit into the language card ($D000-$F0FF)? With 48K never
@@ -961,8 +963,6 @@ SA12   STA NXT,X
        INX
        CPY #0
        BNE SA11
-       LDA #16
-       STA BO
        JSR LESEN
        LDY ZIEL           ; fill the rest of the last page with silence
        BEQ SA14

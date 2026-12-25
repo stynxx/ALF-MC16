@@ -301,11 +301,14 @@ if __name__ == "__main__":
     system = int(sys.argv[2]) if len(sys.argv) > 2 else 64
     os.environ["A2ARGS"] = {48: "48k", 64: "", 128: "aux"}[system]
     DAT = daten()
+    ALLE = DAT
     L = liste(DAT, system)
     for nm in L:
         if nm[:2] == "M:":
             continue
-        s = mw.song_lesen(DAT[nm])
+        f, S_ = mw.entpacke_datei(ALLE[nm])  # compressed songs bring their own samples
+        DAT = {**ALLE, nm: f, **{"SAMPLE " + n: b for n, b in (S_ or {}).items()}}
+        s = mw.song_lesen(f)
         if (s["bedarf"] or 0) > system or not mw.groesse(DAT[nm], {n: DAT["SAMPLE " + n] for n in s["samples"]}, system)[3]:
             print(nm, "does not fit |", schirm(lauf(AB * L.index(nm) + RET + "\x02" + "3;", 30)[1]).split("\n")[-3])
             continue
