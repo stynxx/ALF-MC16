@@ -127,6 +127,11 @@ class Disk:
     def kann_gepackt(s):
         return mw.kann_gepackt(s.D)
 
+    def version(s):
+        """version of the player as text, "" if unknown"""
+        v = mw.player_version(s.D)
+        return "V%d.%d" % v if v else ""
+
     def startart(s):
         d = bytes(s.D.d[:16384])
         if s.sprache():

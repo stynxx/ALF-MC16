@@ -117,6 +117,7 @@ T = {
     "geaendert": ("geändert", "edited"),
     "frei": ("{frei} von {alle} Sektoren frei", "{frei} of {alle} sectors free"),
     "keine_disk": ("Keine Diskette geöffnet", "No disk open"),
+    "start_version": ("startet mit MP8 {v}", "boots with MP8 {v}"),
     "start_aktuell": ("startet mit MP8", "boots with MP8"),
     "start_anders": ("startet mit einer anderen Player-Fassung", "boots with another version of the player"),
     "start_48": ("startet mit Player 8 für 48 KB", "boots with Player 8 for 48K"),

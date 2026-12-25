@@ -33,7 +33,7 @@ import texte
 import tracker
 from texte import meldung, tr
 
-VERSION = "2.1"
+VERSION = "2.2"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
@@ -111,7 +111,7 @@ class Textfeld(QPlainTextEdit):
 
 def art_von(x):
     """Kind of the file for the list"""
-    m = re.search(r"\.(s3m|xm|med|mmd)\d?$|^(med|mmd)\d?\.", os.path.basename(x.pfad).lower())
+    m = re.search(r"\.8?(s3m|xm|med|mmd)\d?$|^8?(med|mmd)\d?\.", os.path.basename(x.pfad).lower())
     return (m[1] or m[2]).upper().replace("MMD", "MED") if m else x.art
 
 
@@ -833,7 +833,7 @@ class Fenster(QMainWindow):
         return o if o and os.path.isdir(o) else os.path.expanduser("~")
 
     def waehle_musik(s):
-        L, _ = QFileDialog.getOpenFileNames(s, tr("waehlen"), s.ordner(), f"{tr('filter_musik')} (*.mid *.midi *.mod mod.* *.s3m *.xm *.med med.* *.mmd? mmd?.* *.alf *.dsk *.do *.po)")
+        L, _ = QFileDialog.getOpenFileNames(s, tr("waehlen"), s.ordner(), f"{tr('filter_musik')} (*.mid *.midi *.mod mod.* *.s3m *.xm *.med *.8med med.* *.mmd? mmd?.* *.alf *.dsk *.do *.po)")
         if L:
             s.merk.setValue("ordner", os.path.dirname(L[0]))
             s.nimm_musik(L)
@@ -1317,7 +1317,8 @@ class Fenster(QMainWindow):
                 s.inhalt.addTopLevelItem(i)
                 i.setSelected(f.name in gewaehlt)
             s.l_disk.setText(d.name + (f"  —  {tr('geaendert')}" if d.geaendert else ""))
-            s.l_start.setText(tr({"aktuell": "start_aktuell", "alt": "start_anders", "anders": "start_anders", "48": "start_48", "dos": "start_dos"}[art]))
+            v = d.version() if art in ("aktuell", "alt", "anders") else ""
+            s.l_start.setText(tr("start_version", v=v) if v else tr({"aktuell": "start_aktuell", "alt": "start_anders", "anders": "start_anders", "48": "start_48", "dos": "start_dos"}[art]))
             s.platz.setValue(min(dk.ALLE, max(0, dk.ALLE - d.frei())))
             s.l_platz.setText(tr("frei", frei=d.frei(), alle=dk.ALLE))
         else:

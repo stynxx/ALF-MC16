@@ -1,4 +1,4 @@
-VMM Studio 2.1            (2026) VMM - Vintage Micro Music
+VMM Studio 2.2            (2026) VMM - Vintage Micro Music
 ==========
 Earlier name: MC16 Disk Studio.
 Converts MIDI files, modules (MOD, S3M, XM, MED) and ALF songs for the ALF
@@ -15,7 +15,7 @@ If Python is missing: install it from https://www.python.org/downloads/macos/
      downloaded the repository, keep all of it: the app needs the folder
      "PC Tools" next to this one.
   b) Open the program "Terminal".
-  c) Type bash and a space, drag the file "App bauen.command" into the
+  c) Type bash and a space, drag the file "build.command" into the
      Terminal window and press Return.
 
 The script loads the libraries it needs (about 150 MB) into the folder
