@@ -1022,6 +1022,8 @@ def aus_mod(pfad, o):
         wechsel = sum((a < 0) != (b < 0) for a, b in zip(y, y[1:])) / len(y) * RATE / 2
         return len(x) > 0.25 * RATE and wechsel > 1200 and math.sqrt(sum(a * a for a in y) / len(y)) > 0.3 * max(map(abs, y))
 
+    # room in the text header for the names of the samples, with the clock (17 characters) or without it
+    hoechstens = lambda uhr: (248 - 75 - 17 * uhr - len(o.titel or st.titel)) // len(f"SAMPLE={kurz}01\r")
     lang = {}
     zischt = set()
     for k in zahl:
@@ -1052,7 +1054,7 @@ def aus_mod(pfad, o):
                 erste = list({k[0]: k for k in reversed(kand)}.values())
                 mehr = [k for k in kand if k not in erste]
                 kand = sorted(erste, key=kand.index) + [k for n, k in enumerate(mehr) if sum(q[0] == k[0] for q in mehr[:n]) < 2]
-            kand = kand[:12]
+            kand = kand[: min(12, hoechstens(fein))]
         while True:
             n = {k: min(2, len(wert[k])) for k in kand}
             while sum(n.values()) < budget:
@@ -1102,7 +1104,7 @@ def aus_mod(pfad, o):
             if k in roh:
                 G[round(t / 0.015)].add(k)
         paare = Counter(p for K in G.values() for p in [tuple(sorted(K, key=lambda k: -sum(wert[k][:6]))[:2])] if len(p) == 2)
-        paare = {p: n for p, n in paare.most_common(min({48: 1, 64: 1, 128: 4}[o.system], 16 - len(roh))) if n >= 8}
+        paare = {p: n for p, n in paare.most_common(min({48: 1, 64: 1, 128: 4}[o.system], max(0, hoechstens(True) - len(roh)))) if n >= 8}
         for p, n in paare.items():
             a, b = (roh[k] for k in p)
             x = [0.0] * max(len(a[0]), len(b[0]))
