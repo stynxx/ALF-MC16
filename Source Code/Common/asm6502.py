@@ -69,7 +69,6 @@ for m, c in dict(
 
 def assemble(src):
     sym = {}
-    lines = []
 
     def ev(e, pc, final):
         e = e.strip()

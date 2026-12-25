@@ -4,15 +4,15 @@
 
 The drum, bass and piano samples were rendered from the General MIDI SoundFont **TimGM6mb** by Tim Brechbill (2004)
 and David Bolton (2010), which is published under the GNU General Public License, version 2
-([full text](LICENSES/GPL-2.0.txt)). The source file `TimGM6mb.sf2` is available from the Debian package
+([full text](LICENSE)). The source file `TimGM6mb.sf2` is available from the Debian package
 `timgm6mb-soundfont` and from the MuseScore project.
 
 Affected files:
 
-- `Source Code/PC Tools/Samples/*.bin` and the copy in `Binaries/PC Tools/Samples`
+- `PC Tools/Samples/*.bin`
 - `Source Code/Demo Songs/Samples/BASS *.bin` and `KLAVIER *.bin`
-- the same samples on `MC16PLAYER8.dsk`, `MC16SONGS.dsk` and `ALFMUSIC.dsk` in `Binaries`, and in `Binaries/Examples/sternenflug.mod`
-- the copy in `Mac App/programm/tools/Samples`, and the drum samples on the disks in `Demos` and on `ALFMP8.dsk`
+- the same samples on `MP8.dsk`, `MC16SONGS.dsk` and `ALFMUSIC.dsk` in `Binaries`, and in `Binaries/Examples/sternenflug.mod`
+- the copy in the ZIP file of the Mac app (`programm/tools/Samples`), and the drum samples on the disks in `Demos` and on `ALFMP8.dsk`
 
 How they were made: single notes and piano chords rendered with FluidSynth without reverb and chorus, cut to 0.05 to 0.26 s, faded
 out, resampled to 13,790 Hz and coded for the DAC-76 (Document 2, section 3). General MIDI keys: bass drum 36, snare 38,

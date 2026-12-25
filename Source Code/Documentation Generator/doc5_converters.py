@@ -22,11 +22,11 @@ for i, (a, b) in enumerate(
     )
 ):
     g.box(8, 24 + 80 * i, 132, 46, [a, b], T0)
-g.box(226, 14, 176, 66, ["mc16konv.py", "converter for Player 8", "PC, Python 3"], T2)
+g.box(226, 14, 176, 66, ["mc16konv.py", "converter for MP8", "PC, Python 3"], T2)
 g.box(226, 100, 176, 56, ["alfconv.py", "archive and MC1 tool", "PC, Python 3"], T2)
 g.box(226, 176, 176, 56, ["MIDI2ALF.dsk", "converter on the Apple", "DOS 3.3, BASIC"], T2)
 g.box(226, 266, 176, 56, ["mc16werkzeug.py", "disk and file tool", "PC, Python 3"], T2)
-g.box(492, 14, 140, 56, ["SONG + SAMPLE files", "format MC16SONG3", "for Player 8"], T3, size=11.5)
+g.box(492, 14, 140, 56, ["SONG + SAMPLE files", "MC16SONG3 and 4", "for MP8"], T3, size=11.5)
 g.box(492, 110, 140, 46, ["ALF song", "M:NAME"], T3)
 g.box(492, 176, 140, 46, ["MIDI, MP3"], T3)
 g.box(492, 266, 140, 56, ["SAMPLE file,", "text form of songs,", "disk contents"], T3, bold=False, size=11.5)
@@ -76,13 +76,16 @@ d.table(
 d.p(
     "The PC programs need only Python 3. Audio previews also need NumPy, and MP3 output needs SciPy and FFmpeg. Program messages and option names are German; this document translates them."
 )
+d.p(
+    "<b>With a window.</b> MC16 Disk Studio in the folder <code>Mac App</code> offers the same functions with a graphical interface in English and German. It uses the programs of the folder <code>PC Tools</code>, so the results are the same. In addition it plays the original file for comparison and edits disk images. Its own README explains it."
+)
 d.h2("Quick start")
-d.pre("""python3 mc16werkzeug.py neu MYDISK.dsk          create an empty player disk
+d.pre("""python3 mc16werkzeug.py neu MYDISK.dsk en       new player disk, English texts
 python3 mc16konv.py song.mid --disk MYDISK.dsk  convert MIDI, add song and samples
 python3 mc16konv.py song.mod --disk MYDISK.dsk  the same for an Amiga module
 python3 mc16werkzeug.py liste MYDISK.dsk        show the directory""")
 d.p(
-    "Copy the image to a floppy disk or an emulator drive and boot it. All files of the program package must stay in one folder."
+    "Copy the image to a floppy disk or an emulator drive and boot it. All files of the folder <code>PC Tools</code> must stay together."
 )
 d.h2("The converter mc16konv.py")
 d.table(
@@ -92,6 +95,15 @@ d.table(
         ["<code>-o FOLDER</code>", "folder for the single files"],
         ["<code>--wav</code>", "also write an audio preview"],
         ["<code>--titel TEXT</code>", "title and file name"],
+        [
+            "<code>--ziel 48,64,128</code>",
+            "memory of the computer in KB, one or more versions; without this option 64. The player selects the best version (Document 4, section 2)",
+        ],
+        [
+            '<code>--text "A|B|C|D"</code>',
+            "description that the player shows, up to four lines of 40 characters. Without this option it comes from the file: instrument names (MOD), texts and track names (MIDI) or title lines (ALF)",
+        ],
+        ["<code>--von S</code>, <code>--bis S</code>", "convert only the part from second S to second S of the source"],
         ["<code>--song TEXT</code>", "from a disk image, take only songs whose name contains TEXT"],
         ["<code>--samples 1,3</code>", "MOD: play these instruments as samples"],
         ["<code>--toene 2,5</code>", "MOD: play these instruments as square waves"],
@@ -99,7 +111,7 @@ d.table(
         ["<code>--oktave N</code>", "move all square waves by N octaves (-3 to 3)"],
         ["<code>--voller</code>, <code>--einfach</code>", "MOD: always use free voices as extra waves, or never"],
         ["<code>--ohne-instrumente 5,18</code>", "MOD: leave out these instruments"],
-        ["<code>--ohne-kanaele 1</code>", "MOD: leave out these channels"],
+        ["<code>--ohne-kanaele 1</code>", "MOD and MIDI: leave out these channels (MIDI: 1 to 16, drums are 10)"],
         ["<code>--sekunden N</code>", "convert only the first N seconds"],
         [
             "<code>--alf</code>",
@@ -154,7 +166,7 @@ d.table(
 )
 d.h2("From Amiga modules")
 d.p(
-    "A MOD file contains note patterns and samples. The notes are easy to use. The samples need a decision, because on the MC16 a sample always plays at its recorded pitch. A melody of samples would need a separate file for every pitch, and the memory holds only three seconds in total."
+    "A MOD file contains note patterns and samples. The notes are easy to use. The samples need a decision, because on the MC16 a sample always plays at its recorded pitch. A melody of samples would need a separate file for every pitch, and the memory of a computer with 64 KB holds only three seconds in total."
 )
 g = Svg(640, 328)
 g.box(200, 4, 240, 48, ["simulate the tracker tick by tick", "pitch, volume, effects, pattern jumps"], T1)
@@ -216,14 +228,14 @@ d.table(
 )
 d.h2("From ALF songs")
 d.p(
-    "For playback alone no conversion is needed, because Player 8 plays ALF songs directly. A conversion is worthwhile if a song imitates drums, as many do. The original player is simulated and the parts are searched for drum sounds. Noise strokes and short, low tones with a fast decay are typical. These become samples, and the other parts keep their exact envelopes."
+    "For playback alone no conversion is needed, because MP8 plays ALF songs directly. A conversion is worthwhile if a song imitates drums, as many do. The original player is simulated and the parts are searched for drum sounds. Noise strokes and short, low tones with a fast decay are typical. These become samples, and the other parts keep their exact envelopes."
 )
 d.pre("""python3 mc16konv.py songs.1.po --song toccata --disk MYDISK.dsk         with samples
 python3 mc16konv.py songs.1.po --song toccata --alf --disk MYDISK.dsk   unchanged copy""")
-d.p("The second form also moves songs from ProDOS images to a disk that Player 8 can read.")
-d.h2("Fitting into 45 KB")
+d.p("The second form also moves songs from ProDOS images to a disk that MP8 can read.")
+d.h2("Fitting into memory")
 d.p(
-    "Song and samples share 182 pages of 256 bytes. ALF songs are small because the player calculates the envelopes. In the new format every change of volume is a stored event, so songs are larger: 1.7 times for “BIGCITY”, more than ten times for “Peter Piper”. If a song does not fit, the converter tries these measures in turn and stops at the first success:"
+    "Song and samples share 182 pages of 256 bytes (45 KB) in a computer with 64 KB, 120 pages (30 KB) with 48 KB and 329 pages (82 KB) with 128 KB. In the last case the samples need their space twice, except for 33 pages. ALF songs are small because the player calculates the envelopes. In the new format every change of volume is a stored event, so songs are larger: 1.7 times for “BIGCITY”, more than ten times for “Peter Piper”. If a song does not fit, the converter tries these measures in turn and stops at the first success:"
 )
 d.ul(
     "Store equal sections once. For MOD files several section lengths are tried (64, 32 and 16 rows), for MIDI 1, 2, 4 and 8 bars.",
@@ -234,22 +246,23 @@ d.ul(
     ol=True,
 )
 d.table(
-    ["Test song", "ALF file", "New format, song only", "Pages with samples"],
+    ["Test song", "48 KB", "64 KB", "128 KB"],
     [
-        ["BIGCITY (MIDI, 101 s)", "17.6 KB", "29.9 KB", "176 of 182"],
-        ["Sternenflug (test MOD, 77 s, many repeats)", "–", "22.3 KB", "105 of 182"],
+        ["BIGCITY (MIDI, 101 s)", "first 48 s, 118 pages, grid 40 ms", "complete, 176 pages, grid 80 ms", "complete, 323 pages, grid 16 ms"],
+        ["Ode to Joy (example, MIDI, 60 s)", "complete, 115 pages, grid 22 ms", "complete, 157 pages, grid 11 ms", "complete, 193 pages, grid 11 ms"],
+        ["Sternenflug (example, MOD, 77 s, many repeats)", "complete, 105 pages, grid 11 ms", "complete, 105 pages, grid 11 ms", "complete, 106 pages, grid 11 ms"],
     ],
-    "Sizes of two converted songs.",
-    widths=[42, 16, 24, 18],
+    "Converted songs on the three kinds of computer: pages for song and samples, and time grid of the fades.",
+    widths=[31, 23, 23, 23],
 )
 d.p(
-    "The converter reports the result, for example <code>Speicher 176 von 182 Seiten</code> (memory: 176 of 182 pages) and <code>Raster 80 ms</code> (time grid for fades). A line with <code>gekuerzt</code> means that something was shortened."
+    "The converter reports the result, for example <code>Speicher 176 von 182 Seiten</code> (memory: 176 of 182 pages) and <code>Raster 80 ms</code> (time grid for fades). A line with <code>gekuerzt</code> means that something was shortened. <code>Text:</code> shows the description."
 )
 d.h2("The tool mc16werkzeug.py")
 d.table(
     ["Command", "Function"],
     [
-        ["<code>neu DISK.dsk</code>", "create an empty, bootable player disk"],
+        ["<code>neu DISK.dsk [en]</code>", "create an empty, bootable player disk; <code>en</code>: with English texts"],
         ["<code>liste DISK.dsk</code>", "show the directory and the free space"],
         ['<code>hole DISK.dsk "NAME" file</code>', "copy a file from the disk"],
         [
@@ -302,11 +315,11 @@ d.table(
     widths=[20, 80],
 )
 d.p(
-    "The program asks for the card, drums, drives, file and song name, and shows the progress during the conversion. It is simpler than the PC version: tempo changes are averaged, there are no quarter tones and no subroutines, and envelopes depend only on the instrument group. It cannot produce songs with samples or read MOD files, because the memory of the Apple II is too small for that work. Player 8 plays its ALF songs directly."
+    "The program asks for the card, drums, drives, file and song name, and shows the progress during the conversion. It is simpler than the PC version: tempo changes are averaged, there are no quarter tones and no subroutines, and envelopes depend only on the instrument group. It cannot produce songs with samples or read MOD files, because the memory of the Apple II is too small for that work. MP8 plays its ALF songs directly."
 )
-d.h3("English disk with menu: ALFMUSIC.dsk")
+d.h3("English disk with menu: ALFMUSIC.dsk and ALFMP8.dsk")
 d.p(
-    "This disk combines MIDI2ALF and Player 8, both with English texts. A menu starts the programs and shows a description. Four short MIDI files and three songs for the player are included. The menu appears after booting, or after <code>RUN HELLO</code> if the disk has no DOS. The following command makes a bootable copy:"
+    "This disk combines MIDI2ALF and MP8, both with English texts. A menu starts the programs and shows a description. Four short MIDI files and three songs for the player are included. The menu appears after booting, or after <code>RUN HELLO</code> if the disk has no DOS. <code>ALFMP8.dsk</code> has the same content and contains DOS 3.3, so it is bootable. The following command makes such a disk with your own DOS:"
 )
 d.pre("python3 build_dos_disk.py ALFMUSIC.dsk --dos MY_DOS33.dsk")
 d.h2("How the results were checked")
@@ -317,7 +330,7 @@ d.table(
             "Tracker simulation compared with the reference program libopenmpt, 11 modules",
             "9 with a spectral similarity of 0.96 to 0.999; 2 deviate audibly (0.63 and 0.78)",
         ],
-        ["Converted songs played by Player 8 in the emulator", "every write to the cards as predicted"],
+        ["Converted songs played by MP8 in the emulator", "every write to the cards as predicted"],
         ["Song to text and back", "same events, repeats preserved"],
         ["Player simulation for ALF songs", "30 songs within 39 ms of the original program"],
     ],
@@ -325,18 +338,19 @@ d.table(
     widths=[52, 48],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> The converted songs have been checked in simulations and in the emulator, not yet on real cards."
+    "<b>State of testing (December 2026).</b> The checks above were made in simulations and in the emulator. Converted songs also play correctly on a real Apple IIe with 128 KB and three MC16 cards. The converter has no part for XM, S3M and IT files yet."
 )
 
 d.h2("Files in the repository")
 d.table(
     ["File", "Content"],
     [
-        ["<code>Binaries/PC Tools/</code>", "converter and tools with the drum samples, ready to use"],
+        ["<code>PC Tools/</code>", "converter and tools with the drum samples, ready to use"],
+        ["<code>…/dos33.py, midifile.py</code>", "disk images and MIDI files, used by all other programs"],
+        ["<code>Mac App/</code>", "MC16 Disk Studio, the same converter with a window"],
         ["<code>Binaries/MIDI2ALF.dsk</code>", "converter for the Apple II (section 10)"],
-        ["<code>Binaries/ALFMUSIC.dsk</code>", "English disk with menu, converter and player (section 10)"],
+        ["<code>Binaries/ALFMUSIC.dsk</code>", "English disk with menu, converter and player (section 10); <code>ALFMP8.dsk</code>: the same with DOS 3.3"],
         ["<code>Binaries/Examples/</code>", "a MIDI file, a module and an ALF song to try"],
-        ["<code>Source Code/PC Tools/</code>", "the same programs for development"],
         [
             "<code>Source Code/MIDI2ALF/</code>",
             "sources of the Apple II converter, and <code>diskette.py</code>",

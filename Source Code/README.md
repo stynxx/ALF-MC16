@@ -13,32 +13,36 @@ python3 build_all.py --check    build in a temporary folder and compare
 Python 3 is enough; the 6502 assembler is part of the sources. The build is reproducible: unchanged sources give
 exactly the files in `Binaries`.
 
+`pack_mac_app.py` packs MC16 Disk Studio with the tools as a ZIP file that works without the repository.
+
 ## Overview
 
 | Folder / file | Content | Documentation |
 |---|---|---|
-| **`Player 8/`** | | |
+| **`MP8/`** | | |
 | `sample_engine.py` | generates the 6502 program that plays samples and voices with exact timing | 3, sections 4 to 6; 2, section 5 |
 | `boot.s` | boot sector and disk routine | 4, sections 6 and 7 |
 | `loader.s` | loading, assignment to the cards, preparation of the events | 4, sections 4 to 6; 2, section 4 |
 | `menu.s`, `texts_de.s`, `texts_en.s` | menu, directory, card test; screen texts | 4, section 2 |
-| `dos_start.s` | start of the player from DOS 3.3 | 4, section 7 |
+| `setup.s` | start: tests the memory (48, 64, 128 KB), puts the player into its place; also the start from DOS 3.3 | 4, sections 6 and 7 |
 | `alf_player.s` | player for original ALF songs | 1, sections 3 to 8; 4, section 3 |
-| `build_player.py` | assembles the player into `PC Tools/player_system.bin` | 4, sections 6 and 7 |
-| **`PC Tools/`** | | |
+| `build_player.py` | assembles the player into `PC Tools/player_system.bin` and `player_system_en.bin` | 4, sections 6 and 7 |
+| **`../PC Tools/`** | **the only copy of the programs for the PC**, also used by the Mac app, the tests and the build scripts | |
 | `mc16konv.py` | converter: MIDI, MOD, ALF to songs with samples | 5, sections 3 to 7 |
-| `mc16werkzeug.py` | song and sample format, disk images, text form of songs | 2, sections 3 and 4; 5, section 8 |
+| `mc16werkzeug.py` | song and sample format, text form of songs, commands for disks | 2, sections 3 and 4; 5, section 8 |
+| `dos33.py` | reads and writes DOS 3.3 disk images | 5, section 8 |
+| `midifile.py` | reads and writes MIDI files | 5, section 4 |
 | `alfconv.py` | converter between ALF, MIDI and MP3 | 5, section 9 |
 | `alf.py` | ALF format, model of the original player, card simulation | 1 |
 | `alfdrums.py` | rules for drums in both directions | 5, sections 6 and 9 |
-| `midi2alf.py` | MIDI reader, assignment of voices, ALF writer | 5, sections 4 and 9 |
+| `midi2alf.py` | notes from MIDI events, assignment of voices, ALF writer | 5, sections 4 and 9 |
 | `prodos.py` | reads ProDOS disk images | 1, section 1 |
 | **`MIDI2ALF/`** | converter on the Apple II: `midi2alf.bas.txt` (Applesoft), `kern.s` (6502), `diskette.py` (makes disks) | 5, section 10 |
 | **`DOS 3.3 Disk/`** | start menu `hello.bas.txt`, description `README.TXT`, `build_dos_disk.py` (English disk; `--dos` makes it bootable) | 5, section 10 |
 | **`Demo Songs/`** | programs that create the demo songs and example files | 2, section 4 |
 | **`Tests/`** | emulator and checks, see the README there | 4, section 8; 5, section 11 |
 | **`Common/`** | `asm6502.py`, the assembler | |
-| **`Documentation Generator/`** | text and figures of the PDF files | |
+| **`Documentation Generator/`** | text and figures of the PDF files in `Dokumentation` and `HOW-TO` | |
 
 ## Names
 

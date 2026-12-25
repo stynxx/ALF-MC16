@@ -7,7 +7,8 @@ hardware. It also plays original ALF songs and converts MIDI files and Amiga mod
 
 | Folder | Content |
 |---|---|
-| [`Binaries`](Binaries) | disk images for the Apple II, converter and tools for the PC, example files |
+| [`Binaries`](Binaries) | disk images for the Apple II and example files |
+| [`PC Tools`](PC%20Tools) | converter and tools for a computer with Python 3, with the drum samples |
 | [`Source Code`](Source%20Code) | commented sources, build script, emulator and tests |
 | [`Mac App`](Mac%20App) | MC16 Disk Studio: converter and disk editor with a window (German and English), with build script |
 | [`Demos`](Demos) | demo disks with title picture and music |
@@ -18,9 +19,10 @@ hardware. It also plays original ALF songs and converts MIDI files and Amiga mod
 
 ## Quick start
 
-**On the Apple IIe** (64 KB, 1 MHz, Disk II in slot 6, one to three MC16): write
-`Binaries/MC16PLAYER8.dsk` to a floppy disk or a disk emulator and boot it. Arrow keys select a song, RETURN plays
-it. Put `MC16SONGS.dsk` or a DOS 3.3 disk with ALF songs into drive 2 and press D to switch the drive.
+**On the Apple II** (II+ with 48 KB or IIe with 64 or 128 KB, 1 MHz, Disk II, one to three MC16): write
+`Binaries/MP8.dsk` to a floppy disk or a disk emulator and boot it. The player **MP8** (Music Player 8) finds out how
+much memory there is. Arrow keys select a song, RETURN plays it, O shows the options. Put `MC16SONGS.dsk` or a DOS 3.3
+disk with ALF songs into drive 2 and press D to switch the drive.
 
 **With DOS 3.3:** `Binaries/ALFMUSIC.dsk` is an English disk with a start menu, the MIDI converter, the player and a
 description. Boot DOS 3.3, insert the disk and type `RUN HELLO`. `build_dos_disk.py --dos` makes a bootable copy.
@@ -31,33 +33,37 @@ Return. The script builds `MC16 Disk Studio.app`. Details: [README (English).txt
 **On the PC with commands** (Python 3, no other packages):
 
 ```
-cd "Binaries/PC Tools"
-python3 mc16werkzeug.py neu MYDISK.dsk
+cd "PC Tools"
+python3 mc16werkzeug.py neu MYDISK.dsk en
 python3 mc16konv.py song.mid --disk MYDISK.dsk
 python3 mc16konv.py song.mod --disk MYDISK.dsk
 ```
+
+`--ziel 48,64,128` makes versions for computers with 48, 64 or 128 KB. The player selects the best one.
 
 ## Documentation
 
 1. [ALF Music File Format](Dokumentation/1%20ALF%20Music%20File%20Format.pdf)
 2. [MC16 Song and Sample Format](Dokumentation/2%20MC16%20Song%20and%20Sample%20Format.pdf), with the reasons for the sample rate of 13,790 Hz
 3. [Playing Samples on the MC16](Dokumentation/3%20Playing%20Samples%20on%20the%20MC16.pdf)
-4. [Player 8: Manual and Internals](Dokumentation/4%20Player%208%20Manual%20and%20Internals.pdf)
+4. [MP8: Manual and Internals](Dokumentation/4%20MP8%20Manual%20and%20Internals.pdf)
 5. [Converters and Tools](Dokumentation/5%20Converters%20and%20Tools.pdf)
 
 The sources refer to these documents by number and section.
 
 ## State of testing
 
-Sample playback was confirmed on real MC16 cards with early test disks. The demo for the Apple IIe has been started on a
-real computer from a disk emulator (CFFA3000), and `ALFMP8.dsk` from a real floppy disk. The current versions have been
-checked in an emulator that also models the head of a real disk drive. The Mac app has been built and started on an
-Apple M1 with macOS 26. Reports from real hardware are welcome.
+The player MP8 has been confirmed on a real Apple IIe with 128 KB and three MC16 cards. MC16 Disk Studio 1.5 has been
+built and used on an Apple M1 with macOS 26. All versions for 48, 64 and 128 KB have also been checked in an emulator
+that models the head of a real disk drive and logs every write to the cards. Not yet tested on real hardware: 48 KB,
+and starting from a disk controller in a slot other than 6. Reports are welcome.
 
 **Older disks:** self-booting player disks from before 24 December 2026 can hang in real disk drives, because the boot
 sector left a magnet of the drive switched on. Use the current images, or renew the player with the Mac app.
 
-`ALFMUSIC.dsk`, `ALFMP8.dsk` and the Mac app are available in English. The messages, menus and option names of the other programs are German; Documents 4 and 5 translate them.
+`ALFMUSIC.dsk`, `ALFMP8.dsk`, the Mac app and disks made with the option `en` have English texts. `MP8.dsk` and
+`MC16SONGS.dsk` show German texts, and the options and messages of the PC programs are German; Documents 4 and 5
+translate them.
 
 ## Licences
 

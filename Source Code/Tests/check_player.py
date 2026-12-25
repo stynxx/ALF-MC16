@@ -1,7 +1,7 @@
-"""Checks Player 8 in the emulator: every write to the cards is compared with an independent model.
+"""Checks MP8 in the emulator: every write to the cards is compared with an independent model.
 
     export APPLE2E_ROM=Apple2e.rom DISK2_ROM=DISK2.rom      (your own ROM images)
-    python3 check_player.py [DISK.dsk]
+    python3 check_player.py [DISK.dsk] [48|64|128]     memory of the computer, default 64. For 48K use the ROM of the II+.
 
 Needs numpy and a C compiler. For each song and card configuration the result line shows
   writes      number of writes for square-wave voices, and whether all are as predicted
@@ -10,7 +10,7 @@ Needs numpy and a C compiler. For each song and card configuration the result li
   spacing     cycles between two sample values (must be 74-74)
   divisors    number of divisors written, and how many were interrupted by a control word (must be 0)
 
-Documentation: "4 Player 8 Manual and Internals.pdf", sections 5 and 8;
+Documentation: "4 MP8 Manual and Internals.pdf", sections 5 and 8;
                "3 Playing Samples on the MC16.pdf", sections 5, 6 and 8
 """
 
@@ -21,15 +21,14 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOLS = os.path.join(HERE, "..", "PC Tools")
-sys.path[:0] = [TOOLS, os.path.join(HERE, "..", "Player 8")]
+TOOLS = os.path.join(HERE, "..", "..", "PC Tools")
+sys.path[:0] = [TOOLS, os.path.join(HERE, "..", "MP8")]
 import numpy as np
 import mc16werkzeug as mw
-import alf
 
 CPU = mw.CPU
-S = tempfile.mkdtemp(prefix="player8_") + os.sep  # work files
-DISK = os.path.join(HERE, "..", "..", "Binaries", "MC16PLAYER8.dsk")
+S = tempfile.mkdtemp(prefix="mp8_") + os.sep  # work files
+DISK = os.path.join(HERE, "..", "..", "Binaries", "MP8.dsk")
 AB, RET = "\x0a", "\r"  # cursor down, RETURN
 
 
@@ -49,7 +48,7 @@ def lauf(keys, secs, name="p.log", d1=None, d2="-", **env):
     """Run: boot disk d1, type `keys`, stop after `secs`. Returns (array of cycle/port/value, screen text)."""
     open(S + "keys", "wb").write(keys.encode() + b"\x01")
     r = subprocess.run(
-        [emulator(), os.environ["APPLE2E_ROM"], d1 or DISK, d2, S + "keys", str(secs), S + name],
+        [emulator(), os.environ["APPLE2E_ROM"], d1 or DISK, d2, S + "keys", str(secs), S + name, *os.environ.get("A2ARGS", "").split()],
         capture_output=True,
         text=True,
         errors="replace",
@@ -281,18 +280,37 @@ def daten(disk=None):
     return {D.name(e): D.lies(D.name(e)) for e in D.eintraege() if e[0] != 255}
 
 
+def liste(DAT, system=64):
+    """Songs in the order of the menu; of several versions of a song the one that the player chooses"""
+    rang = {48: ("SONG48 ", "SONG ", "SONG128 "), 64: ("SONG ", "SONG48 ", "SONG128 "), 128: ("SONG128 ", "SONG ", "SONG48 ")}[system]
+    L = []
+    for n in DAT:
+        if n[:2] == "M:":
+            L.append((n, n))
+        elif n.split(" ")[0] + " " in rang:
+            t = n.split(" ", 1)[1]
+            if not any(t == x and y[:2] != "M:" for x, y in L):
+                L.append((t, next(r + t for r in rang if r + t in DAT)))
+    return [y for _, y in L]
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         DISK = os.path.abspath(sys.argv[1])
+    system = int(sys.argv[2]) if len(sys.argv) > 2 else 64
+    os.environ["A2ARGS"] = {48: "48k", 64: "", 128: "aux"}[system]
     DAT = daten()
-    L = [n for n in DAT if n[:4] == "SONG" or n[:2] == "M:"]  # order of the list in the menu
+    L = liste(DAT, system)
     for nm in L:
         if nm[:2] == "M:":
             continue
         s = mw.song_lesen(DAT[nm])
-        secs = 25 + 2 * (list(mw.ablauf(s))[-1][0] / mw.RATE) * (3 if s["einzeln"] else 1)
+        if (s["bedarf"] or 0) > system or not mw.groesse(DAT[nm], {n: DAT["SAMPLE " + n] for n in s["samples"]}, system)[3]:
+            print(nm, "does not fit |", schirm(lauf(AB * L.index(nm) + RET + "\x02" + "3;", 30)[1]).split("\n")[-3])
+            continue
+        secs = 35 + 2 * (list(mw.ablauf(s))[-1][0] / mw.RATE) * (3 if s["einzeln"] else 1)
         choose = AB * L.index(nm) + RET
         for n, first, pan in ((3, 2, 0), (3, 1, 1), (2, 4, 0), (1, 5, 0)):
             l, _ = lauf(tasten(n, first) + "P" * pan + choose, secs)
             r = pruefe(l, DAT[nm], n, first, pan, DAT)[0]
-            print(nm[5:], n, "cards from slot", first, "swapped" * pan, "|", r, flush=True)
+            print(nm, n, "cards from slot", first, "swapped" * pan, "|", r, flush=True)

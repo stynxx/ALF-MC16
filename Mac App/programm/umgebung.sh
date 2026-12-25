@@ -1,10 +1,13 @@
 # Finds Python and sets up its own environment in the folder .umgebung (used by both scripts)
 # Sucht Python und richtet eine eigene Umgebung im Ordner .umgebung ein (von beiden Skripten benutzt)
 UMG="$PWD/.umgebung"
+W=programm/tools            # the converter: part of the ZIP file, in the repository in the folder "PC Tools"
+[ -d "$W" ] || W="../PC Tools"
 fehler() {
   echo; echo "FEHLER / ERROR: $1"; [ -n "${2:-}" ] && echo "$2"
   echo; exit 1
 }
+[ -f "$W/mc16konv.py" ] || fehler "Der Ordner \"PC Tools\" fehlt. Bitte das ganze Repository laden, nicht nur den Ordner \"Mac App\"." "The folder \"PC Tools\" is missing. Please download the whole repository, not only the folder \"Mac App\"."
 if ! "$UMG/bin/python" -c "import PySide6.QtWidgets, numpy, PyInstaller" >/dev/null 2>&1; then
   PY=""
   for p in "${PYTHON:-}" /Library/Frameworks/Python.framework/Versions/3.*/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do

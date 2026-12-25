@@ -3,17 +3,17 @@
 from layout import *
 import os, sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "PC Tools"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "PC Tools"))
 import mc16werkzeug as mw
 
 d = Doc(
     "2 MC16 Song and Sample Format",
     "The MC16 Song and Sample Format",
-    "File format MC16SONG3 for music with digital samples and square-wave voices, and the reasons for its sample rate",
+    "File formats MC16SONG3 and MC16SONG4 for music with digital samples and square-wave voices, and the reasons for its sample rate",
     2,
 )
 d.p(
-    "The original ALF format knows only square waves with calculated envelopes. The format described here adds drums and other recorded sounds. It was designed for the ALF MC16 in an Apple IIe with 64 KB and is played by Player 8 (Document 4). How the card is made to play samples at all is summarised here and explained in detail in Document 3."
+    "The original ALF format knows only square waves with calculated envelopes. The format described here adds drums and other recorded sounds. It was designed for the ALF MC16 in an Apple II+ or IIe and is played by MP8, the Music Player 8 (Document 4). MC16SONG3 is for computers with 48 or 64 KB, MC16SONG4 for 128 KB. Both differ only in the few points named in section 4. How the card is made to play samples at all is summarised here and explained in detail in Document 3."
 )
 d.h2("Design goals")
 d.ul(
@@ -35,7 +35,7 @@ g.text(228, 78, "refers by", 11, color=SUB)
 g.text(228, 102, "name", 11, color=SUB)
 d.fig(g, "A song refers to its samples by name. All files must be on the same disk.")
 d.p(
-    "Both kinds are DOS 3.3 files of type B with load address <code>$2000</code> in the DOS header. The player ignores the address. File names begin with <code>SONG</code> or <code>SAMPLE</code> and a space. Numbers of two bytes are stored low byte first."
+    "Both kinds are DOS 3.3 files of type B with load address <code>$2000</code> in the DOS header. The player ignores the address. File names begin with <code>SONG</code>, <code>SONG48</code>, <code>SONG128</code> or <code>SAMPLE</code> and a space. The three song names stand for versions of a song made for 64, 48 and 128 KB (Document 4, section 2). Numbers of two bytes are stored low byte first."
 )
 d.h2("Sample files")
 d.table(
@@ -77,40 +77,49 @@ d.p(
     "The byte thus offers 128 magnitudes for each sign. The largest level is 8,159 times the smallest, a range of 78 dB, far more than linear 8-bit samples have. Silence is the value 0."
 )
 d.h2("Song files")
-d.p("A song file has four areas: the text header, a small binary header, the page order and the event data.")
+d.p("A song file has five areas: the text header, a small binary header, the page order, the event data and an optional description.")
 g = Svg(640, 120)
 x = 6
 for w, l, c in (
-    (56, ["DOS", "4 bytes"], T0),
-    (132, ["text header", "up to 248 characters"], T1),
-    (74, ["m, length", "1 + 2 bytes"], T1),
-    (94, ["page order", "256 bytes"], T7),
-    (136, ["m code pages", "m × 256 bytes"], T2),
-    (136, ["m value pages", "up to m × 256 bytes"], T3),
+    (52, ["DOS", "4 bytes"], T0),
+    (112, ["text header", "up to 248 bytes"], T1),
+    (70, ["m, length", "1 + 2 bytes"], T1),
+    (84, ["page order", "256 bytes"], T7),
+    (112, ["m code pages", "m × 256 bytes"], T2),
+    (116, ["m value pages", "≤ m × 256 bytes"], T3),
+    (82, ["description", "160 bytes"], T1),
 ):
     g.box(x, 20, w, 56, l, c)
     x += w
-g.line([(498 - 136 + 0, 84), (362, 90), (634, 90), (634, 84)])
-g.text(498, 108, "event data", 11.5, "middle", SUB)
-d.fig(g, "Areas of a song file. The length counts everything from the page order on.")
+g.line([(324, 84), (324, 90), (552, 90), (552, 84)])
+g.text(438, 108, "event data", 11.5, "middle", SUB)
+d.fig(g, "Areas of a song file. The length counts the page order and the event data.")
 d.h3("Text header")
+d.p("Header of the example “ode to joy.mid” after the conversion with a description:")
 d.pre("""MC16SONG3
-TITEL=PETER PIPER
+BEDARF=64
+TITEL=ODE TO JOY
 TAKTE=74
-STEREO=MLRLRM
+STEREO=MRMLL
 SPUREN=MLR
 SAMPLE=BASSDRUM
 SAMPLE=SNARE
 SAMPLE=HIHAT
 SAMPLE=TOM 1
+SAMPLE=TOM 2
+SAMPLE=TOM 3
 SAMPLE=TOM 4
+SAMPLE=BECKEN
+ZEIT=1:00,1,41
+INFO=4
 DATEN""")
 d.table(
     ["Line", "Meaning"],
     [
-        ["<code>MC16SONG3</code>", "format name and version, always the first line"],
+        ["<code>MC16SONG3</code><br><code>MC16SONG4</code>", "format name and version, always the first line"],
+        ["<code>BEDARF=</code>", "memory in KB that the computer needs: 48, 64 or 128"],
         ["<code>TITEL=</code>", "title"],
-        ["<code>TAKTE=74</code>", "processor cycles per sample value; Player 8 supports only 74"],
+        ["<code>TAKTE=74</code>", "processor cycles per sample value; MP8 supports only 74"],
         [
             "<code>STEREO=</code>",
             "one letter per square-wave voice, up to 9: L left, M middle, R right (most important voice first)",
@@ -118,17 +127,34 @@ d.table(
         ["<code>SPUREN=</code>", "one letter per sample track, up to 3 (most important first)"],
         ["<code>EINZELKARTE</code>", "optional: always play on one card, then repeat on the next card"],
         ["<code>SAMPLE=</code>", "name of a sample file, up to 16 lines; the lines are numbered from 0"],
+        [
+            "<code>ZEIT=m:ss,n,hh</code>",
+            "for the clock: length of the song; n: one time for every step (1) or every second step (2) of the page order, 0 for no clock; hh: last step of the page order, hexadecimal",
+        ],
+        ["<code>INFO=4</code>", "a description of four lines follows the event data"],
         ["<code>DATEN</code>", "end of the header"],
     ],
-    "Header lines. The keywords are German: Titel = title, Takte = cycles, Spuren = tracks, Einzelkarte = single card, Daten = data.",
+    "Header lines. <code>BEDARF</code>, <code>ZEIT</code> and <code>INFO</code> are optional. The keywords are German: Bedarf = requirement, Titel = title, Takte = cycles, Spuren = tracks, Einzelkarte = single card, Zeit = time, Daten = data.",
     widths=[24, 76],
 )
 d.p(
     "Lines end with a carriage return (<code>$0D</code>) and use plain ASCII. The order of voices and tracks matters when a computer has fewer cards than the song can use: the most important ones then get the channels."
 )
+d.p(
+    "Players from before MP8 skip the optional lines. They play the same songs, only without clock and description."
+)
 d.h3("Event data")
 d.p(
     "Every event consists of a <b>code</b> and a <b>value</b>. Codes and values are stored in separate areas, m pages each, so one 8-bit index reads both. The pages are played in the sequence given by the page order, which has room for 256 entries. The first page has number 0."
+)
+d.p(
+    "<b>Times for the clock.</b> The bytes behind the last used entry of the page order hold the number of seconds from one step to the next, 0 to 15, two values per byte with the first one in the upper half. The player adds them up and does not have to measure anything. The converter leaves the clock out if the free entries are not sufficient."
+)
+d.p(
+    "<b>Description.</b> Four lines of 40 characters in Apple screen code: capital letters, digits and punctuation with the highest bit set."
+)
+d.p(
+    "<b>MC16SONG4.</b> The number of pages m is even, because the player divides the pages between main and auxiliary memory. All value pages are complete. These songs can be longer than 64 KB, so the length in the DOS header holds only the lower 16 bits, and programs must calculate it from m: 256 + 512 × m bytes from the page order on."
 )
 d.table(
     ["Code", "Value", "Event", "Time slots"],
@@ -211,7 +237,7 @@ d.p(
 )
 d.pre(t)
 # ---------- sample rate ----------
-d.h2("Why 13,790 Hz?", brk=True)
+d.h2("Why 13,790 Hz?")
 d.p(
     "The sample rate is a compromise between sound quality, the speed of the processor and memory. The processor sets the hard limit, so the reasoning starts there."
 )
@@ -327,7 +353,7 @@ for r in (7973, 13790, 18554, 28347):
 d.table(
     ["Rate in Hz", "KB per second", "Seconds in 45 KB"],
     R,
-    "Memory needed by one sample track. 45 KB is all the space available for song and samples together.",
+    "Memory needed by one sample track. 45 KB is all the space for song and samples together in a computer with 64 KB.",
     num=(0, 1, 2),
     w="70%",
 )
@@ -360,13 +386,14 @@ d.table(
         ["sample tracks", "3"],
         ["different samples per song", "16, plus up to 5 ready-made mixtures (Document 4)"],
         ["page order", "256 pages"],
-        ["event data", "127 pages of codes and 127 of values"],
-        ["song and samples together", "182 pages (45 KB) in Player 8"],
+        ["event data", "127 pages of codes and 127 of values; MC16SONG4: 147 of each"],
+        ["song and samples together", "in MP8 120 pages (30 KB) with 48 KB, 182 pages (45 KB) with 64 KB, 329 pages (82 KB) with 128 KB"],
+        ["length with clock", "less than 10 minutes"],
         ["start of samples", "grid of 128 sample periods = 9.3 ms"],
         ["length of a sample", "technically 36 KB; in practice limited by the memory"],
     ],
     widths=[36, 64],
 )
 d.p(
-    "Earlier players of this project (versions 5 to 7) used older song formats, which Player 8 rejects. Sample files are the same in all versions."
+    "Earlier players of this project (versions 5 to 7) used older song formats, which MP8 rejects. Sample files are the same in all versions."
 )

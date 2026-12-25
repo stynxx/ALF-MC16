@@ -1,0 +1,354 @@
+"""Text and figures of Document 4. build_docs.py turns it into a PDF."""
+
+from layout import *
+
+d = Doc(
+    "4 MP8 Manual and Internals",
+    "MP8, the Music Player 8 for the ALF MC16",
+    "Operation and inner workings of the player for ALF songs and songs with samples",
+    4,
+)
+d.p(
+    "MP8 (Music Player 8) is a self-starting disk for the Apple II. It lists the songs on a disk and plays two kinds of files: original ALF songs (Document 1) and songs with samples in the formats MC16SONG3 and MC16SONG4 (Document 2). The first part of this document is a manual, the second explains how the player works. This text describes version 1.0; test versions were called Player 8."
+)
+d.h2("Requirements")
+d.table(
+    ["Item", "Requirement"],
+    [
+        ["Computer", "Apple II+ with 48 KB, or with a language card (64 KB); Apple IIe with 64 or 128 KB; 1 MHz, accelerators switched off"],
+        ["Sound", "1, 2 or 3 ALF MC16 cards in neighbouring slots"],
+        ["Disk", "Disk II controller, normally in slot 6, with one or two drives; song disks can also be read through a second controller in another slot"],
+        ["Song disks", "DOS 3.3, 16 sectors, 35 tracks; original ALF disks work directly"],
+    ],
+    widths=[20, 80],
+)
+d.p(
+    "The same disk works on all these computers. The player finds out how much memory there is and uses all of it, which allows longer songs and more samples."
+)
+d.p(
+    "MP8 does not support the MC1 and does not read ProDOS disks. The PC converter can transfer songs from ProDOS images to a DOS 3.3 disk (Document 5)."
+)
+d.h2("Operation")
+d.p(
+    "Boot <code>MP8.dsk</code> in drive 1. The player reads the directory and shows the list. The first line shows the memory it has found, the second line the settings. The disk may then be replaced by any other song disk. The first demo song needs 64 KB; <code>MC16SONGS.dsk</code> has a version of it for 48 KB."
+)
+d.screen(
+    [
+        "MP8 V1.0  MUSIC PLAYER 8 - ALF MC16  64K",
+        "CARDS 3   SLOT 234  DISK S6 D1  REP NO",
+        "O:OPTIONS     L:READ DISK    ESC:RESTART",
+        "-" * 40,
+        "",
+        "    SONG   STERNENFLUG (MOD)",
+        "    SONG   DREI SAMPLES",
+        "    ALF    ODE EXAMPLE",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "-" * 40,
+        " PLAYING 0:31 / 1:16  ANY KEY STOPS",
+        "BASSDRUM, SNARE, HIHAT",
+    ],
+    5,
+    "The menu while a song plays (screen content from the emulator, redrawn).",
+    "88%",
+)
+d.p(
+    "The player exists with English and with German screen texts. <code>MP8.dsk</code> is German, the disks with DOS 3.3 are English. The converter and MC16 Disk Studio make both kinds (Document 5). The keys are the same."
+)
+d.table(
+    ["Key", "German text", "Function"],
+    [
+        ["arrow keys", "PFEILE", "select a song; left and up go back, right and down go on"],
+        ["RETURN", "SPIELEN", "load and play; any key stops"],
+        ["O", "OPTIONEN", "options page with all settings; O, RETURN or ESC lead back to the list"],
+        ["L", "DISK LESEN", "read the directory again after changing the disk"],
+        ["ESC", "NEUSTART", "leave the player and boot the disk in drive 1"],
+        ["K", "KARTEN", "number of cards, 1 to 3"],
+        ["S", "SLOTS", "first slot; the cards follow in neighbouring slots"],
+        ["W", "WIEDERHOLUNG", "repeat the song, on or off"],
+        ["C", "CONTROLLER-SLOT", "go to the next slot with a Disk II controller"],
+        ["D", "LAUFWERK", "drive 1 or 2"],
+        ["P", "SEITEN", "swap left and right"],
+        [
+            "T",
+            "KARTENTEST",
+            "test tone on each channel of each card, then a short sample test if the file <code>TEST SAMPLES</code> is on the disk",
+        ],
+    ],
+    "Keys. The keys from K to T work on both pages. The player starts with three cards from slot 2.",
+    widths=[16, 24, 60],
+)
+d.p(
+    "In the list, <code>SONG</code> marks the format with samples and <code>ALF</code> an original ALF song. The list holds up to 64 entries. Sample files count as entries but are not shown."
+)
+d.p(
+    "<b>Clock and description.</b> While a song with samples plays, the status line shows the elapsed time and the length. Below it are up to four lines that describe the song, for example its author or instruments. They stay until another song is loaded. Songs made by older converters have neither, but play as before."
+)
+d.h3("Versions for different computers")
+d.p(
+    "A disk may hold the same song in up to three versions. The list shows the title once, and the player loads the largest version that the computer can hold. The converter creates them with the option <code>--ziel</code> (Document 5, section 3)."
+)
+d.table(
+    ["File", "Made for", "Pages for song and samples", "Format"],
+    [
+        ["<code>SONG48 NAME</code>", "48 KB", "120 (30 KB)", "MC16SONG3"],
+        ["<code>SONG NAME</code>", "64 KB", "182 (45 KB)", "MC16SONG3"],
+        ["<code>SONG128 NAME</code>", "128 KB", "329 (82 KB)", "MC16SONG4"],
+    ],
+    "Versions of a song. A page has 256 bytes. A version for less memory also plays on a larger computer.",
+    widths=[28, 18, 32, 22],
+)
+d.p(
+    "If there is only a version for 128 KB, the list on a smaller computer marks it with <code>128K</code>, and starting it gives a message instead of music."
+)
+d.h3("Which card is left?")
+d.p(
+    "According to the ALF manual, the card in the lowest slot belongs to the left side and the one in the highest slot to the right. With three cards the middle one is connected to both sides. If your cables are the other way round, press P."
+)
+d.h3("Messages")
+d.table(
+    ["Message", "Meaning and remedy"],
+    [
+        ["SAMPLE MISSING: …<br>SAMPLE FEHLT: …", "The named sample file is missing. Song and samples must be on the same disk."],
+        [
+            "NEEDS 128K - FOUND 64K<br>BRAUCHT 128K - VORHANDEN 64K",
+            "The song was made for a computer with more memory. Convert it again for this one.",
+        ],
+        ["TOO BIG FOR 64K<br>ZU GROSS FUER 64K", "Song and samples need more memory than there is."],
+        ["UNKNOWN FORMAT<br>UNBEKANNTES FORMAT", "The file is damaged or belongs to player versions 5 to 7."],
+        ["NO SONGS FOUND …<br>KEINE SONGS GEFUNDEN …", "No playable song on the disk. Insert another disk and press L."],
+    ],
+    widths=[42, 58],
+)
+d.h2("Two players in one")
+d.p("The two formats need opposite strategies, so the disk contains two independent playback programs.")
+d.table(
+    ["", "Songs with samples", "ALF songs"],
+    [
+        ["Timing", "every slot has exactly 74 cycles", "time periods with a delay loop, as in the original"],
+        [
+            "Envelopes",
+            "finished volume values from the file",
+            "calculated in real time from ATTACK, DECAY and so on",
+        ],
+        ["Preparation", "all addresses inserted before the start", "commands interpreted while playing"],
+        ["Channels", "3 samples and 6 voices at most", "up to 9 square-wave parts"],
+        ["Size of the song", "30, 45 or 82 KB with samples, depending on the computer", "up to 37 KB"],
+    ],
+    None,
+    widths=[20, 40, 40],
+)
+d.p(
+    "For ALF songs the player follows the procedure in the ALF manual. The original subtracts its calculation time from the delay loop, but never more than the loop contains. Dense songs therefore run slower than their nominal tempo. MP8 subtracts the same amounts and waits wherever its own code is faster, so it slows down in the same places. The waiting times were found by comparing songs with the cycle-exact model of the original player. Noise is an MC1 feature and remains silent on the MC16."
+)
+d.h2("From disk to sound")
+g = Svg(640, 392)
+L = [("read the directory", "sort: songs first, then samples", T0), ("user selects a song", "", T0)]
+g.box(210, 6, 220, 40, ["read the directory", "songs first, then samples"], T0)
+g.box(210, 66, 220, 32, "user selects a song", T0)
+g.arrow((320, 46), (320, 64))
+g.diamond(320, 136, 130, 48, ["file type?"])
+g.arrow((320, 98), (320, 111))
+C = [
+    ("load header and events", "into main memory"),
+    ("load samples", "language card first, if there is one"),
+    ("assign cards and channels", "from side and importance"),
+    ("insert ports into the events", "each entry keeps its duration"),
+    ("play", "74 cycles per slot"),
+]
+for i, (a, b) in enumerate(C):
+    g.box(20, 176 + 42 * i, 270, 35, [a, b], T3, size=11.5)
+for i in range(4):
+    g.arrow((155, 211 + 42 * i), (155, 217 + 42 * i))
+g.arrow((255, 136), (155, 136), (155, 174))
+g.text(200, 129, "SONG", 11.5, "middle", weight=600)
+E_ = [
+    ("load the song data", ""),
+    ("assign parts to ports", "from the stereo byte"),
+    ("play", "commands and envelopes in real time"),
+]
+for i, (a, b) in enumerate(E_):
+    g.box(360, 176 + 62 * i, 250, 42, [a] + ([b] if b else []), T1, size=11.5)
+for i in range(2):
+    g.arrow((485, 218 + 62 * i), (485, 236 + 62 * i))
+g.arrow((385, 136), (485, 136), (485, 174))
+g.text(430, 129, "ALF", 11.5, "middle", weight=600)
+d.fig(g, "Steps after a song has been selected.")
+d.h2("Assignment to one, two or three cards")
+d.p("A song file names sides, not channels. While loading, the player applies these rules:")
+d.ul(
+    "<b>Sample tracks first.</b> If there are enough channels for all voices and tracks, every track gets its own DAC. Otherwise the tracks that fall on the same card share one DAC.",
+    "<b>Voices next,</b> in order of importance, on the remaining channels, if possible on the card of their side.",
+    "<b>If voices are left over,</b> they look for a channel at the start of each note: first a channel that is nearly silent, then the channel of the least important voice, provided it is less important than the new one. Otherwise the note is dropped.",
+    ol=True,
+)
+g = Svg(640, 218)
+
+
+def card(x, y, t, ch):
+    g.text(x + 48, y - 6, t, 11, "middle", SUB)
+    for i, (n, c) in enumerate(ch):
+        g.box(x, y + 24 * i, 96, 21, n, c, size=10.5, bold=False, rx=2)
+
+
+S_ = ("samples", T3)
+V_ = ("voice", T1)
+g.text(20, 22, "3 cards", 12.5, weight=600)
+for i, (s, v) in enumerate((("left", "snare"), ("middle", "bass drum"), ("right", "hi-hat"))):
+    card(20 + 104 * i, 46, s, [(v, T3), V_, V_])
+g.text(372, 22, "2 cards", 12.5, weight=600)
+card(372, 46, "left", [("drum + snare", T3), V_, V_])
+card(476, 46, "right", [("hi-hat", T3), V_, V_])
+g.text(20, 142, "1 card", 12.5, weight=600)
+g.box(84, 128, 96, 21, "all drums", T3, size=10.5, bold=False, rx=2)
+g.box(84, 152, 96, 21, "voice", T1, size=10.5, bold=False, rx=2)
+g.box(84, 176, 96, 21, "voice", T1, size=10.5, bold=False, rx=2)
+g.text(210, 146, "The song has six voices and three sample tracks. With three", 11.5, color=SUB)
+g.text(210, 162, "cards everything is played. With two cards four channels remain", 11.5, color=SUB)
+g.text(210, 178, "for the voices, with one card two.", 11.5, color=SUB)
+d.fig(g, "Result for a song with six voices and three sample tracks (“Peter Piper”, one of the test songs).")
+d.p(
+    "With two cards the middle position does not exist. Sample tracks from the middle go to the left, voices from the middle to the right."
+)
+d.p(
+    "<b>Two samples on one DAC.</b> If a bass drum and a hi-hat start together but share a DAC, the player looks for a ready-made mixture, for example the file <code>SAMPLE BASSDRUM+HIHAT</code>. Up to five such mixtures are used per song. If there is none, or not enough memory, the more important track plays."
+)
+d.p(
+    "A dropped entry in the song is replaced by a different entry of the same duration. The music therefore stays in time in every configuration."
+)
+d.h2("Memory")
+g = Svg(640, 420)
+COL = ((66, "48 KB"), (258, "64 KB"), (450, "128 KB"))
+W = 176
+
+
+def bar(col, y, h, adr, lines, c):
+    x = COL[col][0]
+    g.box(x, y, W, h, lines, c, size=11, bold=False, rx=2)
+    g.text(x + 4, y + 11, adr, 9, mono=True, color=SUB)
+
+
+for x, t in COL:
+    g.text(x + W / 2, 14, t, 12.5, "middle", weight=600)
+for c in range(3):
+    bar(c, 24, 34, "$0000", "system area, screen", T0)
+    bar(c, 58, 44, "$0900", "playback program, tables", T2)
+bar(0, 102, 96, "$2500", ["song and samples", "120 pages"], T3)
+bar(0, 198, 34, "$9D00", "directory, disk buffer", T1)
+bar(0, 232, 36, "$A400", "loader, assignment", T2)
+bar(0, 268, 36, "$B000", "menu, ALF player", T2)
+bar(1, 102, 166, "$2500", ["song and samples", "149 pages"], T3)
+bar(1, 268, 36, "$BA00", "directory", T1)
+x = COL[2][0]
+g.box(x, 102, W / 2, 166, ["main", "148 pages"], T3, size=11, bold=False, rx=2)
+g.box(x + W / 2, 102, W / 2, 166, ["auxiliary", "148 pages"], T3, size=11, bold=False, rx=2)
+g.text(x + 4, 113, "$2500", 9, mono=True, color=SUB)
+bar(2, 268, 36, "$BA00", "directory", T1)
+for c in range(3):
+    bar(c, 304, 30, "$C000", "input and output, cards", T0)
+for c in (1, 2):
+    x = COL[c][0]
+    g.box(x, 334, W / 2, 46, ["samples", "33 pages"], T3, size=11, bold=False, rx=2)
+    g.box(x + W / 2, 334, W / 2, 46, ["menu,", "ALF player"], T2, size=11, bold=False, rx=2)
+    g.text(x + 4, 345, "$D000", 9, mono=True, color=SUB)
+    bar(c, 380, 34, "$F100", "loader, disk buffer", T2)
+g.box(COL[0][0], 334, W, 80, ["ROM"], T0, size=11, bold=False, rx=2)
+g.text(COL[0][0] + 4, 345, "$D000", 9, mono=True, color=SUB)
+d.fig(g, "Memory while a song is loaded (heights not to scale). Green areas hold song and samples.")
+d.p(
+    "<b>64 KB.</b> The language card area from $D000 appears twice. One bank holds samples, the other the menu and the ALF player. The part above $F100 is always visible and switches between them."
+)
+d.p(
+    "<b>48 KB.</b> Without a language card, the loader and the menu move to the end of main memory. The disk contains the program once, together with a list of the bytes that differ at the new addresses. The start program applies this list."
+)
+d.p(
+    "<b>128 KB.</b> The auxiliary memory of the IIe has the same addresses as the main memory. The pages with events are divided between both halves. The samples outside the language card are stored in both, so they can be played no matter which half is switched on. The playback program switches only when it moves on to another page of events, inside the time slots that this change needs anyway. The spacing of the sample values therefore stays at 74 cycles."
+)
+d.p(
+    "<b>Clock.</b> The numbers for the clock on the screen are also written in time slots that were free. The song file contains the time of every step (Document 2, section 4), so nothing has to be measured or calculated."
+)
+d.h2("The disk")
+g = Svg(640, 112)
+sc = 608 / 35
+for a, b, t, c in (
+    (0, 4, ["player", "0–3"], T2),
+    (4, 17, ["files", "tracks 4–16"], T3),
+    (17, 18, [""], T1),
+    (18, 35, ["files", "tracks 18–34"], T3),
+):
+    g.box(round(16 + a * sc, 1), 16, round((b - a) * sc, 1), 50, t, c, rx=0)
+g.arrow((16 + 17.5 * sc, 92), (16 + 17.5 * sc, 68))
+g.text(16 + 17.5 * sc, 106, "track 17: directory", 11.5, "middle")
+d.fig(
+    g, "A player disk is a normal DOS 3.3 data disk. The first four tracks contain the player instead of DOS."
+)
+d.p(
+    "The ROM of the disk controller loads the first sector. This sector loads the rest of the four tracks to $4000 and stays in memory as the disk routine. Before the first head movement it switches off magnet 0 of the drive, which the ROM leaves on; otherwise a real drive would not leave track 0. Then the start program <code>setup.s</code> tests the memory and copies the parts of the player to the addresses in Figure 4. DOS is not needed, which leaves its memory free for music. An empty player disk has 480 free sectors (120 KB)."
+)
+d.h3("Version for DOS 3.3")
+d.p(
+    "The disks <code>ALFMUSIC.dsk</code> and <code>ALFMP8.dsk</code> contain the same player with English texts as a normal binary file, <code>MP8</code>. It is started from the menu of these disks or with <code>BRUN MP8</code>. DOS loads it to $4000, where it contains the same data as the four tracks. The start program also rebuilds the decoding table that the controller ROM otherwise creates when booting. Then both versions work alike. DOS is overwritten, so ESC boots the disk again, which leads back to the menu."
+)
+d.h2("Checks")
+d.p(
+    "These tests ran in an emulator of the Apple II+ and IIe with simulated disk mechanics, which records every access to the cards with its processor cycle. An independent model of the file format predicts what should arrive at the cards, and a program compares the two lists."
+)
+d.table(
+    ["Check", "Result"],
+    [
+        [
+            "Songs with samples on 3, 2 and 1 cards, different slots, sides swapped",
+            "all writes as predicted, sample spacing always 74 cycles",
+        ],
+        [
+            "Songs of the demo disks on computers with 48, 64 and 128 KB, with 3, 2 and 1 cards",
+            "all writes as predicted, sample spacing always 74 cycles",
+        ],
+        ["Start from the player disk and from DOS 3.3 with 48, 64 and 128 KB; song disk at a second controller", "works"],
+        ["Clock compared with the processor cycles", "differs by 1 to 3 seconds at most"],
+        ["39 ALF songs, most of them selected at random", "all pitches correct (divisor ±1)"],
+        [
+            "Tempo of these songs compared with the original player model",
+            "mostly within 1 %, largest difference 2.6 %",
+        ],
+        [
+            "Original ALF disk in drive 2, empty drive, missing sample, wrong format",
+            "works, or gives the right message",
+        ],
+    ],
+    None,
+    widths=[56, 44],
+)
+d.note(
+    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4. The start from a controller in a slot other than 6 has not been tested."
+)
+
+d.h2("Files in the repository")
+d.table(
+    ["File", "Content"],
+    [
+        ["<code>Binaries/MP8.dsk</code>", "bootable player disk with demo songs"],
+        ["<code>Binaries/MC16SONGS.dsk</code>", "further songs, made with the converter"],
+        ["<code>Source Code/MP8/boot.s</code>", "boot sector and disk routine (section 7)"],
+        ["<code>…/loader.s</code>", "loading, assignment to the cards, event stream (sections 4 and 5)"],
+        [
+            "<code>…/menu.s, texts_….s</code>",
+            "menu, directory, card test; German and English texts (section 2)",
+        ],
+        ["<code>…/setup.s</code>", "start: tests the memory, puts the player into its place (sections 6 and 7)"],
+        ["<code>…/alf_player.s</code>", "player for ALF songs (section 3)"],
+        ["<code>…/sample_engine.py</code>", "generates the program for samples and voices (Document 3)"],
+        ["<code>…/build_player.py</code>", "assembles the player"],
+        ["<code>Source Code/Tests/</code>", "emulator and checks (section 8)"],
+    ],
+    None,
+    widths=[42, 58],
+)

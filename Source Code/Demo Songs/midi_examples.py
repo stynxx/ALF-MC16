@@ -10,8 +10,9 @@ They are short enough to be converted on the Apple II in about a minute.
 Documentation: "5 Converters and Tools.pdf", section 10
 """
 
-import struct
-from ode_to_joy import Q, key, third_below
+from ode_to_joy import CHORDS, MELODY, Q
+import midifile
+from theory import key, third_below
 
 DRUM = {"b": 36, "s": 38, "h": 42, "j": 54}  # bass drum, snare, closed hi-hat, tambourine
 CHORD = {
@@ -39,43 +40,21 @@ def notes(text):
 
 def midi(title, bpm, beats, tracks):
     """tracks: [(channel, program, pan, velocity, [(tick, key, ticks)])]; format 1, running status"""
-
-    def vlq(v):
-        b = [v & 127]
-        while v > 127:
-            v >>= 7
-            b.append(v & 127 | 128)
-        return bytes(reversed(b))
-
-    def chunk(ev):
-        out = b""
-        last = 0
-        status = None
-        for t, _, m in sorted(ev, key=lambda e: e[:2]):
-            out += vlq(t - last)
-            last = t
-            out += m[1:] if m[0] == status else m
-            status = m[0] if m[0] < 0xF0 else None
-        out += b"\0\xff\x2f\0"
-        return b"MTrk" + struct.pack(">I", len(out)) + out
-
     n = title.encode()
     out = [
-        chunk(
-            [
-                (0, 0, b"\xff\x03" + vlq(len(n)) + n),
-                (0, 1, b"\xff\x51\x03" + (60000000 // bpm).to_bytes(3, "big")),
-                (0, 2, bytes([255, 0x58, 4, beats, 2, 24, 8])),
-            ]
-        )
+        [
+            (0, 0, midifile.meta(3, n)),
+            (0, 1, b"\xff\x51\x03" + (60000000 // bpm).to_bytes(3, "big")),
+            (0, 2, bytes([255, 0x58, 4, beats, 2, 24, 8])),
+        ]
     ]
     for ch, prog, pan, vel, nn in tracks:
         ev = [(0, 0, bytes([0xC0 | ch, prog])), (0, 0, bytes([0xB0 | ch, 10, pan]))]
         for t, k, d in nn:
             gap = 0 if ch == 9 else min(12, d // 8)
             ev += [(t, 2, bytes([0x90 | ch, k, vel])), (t + d - gap, 1, bytes([0x90 | ch, k, 0]))]
-        out.append(chunk(ev))
-    return b"MThd" + struct.pack(">IHHH", 6, 1, len(out), Q) + b"".join(out)
+        out.append(ev)
+    return midifile.datei(Q, out, running=True)
 
 
 def drums(pattern, bars, beats):
@@ -169,8 +148,6 @@ def frere_jacques():
 
 def ode_to_joy():
     """One verse, shorter than the example in ode_to_joy.py"""
-    from ode_to_joy import CHORDS, MELODY
-
     mel, end = notes(MELODY)
     low = [(t, third_below(k), d) for t, k, d in mel]
     ch = [

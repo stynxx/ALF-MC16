@@ -4,6 +4,7 @@ konv   LOG FOLDER ARGUMENTS...   mc16konv.py with these arguments, output to FOL
 song   LOG SONG.bin FOLDER WAV   preview of a song file; samples as FOLDER/SAMPLE name.bin
 alf    LOG SONG.alf WAV          preview of an ALF song
 sample LOG SAMPLE.bin WAV        preview of a sample
+original LOG FILE WAV            the music file itself, before the conversion
 """
 import contextlib
 import glob
@@ -11,7 +12,11 @@ import os
 import sys
 import types
 
-WERKZEUGE = getattr(sys, "_MEIPASS", None) or os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools")
+HIER = os.path.dirname(os.path.realpath(__file__))
+# the tools: inside the app; next to the program (download as ZIP file); in the repository in the folder "PC Tools"
+WERKZEUGE = getattr(sys, "_MEIPASS", None) or next(
+    (p for p in (os.path.join(HIER, "tools"), os.path.join(HIER, "..", "..", "PC Tools")) if os.path.isdir(p)), HIER
+)
 if WERKZEUGE not in sys.path:
     sys.path.insert(0, WERKZEUGE)
 
@@ -70,6 +75,15 @@ def lauf(a):
         import mc16werkzeug as mw
 
         mw.sample_wav(_lies(a[1]), a[2])
+    elif a[0] == "original":
+        import original
+
+        if a[1].lower().endswith(".alf"):
+            alf_wav(_lies(a[1]), a[2])
+        elif a[1].lower().endswith((".mid", ".midi")):
+            original.midi(a[1], a[2])
+        else:
+            original.mod(a[1], a[2])
     return 0
 
 

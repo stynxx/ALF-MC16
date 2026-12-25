@@ -9,7 +9,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOLS = os.path.join(HERE, "..", "PC Tools")
+TOOLS = os.path.join(HERE, "..", "..", "PC Tools")
 sys.path[:0] = [HERE, TOOLS]
 import mc16werkzeug as mw
 import modsong
@@ -117,7 +117,7 @@ def bau():
             k2 = z(4, g + (12 if i % 4 == 2 else 0)) if i % 2 == 0 else z(0, None, 10, 4)
             k3 = z(5, g + 12, 0, arp) if i == 0 else z(0, None, 0, arp)
             w = mel[r // 16].split()[i]
-            m = modsong.midi(w) - 60 if w != "-" else None
+            m = modsong.key(w) - 60 if w != "-" else None
             k4 = (
                 z(
                     7 if nr == 1 else 6,

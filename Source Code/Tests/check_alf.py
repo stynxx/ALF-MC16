@@ -1,24 +1,21 @@
-"""Checks the ALF player of Player 8 against the cycle-exact model of the original player (alf.play).
+"""Checks the ALF player of MP8 against the cycle-exact model of the original player (alf.play).
 
     python3 check_alf.py song1.alf song2.alf ...       (raw song data; environment as for check_player.py)
 
 The ALF songs used during development are copyrighted and not part of this repository. alfconv.py extracts
 songs from your own disks (option --alf).
-Documentation: "1 ALF Music File Format.pdf", sections 4, 5 and 11; "4 Player 8 Manual and Internals.pdf", section 8
+Documentation: "1 ALF Music File Format.pdf", sections 4, 5 and 11; "4 MP8 Manual and Internals.pdf", section 8
 """
 
 from check_player import *
-import struct
+import alf
 
 
 def disk(songs, out):
     """Player disk with the given ALF songs"""
-    import build_player as build
-
-    sp = open(os.path.join(TOOLS, "player_system.bin"), "rb").read()
-    D = build.leer(sp)
+    D = mw.Diskette.neu(mw.player())
     for n, x in songs:
-        D.schreibe("M:" + n, struct.pack("<H", len(x)) + x, 1)
+        D.alf("M:" + n, x)
     open(out, "wb").write(D.d)
 
 
@@ -42,7 +39,6 @@ def ist(l):
     """Notes in the log: [(seconds, port, divisor)]"""
     off = {}
     N = []
-    c = l[l[:, 1] % 16 != 7]
     for t, p, v in l.tolist():
         if p & 15 in (4, 5, 6):
             if p in off:

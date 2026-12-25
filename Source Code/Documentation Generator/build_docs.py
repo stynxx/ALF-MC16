@@ -1,4 +1,4 @@
-"""Creates the five PDF files in "Dokumentation".
+"""Creates the five PDF files in "Dokumentation" and the step-by-step guides in "HOW-TO".
 
     python3 build_docs.py
 
@@ -15,25 +15,30 @@ import tempfile
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "Dokumentation")
+ROOT = os.path.join(HERE, "..", "..")
 sys.path.insert(0, HERE)
 
 
 def main():
     names = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(HERE, "doc[1-9]_*.py")))
+    pages = []  # (folder, file name, HTML)
+    for n in names:
+        doc = importlib.import_module(n).d
+        pages.append(("Dokumentation", doc.fn, doc.html()))
+    for lang in ("en", "de"):
+        pages.append(("HOW-TO", *importlib.import_module("howto_midi_mod").make(lang)))
     with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"))
-        for n in names:
-            doc = importlib.import_module(n).d
-            page_file = os.path.join(tmp, n + ".html")
+        for folder, name, html in pages:
+            page_file = os.path.join(tmp, "page.html")
             with open(page_file, "w", encoding="utf-8") as f:
-                f.write(doc.html())
+                f.write(html)
             page = browser.new_page()
             page.goto("file://" + page_file)
-            target = os.path.join(OUT, doc.fn + ".pdf")
+            target = os.path.join(ROOT, folder, name + ".pdf")
             page.pdf(path=target, prefer_css_page_size=True, print_background=True, tagged=True, outline=True)
             page.close()
-            print(doc.fn + ".pdf")
+            print(name + ".pdf")
         browser.close()
 
 

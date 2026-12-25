@@ -1,7 +1,8 @@
-MC16 Disk Studio 1.2
+MC16 Disk Studio 1.5
 ====================
 Converts MIDI, MOD and ALF music for the ALF MC16 and edits disks for
-Player 8. The language can be switched at the top right (Sprache > English).
+the player MP8 (Music Player 8). The language can be switched at the top
+right (Sprache > English).
 
 
 1. Build the app (once)
@@ -9,7 +10,9 @@ Player 8. The language can be switched at the top right (Sprache > English).
 You need Python 3.9 to 3.14 and an internet connection.
 If Python is missing: install it from https://www.python.org/downloads/macos/
 
-  a) Put this folder in a permanent place, for example "Documents".
+  a) Put this folder in a permanent place, for example "Documents". If you
+     downloaded the repository, keep all of it: the app needs the folder
+     "PC Tools" next to this one.
   b) Open the program "Terminal".
   c) Type bash and a space, drag the file "App bauen.command" into the
      Terminal window and press Return.
@@ -28,30 +31,41 @@ program then runs directly, without an app.
 
 2. Use
 ------
-Music is on the left, the disk on the right.
+Three columns: import, edit, save.
 
-  1. Drop music files on the left side. They are converted at once.
-  2. "Listen" plays a calculated preview.
-  3. Choose "New" or "Open" on the right, or drop a disk image there.
-  4. "Add to disk", then "Save".
+  1. Import: drop music files there. They are converted at once.
+     "Listen to the original" plays the file before the conversion. MIDI
+     files contain only notes, their sound is simplified here.
+  2. Edit: settings for the selected piece. "Listen" plays the converted
+     version as it should sound on the Apple II.
+  3. Save: choose "New" or "Open", or drop a disk image there. Then "Add to
+     disk" and "Save".
+
+A click into the bar at the bottom jumps to another position.
 
 Settings for the selected file:
   Title        name in the menu of the player (at most 21 characters)
   Sound        tones and samples: new format with samples
                tones only: new format without samples
                classic ALF song: needs little space, no samples
+  Description  up to four lines that the player shows below the list. They come
+               from the file (MOD: names of the instruments, MIDI: texts and
+               track names) and can be changed.
+  Part         start and end, for example 0:12.5 to 2:30. "here" takes the
+               position that is being played.
+  Computer     memory of the Apple: 48K (II+), 64K or 128K (//e). More memory
+               allows longer pieces and samples.
   Pitch        moves all square-wave tones by whole octaves
   Fullness     for MOD files: "fuller" adds free square-wave voices as a
                fifth, octave or chord tone. This needs memory, long pieces get
                shorter. "Simple" leaves them out. "Automatic" uses them only
                if the piece does not get shorter.
-  Channels     for MOD files: channels without a tick are left out
-  At most      shortens long pieces (MOD and ALF)
+  Channels     for MOD and MIDI files: channels without a tick are left out
   Instruments  for MOD files: each instrument as a sample, as a tone or not at
                all ("leave out")
 Every change starts a new conversion.
 
-An ALF disk (.dsk, .do, .po) dropped on the left: select songs from it and
+An ALF disk (.dsk, .do, .po) dropped on the import field: select songs from it and
 use them unchanged.
 
 Songs on the disk can be played, renamed, exported and deleted. Deleting a
@@ -66,11 +80,14 @@ the old version stays next to it as ".dsk.bak".
 ---------------
 - "memory 160 of 182" is the number of memory pages the song needs on the
   Apple II. Songs that are too long are shortened, and the program says so.
-- If the program reports an old boot sector, that disk hangs in real drives.
-  "Update player" repairs it and keeps the songs.
+- The player on a new disk uses the language of the program. You can change
+  it above the list of files ("Player language").
+- If the program reports an earlier player, "Update player" changes the disk
+  to MP8 and keeps the songs. Only the new player shows songs for
+  48K or 128K.
 - On demo disks with a title picture the first song is the title music. The
   program warns you before it is deleted or replaced.
 - DOS 3.3 images of 140 KB (.dsk, .do) can be edited, ProDOS images cannot.
 - The preview is calculated. Real cards can sound slightly different.
 
-Origin and licence of the drum samples: programm/THIRD_PARTY.md
+Origin and licence of the drum samples: THIRD_PARTY.md

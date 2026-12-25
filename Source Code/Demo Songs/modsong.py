@@ -5,11 +5,16 @@ stueck() returns raw events, synth() the four chord samples. demo_songs.py turns
 Format of the result: Document 2 ("2 MC16 Song and Sample Format.pdf"), section 4.
 """
 
+import os
+import sys
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "PC Tools"))
+import mc16werkzeug as mw
+from midifile import frequenz
+from theory import key, third_below
+
 TICK = 0.02
-UHR = 1782000
-N = {n: i for i, n in enumerate(("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"))}
-midi = lambda s: N[s[:-1]] + 12 * (int(s[-1]) + 1)
-teiler = lambda m: round(UHR / (440 * 2 ** ((m - 69) / 12)))
+teiler = lambda m: mw.teiler(frequenz(m))
 AKK = dict(A=("A3", "C4", "E4"), F=("A3", "C4", "F4"), C=("G3", "C4", "E4"), G=("G3", "B3", "D4"))
 GRUND = dict(A=45, F=41, C=48, G=43)
 MA = [
@@ -54,14 +59,6 @@ TAKTE = (
     + B8
     + A8
 )
-LEITER = [0, 2, 4, 5, 7, 9, 11]
-
-
-def terz(m):  # a diatonic third lower (C major / A minor)
-    o, k = divmod(m, 12)
-    i = LEITER.index(k) - 2
-    return 12 * (o + (i < 0)) - 12 * (i < 0) * 2 + LEITER[i % 7]
-
 
 def stueck(fs):
     ev = []
@@ -86,7 +83,7 @@ def stueck(fs):
     mel = []
     for ta, (c, m, teile) in enumerate(TAKTE):
         z0 = ta * 16
-        ak = [midi(x) for x in AKK[c]]
+        ak = [key(x) for x in AKK[c]]
         if m:
             w = m.split()
             i = 0
@@ -94,7 +91,7 @@ def stueck(fs):
                 j = i + 1
                 while j < 16 and w[j] == "-":
                     j += 1
-                mel.append((z0 + i, j - i, midi(w[i]), "h" in teile))
+                mel.append((z0 + i, j - i, key(w[i]), "h" in teile))
                 i = j
         for i in range(16):
             if "d" in teile:
@@ -146,7 +143,7 @@ def stueck(fs):
                 ton(z, x, 0, m + (0.22, 0, -0.22, 0)[k % 4])
         L(z + n - 1, 4, 0, 180)
         if h:
-            ton(z, 0, 2, terz(m))
+            ton(z, 0, 2, third_below(m))
             L(z, 0, 2, 186)
             L(z + n - 1, 4, 2, 160)
         else:
@@ -183,9 +180,9 @@ def synth(c, sr=44100, laenge=0.128):
 
     t = np.arange(int(laenge * sr)) / sr
     y = np.zeros(len(t))
-    for x in [midi(x) for x in AKK[c]] + [midi(AKK[c][0]) + 12]:
+    for x in [key(x) for x in AKK[c]] + [key(AKK[c][0]) + 12]:
         for d in (-0.09, 0.09):
-            f = 440 * 2 ** ((x + d - 69) / 12)
+            f = frequenz(x + d)
             for h in range(1, int(6000 / f) + 1):
                 y += np.sin(2 * np.pi * f * h * t + h * d * 9) / h * np.exp(-t * (3 + h * 1.6))
     y *= np.minimum(1, t * 600) * np.minimum(1, (laenge - t) * 25)
