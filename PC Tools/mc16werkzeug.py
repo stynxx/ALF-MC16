@@ -60,8 +60,13 @@ def kann_gepackt(D):
     d = bytes(D.d[:16384])
     if not any(x in d[:256] for x in (b"MP8 ", b"MC16-PLAYER")):
         return True
-    v = re.search(rb"MP8 V(\d+)\.(\d+)", system_lesen(d))
-    return bool(v) and (int(v[1]), int(v[2])) >= (1, 2)
+    return (player_version(D) or (0, 0)) >= (1, 2)
+
+
+def player_version(D):
+    """Version of MP8 on this disk, e.g. (1, 4); None if there is none, or an earlier player"""
+    v = re.search(rb"MP8 V(\d+)\.(\d+)", system_lesen(bytes(D.d[:16384])))
+    return (int(v[1]), int(v[2])) if v else None
 
 
 def system_lesen(d):

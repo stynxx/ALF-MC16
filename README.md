@@ -27,7 +27,7 @@ disk with ALF songs into drive 2 and press D to switch the drive.
 **With DOS 3.3:** `Binaries/ALFMUSIC.dsk` is an English disk with a start menu, the MIDI converter, the player and a
 description. Boot DOS 3.3, insert the disk and type `RUN HELLO`. `build_dos_disk.py --dos` makes a bootable copy.
 
-**On the Mac with a window:** open Terminal, type `bash`, drag `Mac App/App bauen.command` into the window and press
+**On the Mac with a window:** open Terminal, type `bash`, drag `Mac App/build.command` into the window and press
 Return. The script builds `VMM Studio.app`. Details: [README (English).txt](Mac%20App/README%20(English).txt).
 
 **On the PC with commands** (Python 3, no other packages):

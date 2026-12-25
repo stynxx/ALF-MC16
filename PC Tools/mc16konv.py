@@ -17,7 +17,7 @@
 
   python3 mc16konv.py QUELLE... [-o ORDNER] [--disk ZIEL.dsk] [--wav]
 
-QUELLE: .mid, .mod, .s3m, .xm, .med (auch .mmd0 bis .mmd3), .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --song auswaehlen)
+QUELLE: .mid, .mod, .s3m, .xm, .med (auch .8med, .mmd0 bis .mmd3), .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --song auswaehlen)
   --disk ZIEL.dsk    Songs und Samples gleich auf diese Diskette schreiben (Kopie der Player-Diskette oder leere DOS-3.3-Diskette)
   --getrennt         Song und Samples als einzelne, nicht komprimierte Dateien auf die Diskette schreiben (fuer Player vor
                      MP8 1.2, oder um Samples auszutauschen). Sonst kommt beides komprimiert in eine Datei.
@@ -248,9 +248,9 @@ def packe(st, system=64):
         return b, r, stufe, G[lo]
 
     x = kuerze(0.04, 12)
-    if getattr(st, "dicht", False) and x[3] < 0.8 * st.ende:  # a much shorter piece: rather coarser fades
+    if getattr(st, "dicht", False) and x[3] < 0.9 * st.ende:  # a much shorter piece: rather coarser fades
         y = kuerze(0.08, 24)
-        if y[3] > 1.1 * x[3]:
+        if y[3] > 1.1 * x[3] and (x[3] < 0.8 * st.ende or y[3] > 0.95 * st.ende):
             x = y
     if not x[0]:
         raise Fehler("passt nicht in den Speicher")
@@ -925,20 +925,27 @@ def aus_mod(pfad, o):
             continue
         P, akkord, g = tonlage(x)
         if M["art"] != "MOD":  # the names are often lines of a message: only the start of a word counts ("hat", not "that")
-            hint = bool(re.search(r"\b(" + "|".join(SCHLAG) + ")", x["name"].lower()))
+            hint = bool(re.search(r"\b(" + "|".join((*SCHLAG, "beat", "break", "brk")) + ")", x["name"].lower()))
         else:
             hint = any(h in x["name"].lower() for h in SCHLAG)
         hoehen = len({k[0] for k in nutz[i]})
         s = (hint and not x["loop"]) or (not x["loop"] and (hoehen <= 2 or (g < 0.55 and hoehen <= 5)))
-        if g >= 0.6 and not hint and len(x["pcm"]) / 8287 > 0.35:  # e.g. a guitar chord: cut off as a sample
+        r = 8287 * 2 ** (sorted(q for q, _ in nutz[i].elements())[sum(nutz[i].values()) // 2] / 12)  # usual values per second
+        # drums without a telling name: nearly always played at the same pitch, and either short and deep, or much noise
+        einer = max(nutz[i].values()) > 0.95 * sum(nutz[i].values()) and sum(nutz[i].values()) >= 32
+        p = x["pcm"][:6400]
+        wechsel = sum((a < 0) != (b < 0) for a, b in zip(p, p[1:])) / 2 / len(p)  # periods per value, counted at the zero crossings
+        trommel = M["art"] != "MOD" and einer and (r / P < 110 and len(x["pcm"]) / r < 0.35 or g < 0.8 and wechsel * P > 6)
+        if g >= 0.6 and not hint and not trommel and len(x["pcm"]) / 8287 > 0.35:  # e.g. a guitar chord: cut off as a sample
             s = False
+        if trommel and not x["loop"]:
+            s = True
         if "adlib" in x:
             P, akkord, g, s = 32.0, (), 1.0, False
         if g < 0.5 and hoehen <= 12:  # noise: also with a loop it is no tone
             s = True
         if M["art"] != "MOD" and not x["loop"] and g < 0.8:  # hi-hats at several pitches: a "tone" of more than 4 kHz is noise
-            r = sorted(q for q, _ in nutz[i].elements())[sum(nutz[i].values()) // 2]
-            s = s or 8287 * 2 ** (r / 12) / P > 4000
+            s = s or r / P > 4000
         if i in o.samples:
             s = True
         if i in o.toene or o.ohne_samples:
@@ -1224,7 +1231,7 @@ def aus_mod(pfad, o):
             if sum(1 for u, w in zip(R_, R_[1:]) if u > 0 and w > 0 and abs(math.log2(w / u)) > 0.2) >= 3:
                 arp.add((c, A[x][0]))
     platzt = [False] * pool  # was the voice used at all?
-    platz = [None] * pool  # (channel, number of the layer) that a free voice plays at the moment
+    platz = [None] * pool  # (channel, number of the layer, instrument) that a free voice plays at the moment
     akt = dict.fromkeys(range(M["kan"]), 0.0)
     hoch = dict.fromkeys(range(M["kan"]), 0.0)
     S = defaultdict(list)
@@ -1268,7 +1275,7 @@ def aus_mod(pfad, o):
         # Free voices are given out at the start of a note only and stay with it until it ends: all layers or none.
         # A channel that had them before keeps them for the next note if it can use them.
         for j, x in enumerate(platz):
-            if x and (x[0] not in klang or klang[x[0]][3] is not None):
+            if x and (x[0] not in klang or klang[x[0]][3] is not None or klang[x[0]][0] != x[2]):  # also a change of the instrument within a note
                 vorher[j] = x[0]
                 platz[j] = None
         neue = [(c, x[0], x[2]) for c, x in klang.items() if x[3] is not None and ton[x[0]][2] and (c, t) not in arp]
@@ -1277,7 +1284,7 @@ def aus_mod(pfad, o):
             leer = sorted((j for j, x in enumerate(platz) if x is None), key=lambda j: vorher[j] != c)
             if len(leer) >= n and a_ > 0.05:
                 for m, j in enumerate(leer[:n]):
-                    platz[j] = (c, m)
+                    platz[j] = (c, m, i)
                     platzt[j] = True
         teil = defaultdict(float)
         for x in platz:
@@ -1292,7 +1299,7 @@ def aus_mod(pfad, o):
                 hoch[c] += math.log2(UHR / z[1] / 110) * l / 255
         for j, x in enumerate(platz):
             if x:
-                c, n = x
+                c, n, _ = x
                 i, f, a_, neu = klang[c]
                 fk, w = 2 ** (ton[i][2][n][0] / 12), ton[i][2][n][1]
                 l = code(0.42 * a_ * w / math.sqrt(1 + 0.75 * teil[c])) if f * fk < 6000 else 0

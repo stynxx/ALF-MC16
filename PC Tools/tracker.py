@@ -15,13 +15,13 @@ import struct
 
 from dos33 import Fehler
 
-ENDUNGEN = (".mod", ".s3m", ".xm", ".med", ".mmd0", ".mmd1", ".mmd2", ".mmd3")
+ENDUNGEN = (".mod", ".s3m", ".xm", ".med", ".8med", ".mmd0", ".mmd1", ".mmd2", ".mmd3")
 SINUS = [round(255 * math.sin(math.pi * i / 32)) for i in range(32)]
 
 
 def ist_modul(name):
     """by the file name; on the Amiga the kind often stands in front ("mod.name") """
-    return name.lower().endswith(ENDUNGEN) or name.lower().startswith(("mod.", "med.", "mmd"))
+    return name.lower().endswith(ENDUNGEN) or name.lower().startswith(("mod.", "med.", "8med.", "mmd"))
 
 
 def lies(d):

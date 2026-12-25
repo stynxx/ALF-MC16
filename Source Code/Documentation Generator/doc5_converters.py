@@ -220,7 +220,7 @@ d.p(
     "<b>Samples from the module.</b> Noise and drums stay samples. Their memory is shared out by use and loudness, so a frequent snare may be long and a rare effect short. The least useful pairs of sample and pitch are replaced by a similar pitch or left out, which the program reports."
 )
 d.p(
-    "The program prints its decision for every instrument, for example <code>1:Sample, 4:Ton</code> (<i>Ton</i> = tone, square wave). If a sound is in the wrong group, <code>--samples</code> and <code>--toene</code> correct it."
+    "Without a telling name, a drum is recognised by its use: nearly always the same pitch, and either short and deep or much noise. The program prints its decision for every instrument, for example <code>1:Sample, 4:Ton</code> (<i>Ton</i> = tone, square wave). If a sound is in the wrong group, <code>--samples</code> and <code>--toene</code> correct it."
 )
 d.p(
     "<b>More channels than voices.</b> S3M, XM and MED files often use 8 to 16 channels, but next to three sample tracks there are only six voices. The converter then assigns single notes instead of whole channels, in this order: melody, bass, accompaniment, echoes and doubled notes. The melody is the most prominent high tone, the bass the lowest one. An echo is a note that another channel has played shortly before at the same pitch and at least as loud. Drums have tracks of their own. In repeated patterns every note gets the same voice again, so they are stored only once. The program reports how many notes were left out and how many of them were echoes."
@@ -246,7 +246,7 @@ d.table(
             "Effects",
             "the usual ones, including arpeggio, slides, vibrato, tremolo, sample offset, retrigger, note delay, pattern loop and tempo. MED: also several command pages, the 5–8 channel mode and tempo in beats per minute",
         ],
-        ["File versions", "XM: 1.02 to 1.04. MED: modules with the mark MMD0 to MMD3 (OctaMED and MED Soundstudio); of files with several songs the first one"],
+        ["File versions", "XM: 1.02 to 1.04. MED (also <code>.8med</code>): modules with the mark MMD0 to MMD3 (OctaMED and MED Soundstudio); of files with several songs the first one"],
         ["Not supported", "IT files, packed modules, the FLT8 variant, the oldest MED files (mark MED instead of MMD), MIDI instruments and backward samples in MED files, vibrato of the instrument and envelopes for the stereo position in XM files"],
     ],
     None,
@@ -373,15 +373,15 @@ d.table(
             "9 with a spectral similarity of 0.96 to 0.999; 2 deviate audibly (0.63 and 0.78)",
         ],
         [
-            "The same comparison for 4 S3M files, with the slightly different speed of the reference program corrected",
+            "The same comparison for 5 S3M files, with the slightly different speed of the reference program corrected",
             "spectral similarity 0.97 to 0.996",
         ],
         [
-            "XM files compared with libopenmpt: 13 pieces of music with 4 to 24 channels",
+            "XM files compared with libopenmpt: 15 pieces of music with 4 to 24 channels",
             "spectral similarity 0.95 to 0.997",
         ],
         [
-            "MED files compared with the player library libxmp: 6 pieces of music, MMD0, MMD1 and MMD3, one with synthesizer sounds",
+            "MED files compared with the player library libxmp: 9 pieces of music, MMD0, MMD1 and MMD3, one with synthesizer sounds",
             "spectral similarity 0.987 to 1.0",
         ],
         ["The effects of MED files one by one, 36 short test files, compared with libxmp", "pitch and loudness follow the same course"],
