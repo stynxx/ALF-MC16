@@ -1,8 +1,9 @@
-MC16 Disk Studio 1.7
-====================
-Converts MIDI, MOD, S3M and ALF music for the ALF MC16 and edits disks for
-the player MP8 (Music Player 8). The language can be switched at the top
-right (Sprache > English).
+VMM Studio 1.9            (2026) VMM - Vintage Micro Music
+==========
+Earlier name: MC16 Disk Studio.
+Converts MIDI files, modules (MOD, S3M, XM, MED) and ALF songs for the ALF
+MC16 and edits disks for the player MP8 (Music Player 8). The language can be
+switched at the top right (Sprache > English).
 
 
 1. Build the app (once)
@@ -18,7 +19,7 @@ If Python is missing: install it from https://www.python.org/downloads/macos/
      Terminal window and press Return.
 
 The script loads the libraries it needs (about 150 MB) into the folder
-".umgebung" and then builds "MC16 Disk Studio.app". The rest of your system
+".umgebung" and then builds "VMM Studio.app". The rest of your system
 is not changed. You can drag the app to "Applications" and then delete this
 folder.
 
@@ -60,19 +61,24 @@ Settings for the selected file:
   Part         start and end, for example 0:12.5 to 2:30. "here" takes the
                position that is being played.
   Pitch        moves all square-wave tones by whole octaves
-  Fullness     for MOD and S3M: "fuller" adds free square-wave voices as a
+  Fullness     for modules: "fuller" adds free square-wave voices as a
                fifth, octave or chord tone. This needs memory, long pieces get
-               shorter. "Simple" leaves them out. "Automatic" uses them only
-               if the piece does not get shorter.
-  Envelope     for MOD and S3M: "accented start" gives samples of even loudness a
+               shorter. "Simple" leaves them out. "Automatic" uses as many
+               as fit without making the piece shorter.
+  Envelope     for modules: "accented start" gives samples of even loudness a
                classic envelope, so that repeated notes do not merge
-  Channels     for MOD, S3M, MIDI: channels without a tick are left out
-  Instruments  for MOD and S3M: each instrument as a sample, as a tone or not at
+  Channels     for modules and MIDI: channels without a tick are left out
+  Instruments  for modules: each instrument as a sample, as a tone or not at
                all ("leave out")
 Every change starts a new conversion.
 
 An ALF disk (.dsk, .do, .po) dropped on the import field: select songs from it and
 use them unchanged.
+
+"Store new songs compressed" is switched on: song and samples are packed into
+one file and often need only one to two thirds of the space. This requires the
+player MP8 from V1.2. Without the tick, separate files are written, which
+older players can read as well.
 
 Songs on the disk can be played, renamed, exported and deleted. Deleting a
 song also removes the samples that no other song needs. "Edit > Undo" takes
@@ -89,8 +95,8 @@ the old version stays next to it as ".dsk.bak".
 - The player on a new disk uses the language of the program. You can change
   it above the list of files ("Player language").
 - If the program reports an earlier player, "Update player" changes the disk
-  to MP8 and keeps the songs. Only the new player shows songs for
-  48K or 128K.
+  to MP8 and keeps the songs. Only the new player plays compressed
+  songs and songs for 48K or 128K.
 - On demo disks with a title picture the first song is the title music. The
   program warns you before it is deleted or replaced.
 - DOS 3.3 images of 140 KB (.dsk, .do) can be edited, ProDOS images cannot.

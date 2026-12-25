@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Text and figures of Document 5. build_docs.py turns it into a PDF."""
 
 from layout import *
@@ -16,7 +17,7 @@ g = Svg(640, 350)
 for i, (a, b) in enumerate(
     (
         ("MIDI", ".mid"),
-        ("module", ".mod, .s3m"),
+        ("module", ".mod .s3m .xm .med"),
         ("ALF song", ".alf, .dsk, .po"),
         ("WAV sound", ".wav, 16 bits"),
     )
@@ -26,7 +27,7 @@ g.box(226, 14, 176, 66, ["mc16konv.py", "converter for MP8", "PC, Python 3"], T2
 g.box(226, 100, 176, 56, ["alfconv.py", "archive and MC1 tool", "PC, Python 3"], T2)
 g.box(226, 176, 176, 56, ["MIDI2ALF.dsk", "converter on the Apple", "DOS 3.3, BASIC"], T2)
 g.box(226, 266, 176, 56, ["mc16werkzeug.py", "disk and file tool", "PC, Python 3"], T2)
-g.box(492, 14, 140, 56, ["SONG + SAMPLE files", "MC16SONG3 and 4", "for MP8"], T3, size=11.5)
+g.box(492, 14, 140, 56, ["SONG file", "with its samples", "for MP8"], T3, size=11.5)
 g.box(492, 110, 140, 46, ["ALF song", "M:NAME"], T3)
 g.box(492, 176, 140, 46, ["MIDI, MP3"], T3)
 g.box(492, 266, 140, 56, ["SAMPLE file,", "text form of songs,", "disk contents"], T3, bold=False, size=11.5)
@@ -55,7 +56,7 @@ d.fig(g, "Sources, programs and results. Blue: MIDI; orange: modules; violet: AL
 d.table(
     ["Task", "Program"],
     [
-        ["Song with samples from MIDI, MOD, S3M or ALF", "<code>mc16konv.py</code>"],
+        ["Song with samples from MIDI, a tracker module (MOD, S3M, XM, OctaMED) or ALF", "<code>mc16konv.py</code>"],
         [
             "ALF song for the MC16 from MIDI; copy ALF songs to a player disk",
             "<code>mc16konv.py --alf</code>",
@@ -77,7 +78,7 @@ d.p(
     "The PC programs need only Python 3. Audio previews also need NumPy, and MP3 output needs SciPy and FFmpeg. Program messages and option names are German; this document translates them."
 )
 d.p(
-    "<b>With a window.</b> MC16 Disk Studio in the folder <code>Mac App</code> offers the same functions with a graphical interface in English and German. It uses the programs of the folder <code>PC Tools</code>, so the results are the same. In addition it plays the original file for comparison and edits disk images. Its own README explains it."
+    "<b>With a window.</b> VMM Studio in the folder <code>Mac App</code> offers the same functions with a graphical interface in English and German. It uses the programs of the folder <code>PC Tools</code>, so the results are the same. In addition it plays the original file for comparison and edits disk images. Its own README explains it."
 )
 d.h2("Quick start")
 d.pre("""python3 mc16werkzeug.py neu MYDISK.dsk en       new player disk, English texts
@@ -91,7 +92,8 @@ d.h2("The converter mc16konv.py")
 d.table(
     ["Option", "Meaning"],
     [
-        ["<code>--disk FILE.dsk</code>", "write song and samples to this disk image"],
+        ["<code>--disk FILE.dsk</code>", "write the song with its samples to this disk image, compressed in one file"],
+        ["<code>--getrennt</code>", "write song and samples as separate, uncompressed files, for players before MP8 V1.2; chosen automatically if the disk contains such a player"],
         ["<code>-o FOLDER</code>", "folder for the single files"],
         ["<code>--wav</code>", "also write an audio preview"],
         ["<code>--titel TEXT</code>", "title and file name"],
@@ -116,7 +118,7 @@ d.table(
         ["<code>--voller</code>, <code>--einfach</code>", "MOD: always use free voices as extra waves, or never"],
         [
             "<code>--huelle auto</code>",
-            "MOD and S3M: <code>sample</code> follows the loudness of the sample, <code>adsr</code> gives samples of even loudness a classic envelope with accented start; <code>auto</code>: <code>adsr</code> for S3M, <code>sample</code> for MOD",
+            "modules: <code>sample</code> follows the loudness of the sample, <code>adsr</code> gives samples of even loudness a classic envelope with accented start; <code>auto</code>: <code>sample</code> for MOD, <code>adsr</code> for the other formats",
         ],
         ["<code>--ohne-instrumente 5,18</code>", "MOD: leave out these instruments"],
         ["<code>--ohne-kanaele 1</code>", "MOD and MIDI: leave out these channels (MIDI: 1 to 16, drums are 10)"],
@@ -172,9 +174,9 @@ d.table(
     "Drum kit for MIDI and ALF sources. Other percussion is left out and reported.",
     widths=[24, 22, 38, 16],
 )
-d.h2("From modules: MOD and S3M")
+d.h2("From modules: MOD, S3M, XM and OctaMED")
 d.p(
-    "A module contains note patterns and samples. MOD files come from the Amiga, S3M files from Scream Tracker 3 on the PC. Both are played by a simulation of the tracker and then take the same way; the options for MOD also apply to S3M. The notes are easy to use.  The samples need a decision, because on the MC16 a sample always plays at its recorded pitch. A melody of samples would need a separate file for every pitch, and the memory of a computer with 64 KB holds only three seconds in total."
+    "A module contains note patterns and samples. MOD files come from the Amiga, S3M files from Scream Tracker 3 and XM files from FastTracker 2 on the PC, MED files from OctaMED on the Amiga. All are played by a simulation of the tracker and then take the same way; the options for MOD also apply to the other formats. The notes are easy to use.  The samples need a decision, because on the MC16 a sample always plays at its recorded pitch. A melody of samples would need a separate file for every pitch, and the memory of a computer with 64 KB holds only three seconds in total."
 )
 g = Svg(640, 328)
 g.box(200, 4, 240, 48, ["simulate the tracker tick by tick", "pitch, volume, effects, pattern jumps"], T1)
@@ -212,7 +214,7 @@ d.p(
     "The converter finds the pitch of a melodic instrument by autocorrelation: it searches for the shift at which the waveform matches itself best. For a recorded chord this shift belongs to a tone one to three octaves below the chord, which nobody hears. The spectrum therefore decides about the octave: if the found tone is missing in it, the lowest clear partial counts, and the other partials within the next octave are the chord tones. Very low instruments and notes below 54 Hz are raised by octaves, because square waves are thin and unclear there. The loudness curve of the sample is measured in short steps and multiplied by the volume from the pattern. A plucked bass thus still sounds plucked, although it is now a square wave."
 )
 d.p(
-    "<b>Extra waves.</b> A square wave has only odd partials and sounds hollow. Voices that no channel needs can add a second wave: the other tones of a recorded chord, fifth and octave for a power chord, or a quiet octave for sounds with a strong second partial. By default this happens only if the song does not get shorter; <code>--voller</code> always does it, <code>--einfach</code> never. The melodic instruments are also tuned to each other, because small errors of the original samples are more audible with square waves."
+    "<b>Extra waves.</b> A square wave has only odd partials and sounds hollow. Voices that no channel needs can add a second wave: the other tones of a recorded chord, fifth and octave for a power chord, or a quiet octave for sounds with a strong second partial. By default as many voices do this as possible without making the song shorter; <code>--voller</code> always does it, <code>--einfach</code> never. The melodic instruments are also tuned to each other, because small errors of the original samples are more audible with square waves."
 )
 d.p(
     "<b>Samples from the module.</b> Noise and drums stay samples. Their memory is shared out by use and loudness, so a frequent snare may be long and a rare effect short. The least useful pairs of sample and pitch are replaced by a similar pitch or left out, which the program reports."
@@ -221,30 +223,31 @@ d.p(
     "The program prints its decision for every instrument, for example <code>1:Sample, 4:Ton</code> (<i>Ton</i> = tone, square wave). If a sound is in the wrong group, <code>--samples</code> and <code>--toene</code> correct it."
 )
 d.p(
-    "<b>More channels than voices.</b> S3M files often use 8 to 16 channels, but next to three sample tracks there are only six voices. The converter then assigns single notes instead of whole channels, in this order: melody, bass, accompaniment, echoes and doubled notes. The melody is the most prominent high tone, the bass the lowest one. An echo is a note that another channel has played shortly before at the same pitch and at least as loud. Drums have tracks of their own. In repeated patterns every note gets the same voice again, so they are stored only once. The program reports how many notes were left out and how many of them were echoes."
+    "<b>More channels than voices.</b> S3M, XM and MED files often use 8 to 16 channels, but next to three sample tracks there are only six voices. The converter then assigns single notes instead of whole channels, in this order: melody, bass, accompaniment, echoes and doubled notes. The melody is the most prominent high tone, the bass the lowest one. An echo is a note that another channel has played shortly before at the same pitch and at least as loud. Drums have tracks of their own. In repeated patterns every note gets the same voice again, so they are stored only once. The program reports how many notes were left out and how many of them were echoes."
 )
 d.p(
     "<b>Fewer cards.</b> Without <code>--karten</code> a song is made for three cards, and the player leaves out what does not fit. With this option the converter decides, which sounds better and saves memory. One card has one sample track and two voices, two cards have two tracks and four voices. If two drums start together on the only track, a mixture of both is used for the most frequent pairs."
 )
 d.p(
-    "<b>Envelopes.</b> Some samples are equally loud all the time, and only their sound shows where a note starts. As square waves, repeated notes would merge into one. For S3M files such an instrument gets a classic envelope: a fast attack, a fall within about 70 ms and a sustained level. The more even the sample is, the stronger is the accent."
+    "<b>Envelopes.</b> Some samples are equally loud all the time, and only their sound shows where a note starts. As square waves, repeated notes would merge into one. In S3M, XM and MED files such an instrument gets a classic envelope: a fast attack, a fall within about 70 ms and a sustained level. The more even the sample is, the stronger is the accent."
 )
 d.p(
-    "<b>Volume of samples.</b> The player has no volume for samples. In S3M files the strokes of an instrument are therefore divided into three classes: loud, about half as loud (a second, quieter sample file) and very quiet (left out). Long noises such as cymbals fade out and are not louder than in the module."
+    "<b>Volume of samples.</b> The player has no volume for samples. In these files the strokes of an instrument are therefore divided into three classes: loud, about half as loud (a second, quieter sample file) and very quiet (left out). Long noises such as cymbals fade out and are not louder than in the module."
 )
 d.p(
-    "<b>AdLib instruments</b> in S3M files become plain square waves that hold or fade."
+    "<b>Calculated sounds.</b> AdLib instruments in S3M files become plain square waves that hold or fade. Synthesizer sounds in MED files consist of short waveforms and two small programs, one for the volume and one for waveform, vibrato and arpeggio. The simulation executes both, so the square wave follows their volume and pitch."
 )
 d.table(
     ["Property", "Support"],
     [
-        ["Channels", "MOD: 4 to 8; also other channel counts with standard marks. S3M: up to 32"],
-        ["Instruments", "MOD: 15 or 31. S3M: up to 99, 8 or 16 bits, mono or stereo (left half)"],
+        ["Channels", "MOD: 4 to 8; also other channel counts with standard marks. S3M: up to 32. XM and MED: as many as the file has, up to 64"],
+        ["Instruments", "MOD: 15 or 31. S3M: up to 99, 8 or 16 bits, mono or stereo (left half). XM: up to 128, with several samples per instrument, volume envelope and fade-out. MED: up to 63, also with samples for several octaves, hold and decay, synthesizer and hybrid sounds"],
         [
             "Effects",
-            "the usual ones, including arpeggio, slides, vibrato, tremolo, sample offset, retrigger, pattern loop and tempo",
+            "the usual ones, including arpeggio, slides, vibrato, tremolo, sample offset, retrigger, note delay, pattern loop and tempo. MED: also several command pages, the 5–8 channel mode and tempo in beats per minute",
         ],
-        ["Not supported", "packed modules and the FLT8 variant; XM and IT files"],
+        ["File versions", "XM: 1.02 to 1.04. MED: modules with the mark MMD0 to MMD3 (OctaMED and MED Soundstudio); of files with several songs the first one"],
+        ["Not supported", "IT files, packed modules, the FLT8 variant, the oldest MED files (mark MED instead of MMD), MIDI instruments and backward samples in MED files, vibrato of the instrument and envelopes for the stereo position in XM files"],
     ],
     None,
     widths=[24, 76],
@@ -281,6 +284,21 @@ d.table(
 d.p(
     "The converter reports the result, for example <code>Speicher 176 von 182 Seiten</code> (memory: 176 of 182 pages) and <code>Raster 80 ms</code> (time grid for fades). A line with <code>gekuerzt</code> means that something was shortened. <code>Text:</code> shows the description."
 )
+d.h3("Compressed files")
+d.p(
+    "On the disk, a song and its samples form one compressed file (Document 2, section 4). The player unpacks it while loading, so the memory limits above stay the same; compression saves space on the disk and loading time. Converted modules shrink to between one third and two thirds, because patterns and envelopes repeat."
+)
+d.table(
+    ["Song", "Separate files", "One compressed file"],
+    [
+        ["module with 6 channels, 192 s, for 64 KB", "185 sectors", "69 sectors"],
+        ["module with 8 channels, 185 s, for 128 KB", "296 sectors", "98 sectors"],
+        ["MIDI file, 151 s, for 128 KB", "299 sectors", "120 sectors"],
+        ["module with 16 channels, 181 s, for 128 KB", "327 sectors", "191 sectors"],
+    ],
+    "Space on the disk. An empty player disk has 480 free sectors.",
+    widths=[50, 25, 25],
+)
 d.h2("The tool mc16werkzeug.py")
 d.table(
     ["Command", "Function"],
@@ -293,6 +311,7 @@ d.table(
             "copy a file to the disk, replacing one of the same name",
         ],
         ['<code>loesche DISK.dsk "NAME"</code>', "delete a file"],
+        ["<code>packe DISK.dsk</code>", "compress all songs of a disk, each with its samples in one file"],
         ["<code>text song.bin song.txt</code>", "turn a song into readable text"],
         ["<code>song song.txt song.bin</code>", "turn the text back into a song"],
         ["<code>sample sound.wav sample.bin</code>", "turn a WAV file into a sample"],
@@ -302,7 +321,7 @@ d.table(
     widths=[42, 58],
 )
 d.p(
-    "To use your own sound, convert it with <code>sample</code> and store it on the disk under the name <code>SAMPLE &lt;name&gt;</code>. If you use an existing name such as <code>SAMPLE SNARE</code>, all songs on this disk play the new sound."
+    "To use your own sound, convert it with <code>sample</code> and store it on the disk under the name <code>SAMPLE &lt;name&gt;</code>. If you use an existing name such as <code>SAMPLE SNARE</code>, all songs on this disk that are not compressed play the new sound. Compressed songs contain their own copy; convert with <code>--getrennt</code> to exchange a sample and compress afterwards with <code>packe</code>."
 )
 d.h2("ALF songs, MIDI and MP3: alfconv.py")
 d.p("This older tool works with the original ALF format in both directions and supports both cards.")
@@ -357,6 +376,16 @@ d.table(
             "The same comparison for 4 S3M files, with the slightly different speed of the reference program corrected",
             "spectral similarity 0.97 to 0.996",
         ],
+        [
+            "XM files compared with libopenmpt: 13 pieces of music with 4 to 24 channels",
+            "spectral similarity 0.95 to 0.997",
+        ],
+        [
+            "MED files compared with the player library libxmp: 6 pieces of music, MMD0, MMD1 and MMD3, one with synthesizer sounds",
+            "spectral similarity 0.987 to 1.0",
+        ],
+        ["The effects of MED files one by one, 36 short test files, compared with libxmp", "pitch and loudness follow the same course"],
+        ["Compressed songs unpacked by the PC program and by MP8 in the emulator", "identical to the original"],
         ["Converted songs played by MP8 in the emulator", "every write to the cards as predicted"],
         ["Song to text and back", "same events, repeats preserved"],
         ["Player simulation for ALF songs", "30 songs within 39 ms of the original program"],
@@ -365,7 +394,7 @@ d.table(
     widths=[52, 48],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> The checks above were made in simulations and in the emulator. Converted songs also play correctly on a real Apple IIe with 128 KB and three MC16 cards. The converted S3M files have so far been played only in the emulator. The converter has no part for XM and IT files."
+    "<b>State of testing (December 2026).</b> The checks above were made in simulations and in the emulator. Converted songs also play correctly on a real Apple IIe with 128 KB and three MC16 cards. This includes S3M files. Songs from XM and MED files have so far been played only in the emulator."
 )
 
 d.h2("Files in the repository")
@@ -374,7 +403,7 @@ d.table(
     [
         ["<code>PC Tools/</code>", "converter and tools with the drum samples, ready to use"],
         ["<code>…/dos33.py, midifile.py</code>", "disk images and MIDI files, used by all other programs"],
-        ["<code>Mac App/</code>", "MC16 Disk Studio, the same converter with a window"],
+        ["<code>Mac App/</code>", "VMM Studio, the same converter with a window"],
         ["<code>Binaries/MIDI2ALF.dsk</code>", "converter for the Apple II (section 10)"],
         ["<code>Binaries/ALFMUSIC.dsk</code>", "English disk with menu, converter and player (section 10); <code>ALFMP8.dsk</code>: the same with DOS 3.3"],
         ["<code>Binaries/Examples/</code>", "a MIDI file, a module and an ALF song to try"],

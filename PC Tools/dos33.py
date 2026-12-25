@@ -1,7 +1,8 @@
+# (2026) VMM - Vintage Micro Music
 """Disk images in DOS 3.3 format: 35 tracks, 16 sectors, directory on track 17 (.dsk / .do, 140 KB).
 
 The only place in this project that reads or writes such images. Used by all PC tools, by the build programs of the
-disks and by MC16 Disk Studio. Documentation: "5 Converters and Tools.pdf", section 8.
+disks and by VMM Studio. Documentation: "5 Converters and Tools.pdf", section 8.
 """
 
 import struct
@@ -12,6 +13,22 @@ VTOC = 17 * 4096  # table of contents: track 17, sector 0
 
 class Fehler(Exception):
     """An error that is shown to the user as it is"""
+
+
+PHYS = (0, 13, 11, 9, 7, 5, 3, 1, 14, 12, 10, 8, 6, 4, 2, 15)  # place of the DOS sectors 0-15 on the track
+
+
+def folge(schritt):
+    """Order of the sectors of a track in which each one lies so many places behind the one before. A program that
+    works on a sector before it reads the next one then does not have to wait for a whole turn of the disk."""
+    L = []
+    p = 15
+    while len(L) < 16:
+        while PHYS.index(p) in L:
+            p = (p + 1) % 16
+        L.append(PHYS.index(p))
+        p = (p + schritt) % 16
+    return L
 
 
 class Diskette:
@@ -118,9 +135,10 @@ class Diskette:
             s.d[o] = s.d[o] | m if setze else s.d[o] & ~m
         return bool(s.d[o] & m)
 
-    def freie(s):
+    def freie(s, schritt=None):
+        """Free sectors in the order in which a file gets them; without schritt as DOS does it"""
         spuren = [*range(18, 35), *range(16, s.ab - 1, -1)]
-        return [(t, k) for t in spuren for k in range(15, -1, -1) if s.frei(t, k)]
+        return [(t, k) for t in spuren for k in (folge(schritt) if schritt else range(15, -1, -1)) if s.frei(t, k)]
 
     # ---- writing ----
     def loesche(s, name):
@@ -131,8 +149,9 @@ class Diskette:
         e[32] = e[0]
         e[0] = 255
 
-    def schreibe(s, name, daten, typ=4):
-        """Write a file (type 0 T, 1 I, 2 A, 4 B; daten with its DOS header); replaces a file of the same name"""
+    def schreibe(s, name, daten, typ=4, schritt=None):
+        """Write a file (type 0 T, 1 I, 2 A, 4 B; daten with its DOS header); replaces a file of the same name.
+        schritt: distance of its sectors, see folge()"""
         name = name.upper()
         alt = bytes(s.d)
         try:
@@ -141,7 +160,7 @@ class Diskette:
             pass
         ns = -(-len(daten) // 256)
         nl = max(1, -(-ns // 122))
-        F = s.freie()
+        F = s.freie(schritt)
         if len(F) < ns + nl:
             s.d[:] = alt
             raise Fehler(f"Diskette voll: {ns+nl} Sektoren noetig, {len(F)} frei")

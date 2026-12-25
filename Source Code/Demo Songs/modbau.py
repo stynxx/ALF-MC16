@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Creates sternenflug.mod, a small original module with 4 channels. It uses arpeggio, vibrato, portamento,
 volume slides, a pattern break and a speed change, and serves as example and test for the converter
 mc16konv.py (Document 5, "5 Converters and Tools.pdf", section 5).

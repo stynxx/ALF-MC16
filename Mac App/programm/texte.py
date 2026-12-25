@@ -1,8 +1,9 @@
+# (2026) VMM - Vintage Micro Music
 """All texts of the user interface: key -> (German, English), and the translation of the converter's messages"""
 import re
 
 T = {
-    "titel": ("MC16 Disk Studio", "MC16 Disk Studio"),
+    "titel": ("VMM Studio", "VMM Studio"),
     "sprache": ("Sprache", "Language"),
     "m_datei": ("Ablage", "File"),
     "m_bearb": ("Bearbeiten", "Edit"),
@@ -28,8 +29,8 @@ T = {
         "Piano,Mallets,Organ,Guitar,Bass,Strings,Ensemble,Brass,Reed,Pipe,Synth lead,Synth pad,Synth effect,Ethnic,Percussive,Effects",
     ),
     "hierher": (
-        "MIDI-, MOD-, S3M- oder\nALF-Dateien hierher ziehen",
-        "Drop MIDI, MOD, S3M\nor ALF files here",
+        "MIDI-Dateien, Module (MOD, S3M, XM,\nMED) oder ALF-Dateien hierher ziehen",
+        "Drop MIDI files, modules (MOD, S3M,\nXM, MED) or ALF files here",
     ),
     "hierher_disk": (
         "Diskettenabbild (.dsk) hierher ziehen\noder „Neu“ wählen",
@@ -55,8 +56,8 @@ T = {
     "hu_sample": ("wie im Sample", "as in the sample"),
     "hu_adsr": ("betonter Anschlag (ADSR)", "accented start (ADSR)"),
     "t_huelle": (
-        "Lautstärkeverlauf der Töne. „Betonter Anschlag“ ersetzt gleichmäßig laute Samples durch eine klassische Hüllkurve, damit wiederholte Töne nicht verschmelzen. Automatisch: bei S3M betont, bei MOD wie im Sample.",
-        "Loudness curve of the tones. “Accented start” replaces samples of even loudness by a classic envelope, so that repeated notes do not merge. Automatic: accented for S3M, as in the sample for MOD.",
+        "Lautstärkeverlauf der Töne. „Betonter Anschlag“ ersetzt gleichmäßig laute Samples durch eine klassische Hüllkurve, damit wiederholte Töne nicht verschmelzen. Automatisch: bei S3M, XM und MED betont, bei MOD wie im Sample.",
+        "Loudness curve of the tones. “Accented start” replaces samples of even loudness by a classic envelope, so that repeated notes do not merge. Automatic: accented for S3M, XM and MED, as in the sample for MOD.",
     ),
     "einst_allg": ("Allgemein (für alle Stücke)", "General (for all pieces)"),
     "f_karten": ("Karten:", "Cards:"),
@@ -64,6 +65,12 @@ T = {
     "t_karten": (
         "Der Konverter teilt Stimmen und Schlagzeug für diese Zahl von Karten ein: 3, 6 oder 9 Kanäle.",
         "The converter arranges voices and drums for this number of cards: 3, 6 or 9 channels.",
+    ),
+    "packen": ("Neue Songs komprimiert speichern (eine Datei)", "Store new songs compressed (one file)"),
+    "komprimiert": ("komprimiert", "compressed"),
+    "t_packen": (
+        "Song und Samples kommen in eine Datei. Das braucht auf der Diskette nur etwa ein Drittel bis zwei Drittel des Platzes und lädt schneller. Braucht den Player MP8 ab Version 1.2.",
+        "Song and samples go into one file. It needs only about one third to two thirds of the space on the disk and loads faster. Needs the player MP8 from version 1.2 on.",
     ),
     "fu_": ("automatisch", "automatic"),
     "fu_voller": ("voller (Song evtl. kürzer)", "fuller (song may get shorter)"),
@@ -97,7 +104,7 @@ T = {
     "loeschen": ("Löschen", "Delete"),
     "widerruf": ("Widerrufen", "Undo"),
     "beenden": ("Beenden", "Quit"),
-    "ueber": ("Über MC16 Disk Studio", "About MC16 Disk Studio"),
+    "ueber": ("Über VMM Studio", "About VMM Studio"),
     "samples_zeigen": ("Samples und andere Dateien anzeigen", "Show samples and other files"),
     "unbenannt": ("Neue Diskette", "New disk"),
     "geaendert": ("geändert", "edited"),
@@ -174,8 +181,8 @@ T = {
     "f_name_da": ("Diesen Namen gibt es schon auf der Diskette.", "This name already exists on the disk."),
     "f_name_leer": ("Bitte einen Namen eingeben.", "Please enter a name."),
     "f_player": (
-        "Songs für 48K oder 128K zeigt erst der neue Player MP8. Den Player auf dieser Diskette erneuern?",
-        "Only the new player MP8 shows songs for 48K or 128K. Update the player on this disk?",
+        "Komprimierte Songs und Songs für 48K oder 128K spielt erst der neue Player MP8. Den Player auf dieser Diskette erneuern?",
+        "Only the new player MP8 plays compressed songs and songs for 48K or 128K. Update the player on this disk?",
     ),
     "nicht48": (
         "Diese Diskette hat einen eigenen 48-KB-Player, der nur Songs mit dem Ziel 64K kennt.",
@@ -207,9 +214,9 @@ T = {
     "e_kaputt": ("Das Verzeichnis der Diskette ist beschädigt.", "The catalog of the disk is damaged."),
     "e_unklar": ("Unerwarteter Fehler", "Unexpected error"),
     "ueber_text": (
-        "Wandelt MIDI-, MOD-, S3M- und ALF-Musik für die ALF MC16 um und bearbeitet Disketten für den Player MP8.\n\n"
+        "Wandelt MIDI, Module (MOD, S3M, XM, MED) und ALF-Songs für die ALF MC16 um und bearbeitet Disketten für den Player MP8.\n\n"
         "Die Klangvorschau ist berechnet. Auf den echten Karten kann es etwas anders klingen.",
-        "Converts MIDI, MOD, S3M and ALF music for the ALF MC16 and edits disks for the player MP8.\n\n"
+        "Converts MIDI, modules (MOD, S3M, XM, MED) and ALF songs for the ALF MC16 and edits disks for the player MP8.\n\n"
         "The preview is calculated. The real cards can sound slightly different.",
     ),
 }
@@ -229,13 +236,17 @@ M = [
     (r"Stimmen reichen nicht: (\d+) Noten weggelassen, (\d+) gekuerzt", r"not enough voices: \1 notes left out, \2 shortened"),
     (r"keine MOD-Datei oder gepackt", "not a MOD file, or packed"),
     (r"keine MOD-Datei, gepackt oder beschaedigt", "not a MOD file, packed or damaged"),
-    (r"S3M-Datei beschaedigt", "the S3M file is damaged"),
+    (r"(S3M|XM|MED)-Datei beschaedigt", r"the \1 file is damaged"),
+    (r"XM-Datei einer alten Version wird nicht unterstuetzt", "XM file of an old version, not supported"),
+    (r"gepackte MED-Datei, bitte zuerst entpacken", "packed MED file, please unpack it first"),
+    (r"sehr alte MED-Datei, bitte in OctaMED als Modul speichern", "very old MED file, please save it as a module in OctaMED"),
     (r"S3M mit gepackten Samples wird nicht unterstuetzt", "S3M files with packed samples are not supported"),
     (r"(\d+) von (\d+) Toenen weggelassen, davon (\d+) Echos; (\d+) gekuerzt", r"\1 of \2 notes left out, \3 of them echoes; \4 shortened"),
     (r"(\d+) leise Sample-Echos weggelassen", r"\1 quiet echoes of samples left out"),
     (r"Huellkurve mit betontem Anschlag: Instrument (.*)", r"envelope with accented start: instrument \1"),
     (r"FLT8-Module werden nicht unterstuetzt", "FLT8 modules are not supported"),
     (r"leeres Modul", "empty module"),
+    (r"(\d+) von (\d+) Zusatzstimmen, sonst waere der Song kuerzer", r"\1 of \2 extra voices, otherwise the song would be shorter"),
     (r"ohne Zusatzwellen, sonst waere der Song kuerzer", "without extra waves, otherwise the song would be shorter"),
     (r"alle Instrumente oder Kanaele sind weggelassen", "all instruments or channels are left out"),
     (r"Instrumente aneinander angepasst \(Cent\): (.*)", r"instruments tuned to each other (cents): \1"),

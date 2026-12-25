@@ -1,3 +1,4 @@
+; (2026) VMM - Vintage Micro Music
 ; MIDIKERN - machine-language core of MIDI2ALF (Apple II+ 48K, //e, //c; DOS 3.3)
 ; Called by the Applesoft program in small steps. All rules (drums, envelopes, levels)
 ; are DATA lines in the BASIC program midi2alf.bas.txt; this code only looks them up.

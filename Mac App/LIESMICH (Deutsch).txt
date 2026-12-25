@@ -1,8 +1,9 @@
-MC16 Disk Studio 1.7
-====================
-Wandelt MIDI-, MOD-, S3M- und ALF-Musik für die ALF MC16 um und bearbeitet
-Disketten für den Player MP8 (Music Player 8). Deutsch und Englisch,
-umschaltbar oben rechts.
+VMM Studio 1.9            (2026) VMM - Vintage Micro Music
+==========
+Früherer Name: MC16 Disk Studio.
+Wandelt MIDI-Dateien, Module (MOD, S3M, XM, MED) und ALF-Songs für die
+ALF MC16 um und bearbeitet Disketten für den Player MP8 (Music Player 8).
+Deutsch und Englisch, umschaltbar oben rechts.
 
 
 1. App bauen (einmalig)
@@ -18,7 +19,7 @@ Falls Python fehlt: https://www.python.org/downloads/macos/ installieren.
      Terminalfenster ziehen und Return drücken.
 
 Das Skript lädt die nötigen Bibliotheken (etwa 150 MB) in den Ordner
-".umgebung" und baut dann "MC16 Disk Studio.app". Dein übriges System wird
+".umgebung" und baut dann "VMM Studio.app". Dein übriges System wird
 nicht verändert. Die fertige App kannst du nach "Programme" ziehen. Danach
 darfst du diesen Ordner löschen.
 
@@ -61,21 +62,26 @@ Einstellungen für die gewählte Datei:
   Ausschnitt   Anfang und Ende, zum Beispiel 0:12.5 bis 2:30. "hier" nimmt die
                Stelle, die gerade gespielt wird.
   Tonlage      verschiebt alle Rechtecktöne um ganze Oktaven
-  Klangfülle   bei MOD und S3M: "voller" legt freie Rechteckstimmen als
+  Klangfülle   bei Modulen: "voller" legt freie Rechteckstimmen als
                Quinte, Oktave oder Akkordton dazu. Das braucht Speicher, lange
                Stücke werden kürzer. "Einfach" lässt sie weg. "Automatisch"
-               nimmt sie nur, wenn das Stück dadurch nicht kürzer wird.
-  Hüllkurve    bei MOD und S3M: "betonter Anschlag" gibt gleichmäßig lauten
+               nimmt so viele, wie ohne Kürzung des Stücks passen.
+  Hüllkurve    bei Modulen: "betonter Anschlag" gibt gleichmäßig lauten
                Samples eine klassische Hüllkurve, damit wiederholte Töne
                nicht verschmelzen
-  Kanäle       bei MOD, S3M und MIDI: Kanäle ohne Häkchen werden
+  Kanäle       bei Modulen und MIDI: Kanäle ohne Häkchen werden
                weggelassen
-  Instrumente  bei MOD und S3M: jedes Instrument als Sample, als Ton oder gar
+  Instrumente  bei Modulen: jedes Instrument als Sample, als Ton oder gar
                nicht ("weglassen")
 Nach jeder Änderung wird neu umgewandelt.
 
 Eine ALF-Diskette (.dsk, .do, .po) im Feld links: Du wählst Songs daraus
 aus und kannst sie unverändert übernehmen.
+
+"Neue Songs komprimiert speichern" ist eingeschaltet: Song und Samples stehen
+dann gepackt in einer Datei und brauchen oft nur ein Drittel bis zwei Drittel
+des Platzes. Dafür ist der Player MP8 ab V1.2 nötig. Ohne Häkchen entstehen
+einzelne Dateien, die auch ältere Player lesen.
 
 Auf der Diskette kannst du Songs anhören, umbenennen, exportieren und
 löschen. Beim Löschen gehen auch die Samples weg, die kein anderer Song mehr
@@ -92,8 +98,8 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
 - Der Player auf einer neuen Diskette hat die Sprache des Programms. Ändern
   lässt sie sich über der Dateiliste ("Player-Sprache").
 - Meldet das Programm einen älteren Player, bringt "Player erneuern" die
-  Diskette auf MP8, die Songs bleiben. Songs für 48K oder
-  128K zeigt nur der neue Player.
+  Diskette auf MP8, die Songs bleiben. Komprimierte Songs
+  und Songs für 48K oder 128K spielt nur der neue Player.
 - Bei Demo-Disketten mit Titelbild ist der erste Song die Titelmusik. Vor
   dem Löschen oder Ersetzen kommt eine Warnung.
 - Bearbeitet werden DOS-3.3-Abbilder mit 140 KB (.dsk, .do), keine

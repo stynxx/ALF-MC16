@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds the English DOS 3.3 disk with start menu, MIDI2ALF, player MP8, description and examples.
+# (2026) VMM - Vintage Micro Music
+"""(2026) VMM - Builds the English DOS 3.3 disk with start menu, MIDI2ALF, player MP8, description and examples.
 
     python3 build_dos_disk.py ALFMUSIC.dsk --dos your_dos33_disk.dsk      bootable
     python3 build_dos_disk.py ALFMUSIC.dsk                                without DOS
@@ -42,7 +43,7 @@ def convert(folder, *args):
     open(disk, "wb").write(mw.Diskette.neu(mw.player()).d)
     tool = os.path.join(HERE, "..", "..", "PC Tools", "mc16konv.py")
     subprocess.run(
-        [sys.executable, tool, *args, "--disk", disk, "-o", folder], check=True, stdout=subprocess.DEVNULL
+        [sys.executable, tool, *args, "--getrennt", "--disk", disk, "-o", folder], check=True, stdout=subprocess.DEVNULL
     )
     d = mw.Diskette(open(disk, "rb").read())
     return {d.name(e): d.inhalt(e) for e in d.dateien()}

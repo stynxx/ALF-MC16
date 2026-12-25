@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Checks MP8 in the emulator: every write to the cards is compared with an independent model.
 
     export APPLE2E_ROM=Apple2e.rom DISK2_ROM=DISK2.rom      (your own ROM images)
@@ -240,7 +241,7 @@ def pruefe(l, f, nc, start, pan, DAT, off=0):
         for i in range(len(b)):
             e = cur[pos] if pos < len(cur) else 0
             if b[i] != e:  # a new sample; its first values may be 0 and look like silence
-                K = [(x, v) for x in X for v in range(20) if b[i : i + 24] == x[v : v + 24]]
+                K = [(x, v) for x in X for v in range(256) if b[i : i + 24] == x[v : v + 24]]
                 # samples may begin alike: take the one that agrees longest
                 k = max(K, key=lambda k: gleich(b, i, *k), default=None)
                 if k is None:
@@ -300,11 +301,14 @@ if __name__ == "__main__":
     system = int(sys.argv[2]) if len(sys.argv) > 2 else 64
     os.environ["A2ARGS"] = {48: "48k", 64: "", 128: "aux"}[system]
     DAT = daten()
+    ALLE = DAT
     L = liste(DAT, system)
     for nm in L:
         if nm[:2] == "M:":
             continue
-        s = mw.song_lesen(DAT[nm])
+        f, S_ = mw.entpacke_datei(ALLE[nm])  # compressed songs bring their own samples
+        DAT = {**ALLE, nm: f, **{"SAMPLE " + n: b for n, b in (S_ or {}).items()}}
+        s = mw.song_lesen(f)
         if (s["bedarf"] or 0) > system or not mw.groesse(DAT[nm], {n: DAT["SAMPLE " + n] for n in s["samples"]}, system)[3]:
             print(nm, "does not fit |", schirm(lauf(AB * L.index(nm) + RET + "\x02" + "3;", 30)[1]).split("\n")[-3])
             continue

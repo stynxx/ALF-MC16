@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Creates the demo songs of the player disk in the format MC16SONG3. Needs only Python 3.
 
   SONG STERNENFLUG (MOD)   original piece from modsong.py: 6 voices, 3 sample tracks, repeated sections

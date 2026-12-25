@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# (2026) VMM - Vintage Micro Music
 """Builds everything in "Binaries" from "Source Code" and "PC Tools". Needs only Python 3.
 
   python3 build_all.py [--check]          --check: only compare, write nothing to "Binaries"

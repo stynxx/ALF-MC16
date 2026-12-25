@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 # Finds Python and sets up its own environment in the folder .umgebung (used by both scripts)
 # Sucht Python und richtet eine eigene Umgebung im Ordner .umgebung ein (von beiden Skripten benutzt)
 UMG="$PWD/.umgebung"

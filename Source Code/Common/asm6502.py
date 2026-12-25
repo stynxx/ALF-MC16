@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Small 6502 assembler, used for the player and for MIDI2ALF.
 
     python3 asm6502.py source.s target.bin [listing.txt]

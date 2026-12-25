@@ -1,3 +1,4 @@
+; (2026) VMM - Vintage Micro Music
 ; MP8 (Music Player 8) for the ALF MC16 - part 2: menu, directory, card test
 ;
 ; Documentation: "4 MP8 Manual and Internals.pdf", section 2 (keys, messages) and section 7 (disk)

@@ -1,3 +1,4 @@
+/* (2026) VMM - Vintage Micro Music */
 /* Model of one ALF MC16: write log -> audio (32-bit float, mono, 204,097 values per second).
  *
  *   mc16 LOGFILE OUTPUT SLOT END_CYCLE

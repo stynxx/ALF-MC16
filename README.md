@@ -1,16 +1,16 @@
 # Digital samples and square-wave music on the ALF MC16 (Apple II)
-This development used Claude.AI (Opus 5.6) and was therefore AI-assisted.
+(2026) VMM - Vintage Micro Music. This development used Claude.AI (Opus 5.6) and was therefore AI-assisted.
 
 The ALF MC16 is a music card for the Apple II from 1978. It was built for square waves only. This project plays
 recorded drums and other sounds on it, together with up to six square-wave voices, without any change to the
-hardware. It also plays original ALF songs and converts MIDI files and tracker modules (MOD, S3M).
+hardware. It also plays original ALF songs and converts MIDI files and tracker modules (MOD, S3M, XM, OctaMED).
 
 | Folder | Content |
 |---|---|
 | [`Binaries`](Binaries) | disk images for the Apple II and example files |
 | [`PC Tools`](PC%20Tools) | converter and tools for a computer with Python 3, with the drum samples |
 | [`Source Code`](Source%20Code) | commented sources, build script, emulator and tests |
-| [`Mac App`](Mac%20App) | MC16 Disk Studio: converter and disk editor with a window (German and English), with build script |
+| [`Mac App`](Mac%20App) | VMM Studio: converter and disk editor with a window (German and English), with build script |
 | [`Demos`](Demos) | demo disks with title picture and music |
 | [`HOW-TO`](HOW-TO) | step-by-step guides in English and German |
 | [`Dokumentation`](Dokumentation) | five PDF documents in English |
@@ -28,7 +28,7 @@ disk with ALF songs into drive 2 and press D to switch the drive.
 description. Boot DOS 3.3, insert the disk and type `RUN HELLO`. `build_dos_disk.py --dos` makes a bootable copy.
 
 **On the Mac with a window:** open Terminal, type `bash`, drag `Mac App/App bauen.command` into the window and press
-Return. The script builds `MC16 Disk Studio.app`. Details: [README (English).txt](Mac%20App/README%20(English).txt).
+Return. The script builds `VMM Studio.app`. Details: [README (English).txt](Mac%20App/README%20(English).txt).
 
 **On the PC with commands** (Python 3, no other packages):
 
@@ -37,11 +37,12 @@ cd "PC Tools"
 python3 mc16werkzeug.py neu MYDISK.dsk en
 python3 mc16konv.py song.mid --disk MYDISK.dsk
 python3 mc16konv.py song.mod --disk MYDISK.dsk
-python3 mc16konv.py song.s3m --disk MYDISK.dsk
+python3 mc16konv.py song.xm --disk MYDISK.dsk
 ```
 
 `--ziel 48,64,128` makes versions for computers with 48, 64 or 128 KB. The player selects the best one.
-`--karten 1` or `--karten 2` arranges a song for one or two cards instead of three.
+Song and samples are stored as one compressed file, which the player MP8 V1.2 unpacks while loading; `--getrennt` writes
+separate files for older players. `--karten 1` or `--karten 2` arranges a song for one or two cards instead of three.
 
 ## Documentation
 
@@ -55,8 +56,9 @@ The sources refer to these documents by number and section.
 
 ## State of testing
 
-The player MP8 has been confirmed on a real Apple IIe with 128 KB and three MC16 cards. MC16 Disk Studio 1.7 has been
-built and used on an Apple M1 with macOS 26. All versions for 48, 64 and 128 KB have also been checked in an emulator
+The player MP8 has been confirmed on a real Apple IIe with 128 KB and three MC16 cards. Converted MOD and S3M songs sound
+there like the preview on the Mac. VMM Studio has been built and used on an Apple M1 with macOS 26 (version 1.7, then
+called MC16 Disk Studio). Compressed songs and songs from XM and OctaMED files have so far been tested only in the emulator. All versions for 48, 64 and 128 KB have also been checked in an emulator
 that models the head of a real disk drive and logs every write to the cards. Not yet tested on real hardware: 48 KB,
 and starting from a disk controller in a slot other than 6. Reports are welcome.
 

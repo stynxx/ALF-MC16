@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# (2026) VMM - Vintage Micro Music
 # Creates a MIDI2ALF disk with your own MIDI files, which are slimmed down to what the converter needs.
 #
 #     python3 diskette.py target.dsk song1.mid song2.mid ... [--dos your_dos33_disk.dsk] [--original]
@@ -6,7 +7,7 @@
 # With --dos the result is bootable: DOS 3.3 (and PLAY, if present) is copied from your own disk.
 # Without it the result is a data disk; boot DOS 3.3 first, then RUN HELLO from this disk.
 # Documentation: "5 Converters and Tools.pdf", section 10
-"""Baut eine MIDI2ALF-Diskette (.dsk, DOS 3.3) mit eigenen MIDI-Dateien.
+"""(2026) VMM - Baut eine MIDI2ALF-Diskette (.dsk, DOS 3.3) mit eigenen MIDI-Dateien.
   python3 diskette.py ziel.dsk lied1.mid lied2.mid ...   [--dos vorlage.dsk] [--original]
 DOS und (falls vorhanden) das Programm PLAY kommen aus der Vorlage. Ohne --dos entsteht eine Datendiskette:
 zuerst DOS 3.3 booten, dann diese Diskette einlegen und RUN HELLO eingeben.

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# (2026) VMM - Vintage Micro Music
 """ALF Music Card: song format, model of the original player, MIDI export and card simulation (MC1/MC16).
 Library; the programs are alfconv.py and mc16konv.py.
 

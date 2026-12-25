@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Disk image with everything the user interface needs; reading and writing files is done by mc16werkzeug.Diskette"""
 import contextlib
 import os
@@ -98,9 +99,10 @@ class Disk:
         return s.D.roh(e)
 
     def braucht(s, name):
-        """names of the samples that a song needs"""
+        """names of the samples that a song needs from the disk; a compressed song has its own"""
         try:
-            return mw.song_lesen(s.lies(name))["samples"]
+            f = s.lies(name)
+            return [] if mw.gepackt(f) else mw.song_lesen(f)["samples"]
         except (Fehler, ValueError, IndexError, KeyError, struct.error):
             return []
 
@@ -121,6 +123,9 @@ class Disk:
         weg = (weg & da) - bleibt
         weg |= {x for x in da - bleibt if "+" in x and set(x.split("+")) & weg}
         return sorted("SAMPLE " + x for x in weg if "SAMPLE " + x not in namen)
+
+    def kann_gepackt(s):
+        return mw.kann_gepackt(s.D)
 
     def startart(s):
         d = bytes(s.D.d[:16384])
@@ -172,9 +177,14 @@ class Disk:
             p = player(sprache)
             s.D.d[: len(p)] = p
 
-    def lege_ab(s, song, daten, samples):
-        """song: name on the disk; daten: content of the file; samples {name: content}"""
+    def lege_ab(s, song, daten, samples, packen=False):
+        """song: name on the disk; daten: content of the file; samples {name: content}; packen: all in one file"""
         with s.aenderung():
+            if packen and not song.startswith("M:"):
+                if song in (f.name for f in s.dateien()):
+                    for n in s.ueberfluessig([song]):
+                        s.D.loesche(n)
+                return s._schreibe({song: (mw.packe_datei(daten, samples), 4)}, song, mw.SCHRITT_GEPACKT)
             weg = s.ueberfluessig([song]) if song in (f.name for f in s.dateien()) else []
             for n in weg:  # samples of the song that is replaced
                 if n[7:] not in samples:
@@ -184,14 +194,14 @@ class Disk:
             daten, samples = s._eindeutig(song, daten, samples)
             return s._schreibe({song: (daten, 4), **{"SAMPLE " + n: (b, 4) for n, b in samples.items()}}, song)
 
-    def _schreibe(s, F, song):
+    def _schreibe(s, F, song, schritt=mw.SCHRITT):
         da = {f.name: f for f in s.dateien()}
         noetig = sum(-(-len(b) // 256) + -(-(-(-len(b) // 256)) // 122) for b, _ in F.values())
         frei = s.frei() + sum(da[n].sektoren for n in F if n in da)
         if noetig > frei:
             raise Fehler(texte.tr("voll", noetig=noetig, frei=frei))
         for n, (b, t) in F.items():
-            s.D.schreibe(n, b, t)
+            s.D.schreibe(n, b, t, schritt if t == 4 else None)
 
     def _eindeutig(s, song, daten, samples):
         """MOD samples are called after the first three letters of the module (6BE01 ...). When another song on the disk already

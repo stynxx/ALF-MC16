@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Builds the two programs of MIDI2ALF from their sources; diskette.py puts them on a disk.
 
   kern.s             machine-language core, on the disk as MIDIKERN (type B, $2500)

@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Text and figures of Document 1. build_docs.py turns it into a PDF."""
 
 import os

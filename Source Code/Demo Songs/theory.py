@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Notes and scales for the demo songs"""
 
 NOTE = {n: i for i, n in enumerate(("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"))}

@@ -1,3 +1,4 @@
+; (2026) VMM - Vintage Micro Music
 ; MP8 (Music Player 8) for the ALF MC16 - player for original ALF songs
 ;
 ; Documentation: "1 ALF Music File Format.pdf", sections 3 to 8 (commands, envelopes, time, channels)

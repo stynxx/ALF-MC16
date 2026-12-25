@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Drum rules for both directions. Change here what should sound like what.
   find_drums()  ALF -> MIDI: detects drums by envelope, pitch and noise
   REZEPTE       MIDI -> ALF: "recipes", how each General MIDI drum is played on the card

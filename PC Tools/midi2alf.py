@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# (2026) VMM - Vintage Micro Music
 """MIDI -> ALF song data (MC1/MC16) and DOS 3.3 data disks. Library, started through alfconv.py;
 mc16konv.py uses its MIDI reader, the assignment of voices and the envelopes as well.
 

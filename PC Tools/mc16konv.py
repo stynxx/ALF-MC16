@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# Converter for MP8: MIDI, modules (Amiga MOD, S3M) and ALF -> songs with samples (MC16SONG3, MC16SONG4 for 128K), or ALF format with --alf.
+# (2026) VMM - Vintage Micro Music
+# Converter for MP8: MIDI, modules (Amiga MOD, S3M, XM, OctaMED) and ALF -> songs with samples (MC16SONG3, MC16SONG4 for 128K), or ALF format with --alf.
 #
 # Documentation: "5 Converters and Tools.pdf"
 #   options                          section 3
@@ -12,12 +13,14 @@
 # All sources are first turned into the intermediate form Stueck (timelines); packe() then searches the
 # finest resolution that fits, and mc16werkzeug.song_datei() writes the file.
 # The text below is the help shown by the program (German; translated in Document 5, section 3).
-"""Wandelt MIDI-, MOD-, S3M- und ALF-Dateien in Songs fuer den Player MP8 um (nur Python 3).
+"""(2026) VMM - Wandelt MIDI-, MOD-, S3M-, XM-, MED- und ALF-Dateien in Songs fuer den Player MP8 um (nur Python 3).
 
   python3 mc16konv.py QUELLE... [-o ORDNER] [--disk ZIEL.dsk] [--wav]
 
-QUELLE: .mid, .mod, .s3m, .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --song auswaehlen)
+QUELLE: .mid, .mod, .s3m, .xm, .med (auch .mmd0 bis .mmd3), .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --song auswaehlen)
   --disk ZIEL.dsk    Songs und Samples gleich auf diese Diskette schreiben (Kopie der Player-Diskette oder leere DOS-3.3-Diskette)
+  --getrennt         Song und Samples als einzelne, nicht komprimierte Dateien auf die Diskette schreiben (fuer Player vor
+                     MP8 1.2, oder um Samples auszutauschen). Sonst kommt beides komprimiert in eine Datei.
   --alf              ALF-Format statt des neuen Formats: MIDI wird in ALF umgewandelt, ALF-Songs werden unveraendert
                      uebernommen. Auf der Diskette heissen sie M:NAME, der Player spielt sie direkt (ohne Samples).
   --wav              Hoerprobe schreiben (braucht numpy)
@@ -25,7 +28,7 @@ QUELLE: .mid, .mod, .s3m, .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit
   --titel TEXT       Titel und Dateiname vorgeben
   --text "A|B|C|D"   Beschreibung, die der Player unter der Liste zeigt: bis zu 4 Zeilen mit 40 Zeichen. Ohne Angabe
                      kommt sie aus der Datei (MOD: Namen der Instrumente, MIDI: Texte und Spurnamen, ALF: Titelzeilen).
-  Was unten fuer MOD gilt, gilt auch fuer S3M.
+  Was unten fuer MOD gilt, gilt auch fuer S3M, XM und MED.
   --samples 1,3      MOD: diese Instrumente als Sample spielen      --toene 2,5   MOD: diese als Rechteckton
   --ohne-samples     alles mit Rechtecktoenen, ohne Schlagzeug-Samples
   --oktave N         alle Rechtecktoene um N Oktaven verschieben (-3 bis 3)
@@ -38,7 +41,7 @@ QUELLE: .mid, .mod, .s3m, .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit
                      zeigt den Song nur einmal und nimmt die Fassung, die am besten passt.
   --karten 3         Zahl der MC16-Karten, fuer die der Song gemacht wird: 1, 2 oder 3 (3, 6 oder 9 Kanaele)
   --huelle auto      MOD: Lautstaerkeverlauf der Rechtecktoene: "sample" wie im Sample, "adsr" als klassische Huellkurve
-                     mit betontem Anschlag. auto: bei S3M adsr, wo das Sample gleichmaessig laut ist, sonst sample.
+                     mit betontem Anschlag. auto: bei S3M, XM und MED adsr, wo das Sample gleichmaessig laut ist, sonst sample.
   --von S, --bis S   nur diesen Ausschnitt umwandeln (Sekunden in der Originaldatei, auch mit Komma: 12.5)
   --sekunden N       hoechstens N Sekunden umwandeln"""
 
@@ -85,7 +88,7 @@ def umbruch(absaetze):
 def text_mod(ins):
     """Description from the names of the instruments: authors use them for messages. Names of instruments without
     sound and names that look like a message come first, the real names of instruments behind them"""
-    N = [(" ".join(zeile(x["name"]).split()), x["len"]) for x in ins[1:]]
+    N = [(" ".join(zeile(x["name"]).split()), x["len"]) for x in ins[1:] if "folgt" not in x]
     N = [(re.sub(r"^ST-\w\w:", "", n), l) for n, l in N]
     N = [(n, l) for n, l in N if re.search(r"[A-Z0-9]", n)]
     botschaft = lambda n, l: not l or re.search(r"^#|\bBY\b|\(C\)|[!?*]| .* ", n)
@@ -111,6 +114,7 @@ class Stueck:
 
     def __init__(s, titel, karten=3):
         s.titel = titel
+        s.zusatz = 0
         s.karten = karten  # MC16 cards the song is made for: 3 channels each
         s.text = []  # description, up to 4 lines
         s.ton = []
@@ -528,7 +532,7 @@ def aus_midi(pfad, o):
     return st
 
 
-# ---------------- Amiga MOD and S3M (Document 5, section 5) ----------------
+# ---------------- Tracker modules (Document 5, section 5) ----------------
 def tonhoehe(i):
     """Basic period of an instrument in sample values, and quality 0..1 (autocorrelation)"""
     p = i["pcm"]
@@ -920,7 +924,7 @@ def aus_mod(pfad, o):
         if not x["pcm"]:
             continue
         P, akkord, g = tonlage(x)
-        if M["art"] == "S3M":  # the names are often lines of a message: only the start of a word counts ("hat", not "that")
+        if M["art"] != "MOD":  # the names are often lines of a message: only the start of a word counts ("hat", not "that")
             hint = bool(re.search(r"\b(" + "|".join(SCHLAG) + ")", x["name"].lower()))
         else:
             hint = any(h in x["name"].lower() for h in SCHLAG)
@@ -932,7 +936,7 @@ def aus_mod(pfad, o):
             P, akkord, g, s = 32.0, (), 1.0, False
         if g < 0.5 and hoehen <= 12:  # noise: also with a loop it is no tone
             s = True
-        if M["art"] == "S3M" and not x["loop"] and g < 0.8:  # hi-hats at several pitches: a "tone" of more than 4 kHz is noise
+        if M["art"] != "MOD" and not x["loop"] and g < 0.8:  # hi-hats at several pitches: a "tone" of more than 4 kHz is noise
             r = sorted(q for q, _ in nutz[i].elements())[sum(nutz[i].values()) // 2]
             s = s or 8287 * 2 ** (r / 12) / P > 4000
         if i in o.samples:
@@ -955,7 +959,7 @@ def aus_mod(pfad, o):
                 gehoben.append(f"{i} (+{hoch_})")
             sch, nutzen = schichten(x, P, akkord)
             ton[i] = (P, huelle(x), sch, nutzen)
-            if o.huelle == "adsr" or (o.huelle == "auto" and M["art"] == "S3M"):
+            if o.huelle == "adsr" or (o.huelle == "auto" and M["art"] != "MOD"):
                 abst = sorted(abstand[i])
                 kurve = adsr(x, ton[i][1], 8287 * 2 ** (mitte / 12), min(0.6, abst[len(abst) // 2]) if abst else 0.4)
                 if kurve:
@@ -981,7 +985,7 @@ def aus_mod(pfad, o):
     kurz = "".join(c for c in st.titel if c.isalnum())[:3].ljust(3, "X")
     if o.system != 64:  # other samples than the version for 64K
         kurz = kurz[:2] + {48: "4", 128: "8"}[o.system]
-    fein = M["art"] == "S3M"
+    fein = M["art"] != "MOD"
     voll = defaultdict(list)  # instrument -> usual volume of the loud strokes
     for _, Z in A:
         for i, _, v, _, neu in Z:
@@ -1210,7 +1214,7 @@ def aus_mod(pfad, o):
     nv = min(M["kan"], stimmen_frei(st))
     # Chord samples: voices that no channel needs play the other chord tones (at most two per channel)
     spielt = Counter(c for _, Z in A for c, (i, r, v, _, _) in enumerate(Z) if i in ton and r > 0 and v > 0)
-    pool = 0 if o.einzeln else min(4, stimmen_frei(st) - min(nv, len(spielt)))  # voices that are free all the time
+    pool = min(o.zusatz, stimmen_frei(st) - min(nv, len(spielt)))  # voices that are free all the time
     vorher = [None] * pool
     arp = set()  # notes with a tracker arpeggio: additional tones would only blur them
     for c in range(M["kan"]):
@@ -1305,7 +1309,7 @@ def aus_mod(pfad, o):
     for v, c in enumerate(stimmen):
         ld = ll = None
         for t, d, l, neu in S[c]:
-            if M["art"] == "S3M" and ld and d and not neu and abs(d / ld - 1) < 0.008:
+            if M["art"] != "MOD" and ld and d and not neu and abs(d / ld - 1) < 0.008:
                 d = ld  # vibrato and slides of less than 14 cents need much memory and are hardly heard
             if d and d != ld and l:
                 st.ton.append((t, v, d))
@@ -1337,8 +1341,8 @@ def aus_mod(pfad, o):
     st.teile = [[0] + [x - 0.004 for x in g if x > 0.01] for g in (g64, g32, g16)]
     st.info.insert(0, "Instrumente: " + ", ".join(art))
     st.info.insert(0, f"{M['kan']} Kanaele, {len(roh)} Samples uebernommen, {len(stimmen)} Rechteckstimmen")
-    st.akkorde = any(platzt)
-    st.dicht = M["art"] == "S3M"
+    st.zusatz = sum(platzt)  # voices that play extra waves
+    st.dicht = M["art"] != "MOD"
     if getattr(st, "gestimmt", None):
         st.info.append("Instrumente aneinander angepasst (Cent): " + ", ".join(st.gestimmt))
     if form:
@@ -1502,6 +1506,7 @@ def main():
     p.add_argument("--ohne-kanaele", type=zl, default=set())
     p.add_argument("--ziel", type=zl, default={64})
     p.add_argument("--karten", type=int, default=3, choices=(1, 2, 3))
+    p.add_argument("--getrennt", action="store_true")
     p.add_argument("--huelle", default="auto", choices=("auto", "sample", "adsr"))
     o = p.parse_args()
     if not o.ziel or o.ziel - set(mw.SYSTEME):
@@ -1554,6 +1559,9 @@ def main():
             D = mw.Diskette(open(o.disk, "rb").read())
         except (OSError, Fehler) as x:
             sys.exit(f"Fehler: {o.disk}: {x}")
+    if D is not None and not o.getrennt and not mw.kann_gepackt(D):
+        print("Aelterer Player auf der Diskette: Songs und Samples werden als einzelne Dateien geschrieben")
+        o.getrennt = True
     # classic ALF songs run on every computer, the others exist once for each memory size
     jobs = [(*j, z) for j in jobs for z in ([64] if o.alf else sorted(o.ziel))]
     for nm, f, roh, o.system in jobs:
@@ -1567,8 +1575,9 @@ def main():
                     D.alf(n, roh)
                 print(f"{n}: {len(roh)} Bytes")
                 continue
-            def bau(einzeln=False):
-                o.einzeln = einzeln or o.einfach
+            def bau(zusatz=4):
+                """zusatz: at most so many free voices play extra waves"""
+                o.zusatz = 0 if o.einfach else zusatz
                 st = f()
                 if o.oktave:  # all square-wave voices, within the range of the card
                     st.ton = [(t, v, max(356, min(63600, round(d / 2**o.oktave)))) for t, v, d in st.ton]
@@ -1579,11 +1588,23 @@ def main():
                 return st, packe(st, o.system)
 
             st, p = bau()
-            if getattr(st, "akkorde", False) and not o.voller and (p[3] < st.ende - 0.5 or p[1] > 0.03):
-                st2, p2 = bau(True)  # must not cost length or much of the time grid
-                if p2[3] > p[3] + 0.5 or p2[1] * 1.5 < p[1]:
-                    st2.info.append("ohne Zusatzwellen, sonst waere der Song kuerzer")
-                    st, p = st2, p2
+            # extra waves must not shorten the song, nor make the fades coarser than 55 ms: then use fewer of them
+            passt = lambda st, p: p[3] > st.ende - 0.5 and p[1] < 0.056
+            if st.zusatz and not o.voller and not passt(st, p):
+                ganz = st.zusatz
+                st0, p0 = bau(0)
+                wahl = None
+                if p0[3] > st0.ende - 0.5:  # a song that is too long anyway needs the memory for its length
+                    for n in range(ganz - 1, 0, -1):
+                        st2, p2 = bau(n)
+                        if st2.zusatz and passt(st2, p2):
+                            wahl = st2, p2
+                            st2.info.append(f"{st2.zusatz} von {ganz} Zusatzstimmen, sonst waere der Song kuerzer")
+                            break
+                if not wahl and (p0[3] > p[3] + 0.5 or p0[1] * 1.5 < p[1]):
+                    wahl = st0, p0
+                    st0.info.append("ohne Zusatzwellen, sonst waere der Song kuerzer")
+                st, p = wahl or (st, p)
             (F, so, hs, lc), r, stufe, ende = p
             name = sauber(o.titel or st.titel or nm)[:21].strip()
             alle, _, vor = mw.SYSTEME[o.system]
@@ -1602,9 +1623,14 @@ def main():
             if D is not None:
                 alt = bytes(D.d)
                 try:
-                    D.schreibe(vor + name, F)
-                    for n, b in st.daten.items():
-                        D.schreibe("SAMPLE " + n, b)
+                    if o.getrennt:
+                        D.schreibe(vor + name, F, schritt=mw.SCHRITT)
+                        for n, b in st.daten.items():
+                            D.schreibe("SAMPLE " + n, b, schritt=mw.SCHRITT)
+                    else:
+                        g = mw.packe_datei(F, st.daten)
+                        D.schreibe(vor + name, g, schritt=mw.SCHRITT_GEPACKT)
+                        print(f"   komprimiert mit Samples: {len(g)} Bytes")
                 except Fehler:
                     D.d[:] = alt
                     raise

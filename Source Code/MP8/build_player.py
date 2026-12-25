@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# (2026) VMM - Vintage Micro Music
 """Assembles MP8 (Music Player 8) and writes the system tracks (tracks 0-3, 16 KB) with German and with English texts:
 ../PC Tools/player_system.bin and player_system_en.bin.
 
@@ -8,8 +9,8 @@ mc16werkzeug.py copies one of them to every new player disk. Needs only Python 3
 
 Documentation: "4 MP8 Manual and Internals.pdf", sections 6 (memory) and 7 (disk);
                "3 Playing Samples on the MC16.pdf", section 5 (engine)
-Order: sample_engine.py generates the engine; its addresses are passed as symbols to loader.s, menu.s and
-alf_player.s, which are assembled as one source, once for computers with language card and once for 48K; the
+Order: sample_engine.py generates the engine; its addresses are passed as symbols to loader.s, menu.s,
+alf_player.s and clock.s, which are assembled as one source, once for computers with language card and once for 48K; the
 differences become a list that setup.s applies. boot.s is the boot sector. system() returns the self-starting
 version, dos_file() the version for DOS 3.3."""
 
@@ -82,27 +83,29 @@ def assemble(lang):
     bo, b, bs, _ = asm6502.assemble(open(HD + "boot.s").read().replace("WIRD GELADEN", "WIRD GELADEN" if lang == "de" else "IS LOADING  "))
     assert len(b) <= 256 and bs["RDSEC"] == 0x0804
     q += "NEUST = %d\n" % bs["NEUST"]
-    text = "".join(open(HD + x).read() + "\n" for x in ("loader.s", "menu.s", f"texts_{lang}.s", "alf_player.s"))
+    text = "".join(open(HD + x).read() + "\n" for x in ("loader.s", "menu.s", f"texts_{lang}.s", "alf_player.s")) + "ENDEB = *\n" + open(HD + "clock.s").read()
 
     m = [z.split()[0] for z in text.split("\n") if z[:1].isalpha()]
     assert len(m) == len(set(m)), ("label defined twice", {x for x in m if m.count(x) > 1})
 
     def teile(**k):
-        """Parts 1 and 2 for the given addresses"""
-        _, m, s, _ = asm6502.assemble(q + "".join(f"{a} = {x}\n" for a, x in k.items()) + text + "ENDEB = *\n")
+        """Parts 1, 2 and 3 for the given addresses"""
+        _, m, s, _ = asm6502.assemble(q + "".join(f"{a} = {x}\n" for a, x in k.items()) + text)
         l1 = s["ENDEH"] - k["PROG"]
-        t = [m[:l1], m[l1:]]
-        return [x.ljust(-(-len(x) // 256) * 256, b"\0") for x in t], s
+        l2 = l1 + s["ENDEB"] - k["TEIL2"]
+        t = [m[:l1], m[l1:l2]]
+        return [x.ljust(-(-len(x) // 256) * 256, b"\0") for x in t], s, m[l2:]
 
-    lage = dict(PROG=0xF100, TEIL2=0xD000, BNKA=0xC08B, BNKB=0xC083, LCANF=0xD0, BUF=0xFE00, DIR=0xBA00, DIRG=0xBB)
-    t64, s = teile(**lage)
+    lage = dict(PROG=0xF100, TEIL2=0xD000, BNKA=0xC08B, BNKB=0xC083, LCANF=0xD0, BUF=0xFE00, DIR=0xBA00, DIRG=0xBB, TEIL3=org + len(c))
+    t64, s, uhr = teile(**lage)
     n1, n2 = (len(x) // 256 for x in t64)
     assert n1 <= 13 and n2 <= 16, (hex(s["ENDEH"]), hex(s["ENDEB"]))
     # 48K: directory (6 pages), disk buffer, part 1, part 2 up to $BFFF. BNKA/BNKB: a harmless address
     o = 0xC0 - n1 - n2
-    t48, s48 = teile(
-        PROG=o * 256, TEIL2=(o + n1) * 256, BNKA=0x100, BNKB=0x100, LCANF=0xF2, BUF=(o - 1) * 256, DIR=(o - 7) * 256, DIRG=o - 6
+    t48, s48, uhr48 = teile(
+        PROG=o * 256, TEIL2=(o + n1) * 256, BNKA=0x100, BNKB=0x100, LCANF=0xF2, BUF=(o - 1) * 256, DIR=(o - 7) * 256, DIRG=o - 6, TEIL3=org + len(c)
     )
+    assert uhr == uhr48 and org + len(c) + len(uhr) <= dk.TAB * 256, (len(uhr), hex(org + len(c)))
     x, y = b"".join(t64), b"".join(t48)
     assert len(x) == len(y)
     # list of changes: (number of bytes since the last change, new value); 255: 254 bytes without change
@@ -115,7 +118,7 @@ def assemble(lang):
                 p += 254
             liste += bytes([i - p, y[i]])
             p = i
-    engine = bytes(c.rjust(len(c) + org - 0x900, b"\0")).ljust(dk.TAB * 256 - 0x900, b"\0") + bytes(tab)
+    engine = bytes(c.rjust(len(c) + org - 0x900, b"\0") + uhr).ljust(dk.TAB * 256 - 0x900, b"\0") + bytes(tab)
     k = dict(P64=0xF100, P48=o * 256, N1=n1, N2=n2, ENT=bs["ENT"])
     ns = 2
     k.update(IMAGE=0x4000 + ns * 256, LASTB=0x4000 + ns * 256 + len(engine) + p)
