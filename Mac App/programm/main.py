@@ -32,8 +32,10 @@ import texte
 import tracker
 from texte import meldung, tr
 
-VERSION = "1.6"
+VERSION = "1.7"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
+# the first three can be chosen; the others need converters and players of their own
+KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
 ABBILD = (".dsk", ".do", ".po")
 
 
@@ -125,7 +127,9 @@ class Stueck:
         s.stumm = set()  # channels to leave out
         s.notiz = None  # description changed by the user; None: from the file
         s.beschreibung = ""  # the description in the result
-        s.ziele = {64}  # memory of the computer: 48, 64 or 128
+        s.ziele = {64}  # memory of the computer: 48, 64 or 128; the same for all pieces, like the number of cards
+        s.karten = 3
+        s.huelle = "auto"  # loudness curve of the tones of a module: "auto", "sample" or "adsr"
         s.namen = {}
         s.vorgabe = {}
         s.ordner = None
@@ -183,6 +187,10 @@ class Stueck:
             a += [f"--oktave={s.oktave}"]
         if s.fuelle and s.art == "MOD":
             a += ["--" + s.fuelle]
+        if s.huelle != "auto" and s.art == "MOD":
+            a += ["--huelle", s.huelle]
+        if s.karten != 3:
+            a += ["--karten", str(s.karten)]
         if s.klang != "alf":
             a += ["--ziel", ",".join(map(str, sorted(s.ziele)))]
         if s.notiz is not None:
@@ -532,14 +540,30 @@ class Fenster(QMainWindow):
         s.f_oktave.activated.connect(s.einstellung)
         s.f_fuelle = QComboBox()
         s.f_fuelle.activated.connect(s.einstellung)
-        s.l_oktave, s.l_fuelle, s.l_kanaele = QLabel(), QLabel(), QLabel()
+        s.f_huelle = QComboBox()
+        s.f_huelle.activated.connect(s.einstellung)
+        s.f_huelle.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        s.l_oktave, s.l_fuelle, s.l_kanaele, s.l_huelle = QLabel(), QLabel(), QLabel(), QLabel()
+        s.f_karten = QComboBox()  # general settings, for all pieces: sound cards and memory
+        for n, k in enumerate(KARTEN):
+            s.f_karten.addItem(k, n + 1 if n < 3 else None)
+            s.f_karten.model().item(n).setEnabled(n < 3)
+        s.l_karten = QLabel()
         s.f_ziel = QWidget()
         z = QHBoxLayout(s.f_ziel)
         z.setContentsMargins(0, 0, 0, 0)
         s.zielknoepfe = {}
+        try:
+            s.zielwahl, s.kartenwahl = int(s.merk.value("ziel") or 64), int(s.merk.value("karten") or 3)
+        except ValueError:
+            s.zielwahl, s.kartenwahl = 64, 3
+        s.zielwahl, s.kartenwahl = s.zielwahl if s.zielwahl in (48, 64, 128) else 64, min(3, max(1, s.kartenwahl))
+        s.f_karten.setCurrentIndex(s.kartenwahl - 1)
+        s.f_karten.activated.connect(lambda i: s.allgemein(karten=i + 1))
         for n in (48, 64, 128):
             c = s.zielknoepfe[n] = QRadioButton(f"{n}K")
-            c.clicked.connect(lambda an, n=n: s.ziel(n, an))
+            c.setChecked(n == s.zielwahl)
+            c.clicked.connect(lambda an, n=n: an and s.allgemein(ziel=n))
             z.addWidget(c)
         z.addStretch()
         s.l_ziel = QLabel()
@@ -564,7 +588,7 @@ class Fenster(QMainWindow):
         s.instr.horizontalHeader().hide()
         s.instr.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         s.instr.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        s.instr.setFixedHeight(130)
+        s.instr.setFixedHeight(100)
         s.info = QLabel(wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse)
         f = QFormLayout(s.kasten)
         f.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
@@ -572,9 +596,9 @@ class Fenster(QMainWindow):
         f.addRow(s.l_text, s.f_text)
         f.addRow(s.l_teil, s.f_teil)
         f.addRow(s.l_klang, s.f_klang)
-        f.addRow(s.l_ziel, s.f_ziel)
         f.addRow(s.l_oktave, s.f_oktave)
         f.addRow(s.l_fuelle, s.f_fuelle)
+        f.addRow(s.l_huelle, s.f_huelle)
         f.addRow(s.l_kanaele, s.f_kanaele)
         f.addRow(s.l_instr)
         f.addRow(s.instr)
@@ -605,6 +629,11 @@ class Fenster(QMainWindow):
         s.l_leer = QLabel(alignment=Qt.AlignmentFlag.AlignCenter, wordWrap=True)
         s.l_leer.setStyleSheet("color:palette(placeholder-text);font-size:15px;")
         l.addWidget(s.kopf3)
+        s.kasten_allg = QGroupBox()
+        g = QFormLayout(s.kasten_allg)
+        g.addRow(s.l_karten, s.f_karten)
+        g.addRow(s.l_ziel, s.f_ziel)
+        l.addWidget(s.kasten_allg)
         l.addWidget(s.l_ergebnis)
         l.addWidget(s.l_leer, 1)
         l.addWidget(s.kasten)
@@ -737,7 +766,7 @@ class Fenster(QMainWindow):
         s.setWindowTitle(tr("titel") + "[*]")
         for w, k in (
             (s.l_sprache, "sprache"), (s.kopf1, "kopf_musik"), (s.kopf2, "kopf_disk"), (s.kopf3, "kopf_bearb"), (s.l_leer, "leer"), (s.b_orig, "original"), (s.l_teil, "f_teil"), (s.l_bis, "bis"), (s.b_von, "hier"), (s.b_bis, "hier"), (s.b_wahl, "waehlen"), (s.b_weg, "entfernen"),
-            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"),
+            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_huelle, "f_huelle"), (s.l_karten, "f_karten"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"),
             (s.b_auf, "auf_disk"), (s.b_neu, "neu"), (s.b_oeffnen, "oeffnen"), (s.b_sichern, "sichern"), (s.b_als, "sichern_als"),
             (s.l_warn, "alt"), (s.l_psprache, "psprache"), (s.b_warn, "alt_knopf"), (s.alles, "samples_zeigen"), (s.b_hoer2, "hoeren"), (s.b_name, "umbenennen"),
             (s.b_export, "export"), (s.b_loesch, "loeschen"), (s.spieler.halt, "stopp"), (s.ablage1.hinweis, "hierher"),
@@ -745,6 +774,11 @@ class Fenster(QMainWindow):
         ):
             w.setText(tr(k))
         s.kasten.setTitle(tr("einst"))
+        s.kasten_allg.setTitle(tr("einst_allg"))
+        s.f_karten.setToolTip(tr("t_karten"))
+        for n in range(3, len(KARTEN)):
+            s.f_karten.setItemText(n, f"{KARTEN[n]} – {tr('spaeter')}")
+        s.f_huelle.setToolTip(tr("t_huelle"))
         s.f_ziel.setToolTip(tr("t_ziel"))
         s.f_bis.setSpecialValueText(tr("ende"))
         s.f_bis.setValue(s.f_bis.value())
@@ -789,7 +823,7 @@ class Fenster(QMainWindow):
         for p in L:
             e = os.path.splitext(p)[1].lower()
             if e in MUSIK or tracker.ist_modul(os.path.basename(p)):
-                s.stuecke.append(Stueck(p))
+                s.fuege_an(Stueck(p))
             elif e in ABBILD:
                 s.importiere(p)
             else:
@@ -815,7 +849,7 @@ class Fenster(QMainWindow):
             q = os.path.join(o, "song.alf")
             with open(q, "wb") as f:
                 f.write(L[i][1])
-            s.stuecke.append(Stueck(q, L[i][0].strip()))
+            s.fuege_an(Stueck(q, L[i][0].strip()))
 
     def waehle_songs(s, name, L):
         d = QDialog(s, windowTitle=tr("wahl_songs"))
@@ -897,13 +931,15 @@ class Fenster(QMainWindow):
             s.f_text.setPlainText(x.beschreibung if x.notiz is None else x.notiz)
             for w in (s.f_text, s.l_text):
                 w.setVisible(x.art != "ALF" or x.klang != "alf")  # an ALF song keeps its own title lines
-            for n, c in s.zielknoepfe.items():
-                c.setChecked(n in x.ziele)
-            for w in (s.f_oktave, s.l_oktave, s.f_ziel, s.l_ziel):
+            s.f_huelle.clear()
+            for k in ("auto", "sample", "adsr"):
+                s.f_huelle.addItem(tr("hu_" + k), k)
+            s.f_huelle.setCurrentIndex(s.f_huelle.findData(x.huelle))
+            for w in (s.f_oktave, s.l_oktave):
                 w.setVisible(x.klang != "alf")
             for w in (s.f_kanaele, s.l_kanaele):
                 w.setVisible(bool(x.kanaele))
-            for w in (s.f_fuelle, s.l_fuelle):
+            for w in (s.f_fuelle, s.l_fuelle, s.f_huelle, s.l_huelle):
                 w.setVisible(x.art == "MOD")
             for w in (s.f_teil, s.l_teil):  # an ALF song is taken over unchanged
                 w.setVisible(x.art != "ALF" or x.klang != "alf")
@@ -955,12 +991,31 @@ class Fenster(QMainWindow):
             x.notiz = t
             s.nochmal(x)
 
-    def ziel(s, n, an):
-        A = s.auswahl()
-        if s.still or len(A) != 1 or not an or A[0].ziele == {n}:
+    def allgemein(s, ziel=None, karten=None):
+        """cards and memory: for all pieces, remembered for the next start"""
+        ziel, karten = ziel or s.zielwahl, karten or s.kartenwahl
+        if (ziel, karten) == (s.zielwahl, s.kartenwahl):
             return
-        A[0].ziele = {n}
-        s.nochmal(A[0])
+        nur_ziel = karten == s.kartenwahl
+        s.zielwahl, s.kartenwahl = ziel, karten
+        s.merk.setValue("ziel", ziel)
+        s.merk.setValue("karten", karten)
+        s.still_sein()
+        for x in s.stuecke:
+            x.ziele, x.karten = {ziel}, karten
+            if x.klang == "alf" and (nur_ziel or x.art == "ALF"):  # an ALF song has one version for every memory
+                continue
+            if s.arbeit and s.arbeit[1] is x:
+                s.brich_ab()
+            x.stand = "wartet"
+            x.leeren()
+        s.zeige_stuecke()
+        QTimer.singleShot(0, s.gewaehlt)
+        s.weiter()
+
+    def fuege_an(s, x):
+        x.ziele, x.karten = {s.zielwahl}, s.kartenwahl
+        s.stuecke.append(x)
 
     def hier(s, was):
         """take the position that is played as start or end of the part"""
@@ -979,9 +1034,9 @@ class Fenster(QMainWindow):
         von, bis = round(s.f_von.value(), 1), round(s.f_bis.value(), 1)
         if bis and bis <= von:
             bis = 0.0  # to the end
-        neu = (s.f_titel.text().strip(), s.f_klang.currentData(), von, bis, s.f_oktave.currentData(), s.f_fuelle.currentData())
-        if neu != (x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle):
-            x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle = neu
+        neu = (s.f_titel.text().strip(), s.f_klang.currentData(), von, bis, s.f_oktave.currentData(), s.f_fuelle.currentData(), s.f_huelle.currentData())
+        if neu != (x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle):
+            x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle = neu
             s.nochmal(x)
 
     def nochmal(s, x):

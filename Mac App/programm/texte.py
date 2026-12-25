@@ -50,6 +50,21 @@ T = {
     "okt_1": ("{n} Oktave", "{n} octave"),
     "okt_n": ("{n} Oktaven", "{n} octaves"),
     "f_fuelle": ("Klangfülle:", "Fullness:"),
+    "f_huelle": ("Hüllkurve:", "Envelope:"),
+    "hu_auto": ("automatisch", "automatic"),
+    "hu_sample": ("wie im Sample", "as in the sample"),
+    "hu_adsr": ("betonter Anschlag (ADSR)", "accented start (ADSR)"),
+    "t_huelle": (
+        "Lautstärkeverlauf der Töne. „Betonter Anschlag“ ersetzt gleichmäßig laute Samples durch eine klassische Hüllkurve, damit wiederholte Töne nicht verschmelzen. Automatisch: bei S3M betont, bei MOD wie im Sample.",
+        "Loudness curve of the tones. “Accented start” replaces samples of even loudness by a classic envelope, so that repeated notes do not merge. Automatic: accented for S3M, as in the sample for MOD.",
+    ),
+    "einst_allg": ("Allgemein (für alle Stücke)", "General (for all pieces)"),
+    "f_karten": ("Karten:", "Cards:"),
+    "spaeter": ("noch nicht verfügbar", "not available yet"),
+    "t_karten": (
+        "Der Konverter teilt Stimmen und Schlagzeug für diese Zahl von Karten ein: 3, 6 oder 9 Kanäle.",
+        "The converter arranges voices and drums for this number of cards: 3, 6 or 9 channels.",
+    ),
     "fu_": ("automatisch", "automatic"),
     "fu_voller": ("voller (Song evtl. kürzer)", "fuller (song may get shorter)"),
     "fu_einfach": ("einfach", "simple"),
@@ -217,6 +232,8 @@ M = [
     (r"S3M-Datei beschaedigt", "the S3M file is damaged"),
     (r"S3M mit gepackten Samples wird nicht unterstuetzt", "S3M files with packed samples are not supported"),
     (r"(\d+) von (\d+) Toenen weggelassen, davon (\d+) Echos; (\d+) gekuerzt", r"\1 of \2 notes left out, \3 of them echoes; \4 shortened"),
+    (r"(\d+) leise Sample-Echos weggelassen", r"\1 quiet echoes of samples left out"),
+    (r"Huellkurve mit betontem Anschlag: Instrument (.*)", r"envelope with accented start: instrument \1"),
     (r"FLT8-Module werden nicht unterstuetzt", "FLT8 modules are not supported"),
     (r"leeres Modul", "empty module"),
     (r"ohne Zusatzwellen, sonst waere der Song kuerzer", "without extra waves, otherwise the song would be shorter"),
@@ -246,7 +263,7 @@ M = [
     (r"Endlosschleife ohne Dauer", "endless loop in the song"),
 ]
 UML = [("fuer", "für"), ("zusaetzlich", "zusätzlich"), ("ueber", "über"), ("Schlaege", "Schläge"), ("schlaege", "schläge"), ("Kanaele", "Kanäle"), ("gekuerzt", "gekürzt"), ("kuerzer", "kürzer"), ("waere", "wäre"),
-       ("gross", "groß"), ("Tonhoehe", "Tonhöhe"), ("hoechstens", "höchstens"), ("Hoechstens", "Höchstens"), ("groeber", "gröber"), ("Toenen", "Tönen"),
+       ("gross", "groß"), ("Tonhoehe", "Tonhöhe"), ("hoechstens", "höchstens"), ("Hoechstens", "Höchstens"), ("groeber", "gröber"), ("Huellkurve", "Hüllkurve"), ("Toenen", "Tönen"),
        ("haelt", "hält"), ("toene", "töne"), ("beschaedigt", "beschädigt"), ("unterstuetzt", "unterstützt"), ("laenge", "länge"), ("kuerzere", "kürzere")]
 
 sprache = "de"

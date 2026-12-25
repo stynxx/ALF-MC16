@@ -1,4 +1,4 @@
-MC16 Disk Studio 1.6
+MC16 Disk Studio 1.7
 ====================
 Converts MIDI, MOD, S3M and ALF music for the ALF MC16 and edits disks for
 the player MP8 (Music Player 8). The language can be switched at the top
@@ -43,6 +43,12 @@ Three columns: import, edit, save.
 
 A click into the bar at the bottom jumps to another position.
 
+General settings, for all pieces; the program remembers them:
+  Cards        1, 2 or 3 ALF MC16. The converter arranges the piece for 3, 6 or 9
+               channels. Other cards are listed, but not available yet.
+  Computer     memory of the Apple: 48K (II+), 64K or 128K (//e). More memory
+               allows longer pieces and samples.
+
 Settings for the selected file:
   Title        name in the menu of the player (at most 21 characters)
   Sound        tones and samples: new format with samples
@@ -53,13 +59,13 @@ Settings for the selected file:
                track names) and can be changed.
   Part         start and end, for example 0:12.5 to 2:30. "here" takes the
                position that is being played.
-  Computer     memory of the Apple: 48K (II+), 64K or 128K (//e). More memory
-               allows longer pieces and samples.
   Pitch        moves all square-wave tones by whole octaves
   Fullness     for MOD and S3M: "fuller" adds free square-wave voices as a
                fifth, octave or chord tone. This needs memory, long pieces get
                shorter. "Simple" leaves them out. "Automatic" uses them only
                if the piece does not get shorter.
+  Envelope     for MOD and S3M: "accented start" gives samples of even loudness a
+               classic envelope, so that repeated notes do not merge
   Channels     for MOD, S3M, MIDI: channels without a tick are left out
   Instruments  for MOD and S3M: each instrument as a sample, as a tone or not at
                all ("leave out")

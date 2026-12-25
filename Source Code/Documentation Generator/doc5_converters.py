@@ -100,6 +100,10 @@ d.table(
             "memory of the computer in KB, one or more versions; without this option 64. The player selects the best version (Document 4, section 2)",
         ],
         [
+            "<code>--karten 3</code>",
+            "number of MC16 cards the song is made for, 1 to 3: tones and drums are arranged for 3, 6 or 9 channels",
+        ],
+        [
             '<code>--text "A|B|C|D"</code>',
             "description that the player shows, up to four lines of 40 characters. Without this option it comes from the file: instrument names (MOD), texts and track names (MIDI) or title lines (ALF)",
         ],
@@ -110,6 +114,10 @@ d.table(
         ["<code>--ohne-samples</code>", "use square waves only"],
         ["<code>--oktave N</code>", "move all square waves by N octaves (-3 to 3)"],
         ["<code>--voller</code>, <code>--einfach</code>", "MOD: always use free voices as extra waves, or never"],
+        [
+            "<code>--huelle auto</code>",
+            "MOD and S3M: <code>sample</code> follows the loudness of the sample, <code>adsr</code> gives samples of even loudness a classic envelope with accented start; <code>auto</code>: <code>adsr</code> for S3M, <code>sample</code> for MOD",
+        ],
         ["<code>--ohne-instrumente 5,18</code>", "MOD: leave out these instruments"],
         ["<code>--ohne-kanaele 1</code>", "MOD and MIDI: leave out these channels (MIDI: 1 to 16, drums are 10)"],
         ["<code>--sekunden N</code>", "convert only the first N seconds"],
@@ -214,6 +222,15 @@ d.p(
 )
 d.p(
     "<b>More channels than voices.</b> S3M files often use 8 to 16 channels, but next to three sample tracks there are only six voices. The converter then assigns single notes instead of whole channels, in this order: melody, bass, accompaniment, echoes and doubled notes. The melody is the most prominent high tone, the bass the lowest one. An echo is a note that another channel has played shortly before at the same pitch and at least as loud. Drums have tracks of their own. In repeated patterns every note gets the same voice again, so they are stored only once. The program reports how many notes were left out and how many of them were echoes."
+)
+d.p(
+    "<b>Fewer cards.</b> Without <code>--karten</code> a song is made for three cards, and the player leaves out what does not fit. With this option the converter decides, which sounds better and saves memory. One card has one sample track and two voices, two cards have two tracks and four voices. If two drums start together on the only track, a mixture of both is used for the most frequent pairs."
+)
+d.p(
+    "<b>Envelopes.</b> Some samples are equally loud all the time, and only their sound shows where a note starts. As square waves, repeated notes would merge into one. For S3M files such an instrument gets a classic envelope: a fast attack, a fall within about 70 ms and a sustained level. The more even the sample is, the stronger is the accent."
+)
+d.p(
+    "<b>Volume of samples.</b> The player has no volume for samples. In S3M files the strokes of an instrument are therefore divided into three classes: loud, about half as loud (a second, quieter sample file) and very quiet (left out). Long noises such as cymbals fade out and are not louder than in the module."
 )
 d.p(
     "<b>AdLib instruments</b> in S3M files become plain square waves that hold or fade."
