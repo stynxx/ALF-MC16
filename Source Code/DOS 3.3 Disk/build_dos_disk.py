@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the English DOS 3.3 disk with start menu, MIDI2ALF, Player 8, description and examples.
+"""Builds the English DOS 3.3 disk with start menu, MIDI2ALF, player MP8, description and examples.
 
     python3 build_dos_disk.py ALFMUSIC.dsk --dos your_dos33_disk.dsk      bootable
     python3 build_dos_disk.py ALFMUSIC.dsk                                without DOS
@@ -9,7 +9,7 @@ disk image of yours. Without it, boot any DOS 3.3 disk, insert this one and type
 
   HELLO        start menu (hello.bas.txt)          README    description (README.TXT)
   MIDI2ALF     converter, Applesoft part           MIDIKERN  converter, 6502 part
-  PLAYER8      player, started with BRUN           *.MID     examples from midi_examples.py
+  MP8          player, started with BRUN           *.MID     examples from midi_examples.py
   SONG/SAMPLE/M: files                             music for the player
 
 Documentation: "5 Converters and Tools.pdf", section 10; "4 Player 8 Manual and Internals.pdf", section 7
@@ -64,7 +64,7 @@ def build(dos=None):
     assert end in src
     d.basic("MIDI2ALF", REM(src.replace(end, 'HIMEM: 38400: PRINT D$;"RUN HELLO,D1"')))
     d.binary("MIDIKERN", 0x2500, kern)
-    d.binary("PLAYER8", *build_player.dos_file("en"))
+    d.binary("MP8", *build_player.dos_file("en"))
 
     music = {}
     with tempfile.TemporaryDirectory() as tmp:

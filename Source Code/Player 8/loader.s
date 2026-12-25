@@ -1,4 +1,4 @@
-; Player 8 for the ALF MC16 - part 1: loader, assignment to the cards, preparation of the event stream
+; MP8 (Music Player 8) for the ALF MC16 - part 1: loader, assignment to the cards, preparation of the event stream
 ;
 ; Documentation: "4 Player 8 Manual and Internals.pdf"
 ;   loading a song (HOLEN, SLAD)       section 4, figure 2
@@ -6,7 +6,10 @@
 ;   mixtures of two samples            section 5 (GLEICH, MISCH)
 ;   memory map                         section 6, figure 4
 ; File format: "2 MC16 Song and Sample Format.pdf", section 4 (codes $00-$90: table 3)
-; Runs at $F100-$FDFF, which is always visible; bank 1 holds menu.s and alf_player.s, bank 2 samples.
+; With a language card it runs at $F100-$FDFF, which is always visible; bank 1 holds menu.s and alf_player.s,
+; bank 2 samples. With 48K all of this lies at the end of main memory. build_player.py assembles both forms and
+; sets PROG, TEIL2, BNKA, BNKB, LCANF, BUF, DIR and DIRG; setup.s chooses the form at the start.
+; Songs for 128K (MC16SONG4) lie half in main and half in auxiliary memory, at the same addresses.
 ;
 ; Label names are abbreviated German words. A few that help: HOLEN = fetch, SUCHE = search,
 ; OEFFNE = open, LESEN = read, KARTE = card, STIMME = voice, SPUR = track, LAUT = volume,
@@ -55,7 +58,6 @@ WAHL   = $B3              ; selected entry
 LN     = $B4              ; number of songs in the list
 ART    = $B5
 LOOP   = $B6
-CP2    = $B7              ; head position of the other drive
 PAN    = $99              ; 0: lowest slot is left, 1: right
 VN     = $9A              ; number of voices
 TN     = $9B              ; number of sample tracks
@@ -71,6 +73,18 @@ S1     = $A6
 S2     = $A7
 T1     = $A8
 K1     = $A9
+BNK    = $90              ; bank being processed: 0 main, 1 auxiliary
+BTB    = $91              ; page of the bank table for the engine; STILLE = song in main memory only
+NLW    = $92              ; drive and
+NCS    = $93              ; controller (slot * 16) to change to
+BED    = $94              ; memory class a song needs
+MEM    = $98              ; memory class of the computer: 0 = 48K, 1 = 64K, 2 = 128K (set by setup.s)
+NPL    = $95              ; last step of the page order that is used
+STUFE  = $96              ; clock: steps of the page order per entry (1 or 2), 0 = no clock
+INF    = $97              ; <>0: four lines of text follow the song data
+ZT1    = $28              ; clock digits, as in the engine: seconds, tens, minutes
+ZT2    = $29
+ZT3    = $2A
 SPG    = $50              ; first page of each sample (24)
 NAM    = $70              ; name to search for (21)
 ; Tables in front of the sample engine ($0900-$0964)
@@ -88,58 +102,43 @@ MXB    = $094A
 MXS    = $094F
 VNEU   = $0954            ; per voice: note has just started
 VPT    = TPOS-VPOS
-BUF    = $FE00
 TSL    = $0200
 HDR    = $2300            ; song header while loading, afterwards silence again
-DIR    = $BA00            ; directory: track, sector, kind, 21 characters
 DIRMAX = 64
-DIRG   = $BB              ; first page a song must not reach (end+1)
-; Kinds: 0 song, 1 ALF song, 2 sample, 3 test song
-; ==================== Part 1: $F100, always visible ====================
-       ORG $F100
-START  JSR VORGAB         ; started by the boot sector
-       JSR BANK1          ; part 2 from track 3 to $D000 (bank 1)
-       LDA #3
-       STA LT
-       LDA #15
-       STA LS
-       LDA #$D0
-       STA $27
-STA1   LDA #0
-       STA $26
-       JSR RDSEC          ; increments $27 itself
-       DEC LS
-       BPL STA1
-       JMP ANFANG
-; Entry for the DOS 3.3 version: dos_start.s has already copied part 2
-STARTD JSR VORGAB
-       JSR BANK1
-       JMP ANFANG
-; Default settings
-VORGAB LDA #3
+; Directory DIR: track, sector, kind, 21 characters. Kinds: 0 song, $10 song for 48K, $20 song for 128K,
+; 1 ALF song, 2 sample, 3 test song. A song must stay below page DIRG-1.
+; ==================== Part 1 ====================
+       ORG PROG
+; setup.s has copied all parts to their places
+START  LDA #3             ; default settings
        STA NC
        LDA #2
        STA ST
-       LDA #0
-       STA WDH
-       STA PAN
-       STA LW
-       LDA #80            ; head position of drive 2 is unknown
-       STA CP2
-       RTS
+       LDX #15            ; head position of the other drives is unknown
+       LDA #80
+VO1    STA POS,X
+       DEX
+       BPL VO1
+       INX                ; 0
+       STX WDH
+       STX PAN
+       STX LW
+       JSR BANK1
+       JMP ANFANG
 ; Bank 1 of the language card: menu and ALF player
-BANK1  BIT $C08B          ; BIT: A is preserved
-       BIT $C08B
+BANK1  BIT BNKA           ; BIT: A is preserved
+       BIT BNKA
        RTS
 ; Bank 2 of the language card: samples
-BANK2  BIT $C083
-       BIT $C083
+BANK2  BIT BNKB
+       BIT BNKB
        RTS
 MENUE  JSR BANK1
        JMP MENU
 ; Play a song with samples: the engine needs bank 2 (samples)
 SPIELS JSR BANK2
        JSR GO
+       JSR HAUPT          ; the last page may have been in the other bank
        JMP BANK1
 PRINTB JSR BANK1          ; Show a message from bank 1, then return to bank 2
        JSR PRINT
@@ -154,19 +153,58 @@ INBUF  LDA #0
        LDA #>BUF
        STA $27
        JMP RDSEC
-; Select drive A (0/1)
-LAUFW  CMP LW
-       BEQ LAE
+; Change to drive NLW of the controller NCS (slot * 16)
+LAUFW  JSR POSX           ; remember the head position
+       LDA CP
+       STA POS,X
+       JSR MOTAUS
+       LDA NCS
+       STA $2B
+       LDA NLW
        STA LW
-       LDX CP
-       LDA CP2
+       JSR POSX
+       LDA POS,X
        STA CP
-       STX CP2
-LAE    LDA LW
-       CLC
-       ADC $2B
+       TXA                ; X = slot * 2 + drive
+       LSR A
+       ORA #$C0
+       STA $F7            ; ROM routine of this controller, see boot.s
+       LDA $2B
+       ORA LW
        TAX
        LDA $C08A,X
+       RTS
+POSX   LDA $2B
+       LSR A
+       LSR A
+       LSR A
+       ORA LW
+       TAX
+       RTS
+POS    DB 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+; Access to the banks of a IIe with 128K. On other computers these addresses do nothing.
+HAUPT  STA $C002          ; read and write main memory
+       STA $C004
+       STA $C000          ; 80STORE off
+       RTS
+HILF   STA $C003          ; read and write auxiliary memory
+       STA $C005
+       RTS
+; Copy the pages A to X-1 from main to auxiliary memory, same addresses
+KOPB   STA PTR+1
+       STX TMP
+       LDY #0
+       STY PTR
+       STA $C005
+KB1    LDA (PTR),Y
+       STA (PTR),Y
+       INY
+       BNE KB1
+       INC PTR+1
+       LDA PTR+1
+       CMP TMP
+       BNE KB1
+       STA $C004
        RTS
 ; Is a readable disk turning? Carry = no
 DISKDA LDX $2B
@@ -254,9 +292,45 @@ FW1    LDA $C000
        LDX #$FF
        TXS
        JMP MENUE
-FGROSS LDA #<TGROSS
+FGROSS LDA #<TGROSS       ; too large for this computer
        LDX #>TGROSS
-       BNE FMELD
+       JSR PRINTB
+       LDA MEM
+       JSR KBYTE
+       STA ZGROSS
+       STX ZGROSS+1
+       STY ZGROSS+2
+       JMP FWART
+FKLEIN LDA #<TKLEIN       ; needs class BED
+       LDX #>TKLEIN
+       JSR PRINTB
+       LDA BED
+       JSR KBYTE
+       STA ZBED
+       STX ZBED+1
+       STY ZBED+2
+       LDA MEM
+       JSR KBYTE
+       STA ZDA
+       STX ZDA+1
+       STY ZDA+2
+       JMP FWART
+; Digits of the memory size of class A in A, X, Y
+KBYTE  STA TMP
+       ASL A
+       ADC TMP
+       TAX
+       LDA KBZ+2,X
+       TAY
+       LDA KBZ+1,X
+       PHA
+       LDA KBZ,X
+       STA TMP
+       PLA
+       TAX
+       LDA TMP
+       RTS
+KBZ    DB $A0,$B4,$B8,$A0,$B6,$B4,$B1,$B2,$B8   ; 48, 64, 128
 FFORM  LDA #<TFORM
        LDX #>TFORM
 FMELD  JSR PRINTB
@@ -316,11 +390,13 @@ LESEN  LDA LEN+1          ; rest of the first sector: at most 256-BO
        CMP LEN            ; 255-BO >= LEN ?
        BCC LE1
        LDA LEN
-       JMP KOPIE
+       JMP LE4
 LE1    LDA #0
        SEC
        SBC BO
        JSR KOPIE
+       LDA #0
+       STA BO
 LE2    LDA LEN+1
        BEQ LE3
        LDA ZIEL
@@ -335,11 +411,153 @@ LE3    LDA LEN
        BEQ LEE
        LDA #0
        STA SQ
-       STA BO
        LDA #>BUF
        STA SQ+1
        JSR NSEK
        LDA LEN
+LE4    PHA                ; BO: next byte in the buffer, for the text behind the data
+       JSR KOPIE
+       PLA
+       CLC
+       ADC BO
+       STA BO
+       RTS
+; Copy A pages from BUF+BO and the following sectors to page X of bank Y (songs for 128K)
+LESENB STX ZIEL+1
+       STY BNK
+       STA LEN+1
+       LDA #0
+       STA ZIEL
+       STA LEN
+LB1    LDA LEN
+       ORA LEN+1
+       BEQ LEE
+       LDA BO
+       BNE LB2
+       STA SQ             ; the buffer is used up
+       LDA #>BUF
+       STA SQ+1
+       JSR NSEK
+LB2    LDA LEN+1          ; 256-BO bytes, but at most LEN
+       BNE LB3
+       LDA BO
+       EOR #$FF
+       CMP LEN
+       BCC LB3
+       LDA LEN
+       BNE LB4
+LB3    LDA #0
+       SEC
+       SBC BO
+LB4    PHA
+       LDX BNK
+       STA $C004,X        ; the disk routine needs main memory, so only this copy writes to the other bank
+       JSR KOPIE
+       STA $C004
+       PLA
+       CLC
+       ADC BO
+       STA BO
+       JMP LB1
+; Four lines of 40 characters behind the song data -> screen lines 20-23; without text the lines become empty
+TEXT   LDA #$50
+       LDX #6
+TX1    STA ZIEL
+       STX ZIEL+1
+       LDA INF
+       BEQ TX2
+       LDA #40
+       STA LEN
+       LDA #0
+       STA LEN+1
+       STA BNK
+       JSR LB1
+       LDA ZIEL
+       SEC
+       SBC #40
+       STA ZIEL
+       JMP TX4
+TX2    LDY #39
+       LDA #$A0
+TX3    STA (ZIEL),Y
+       DEY
+       BPL TX3
+TX4    LDX ZIEL+1
+       LDA ZIEL
+       EOR #$80
+       BMI TX1            ; second line on this page
+       INX
+       CPX #8
+       BNE TX1
+       RTS
+; Hexadecimal digit A -> value
+HEX    CMP #58
+       BCC HX1
+       SBC #7
+HX1    AND #15
+       RTS
+; Tables for the clock: BUF seconds, $0200 tens, $0100 minutes, entry X = step X-1 of the page order. The times
+; (4 bits, seconds until the next step or pair of steps) lie behind the page order.
+UHRTAB LDA #$B0
+       STA ZT1
+       STA ZT2
+       STA ZT3
+       LDY NPL
+       INY                ; first entry
+       LDX #0
+UH1    INX
+       LDA ZT1
+       STA BUF,X
+       LDA ZT2
+       STA $0200,X
+       LDA ZT3
+       STA $0100,X
+       DEX                ; X = step
+       CPX NPL
+       BEQ UH9
+       TXA
+       INX
+       STX S1
+       LSR A              ; C = 1: odd step
+       LDX STUFE
+       DEX
+       BEQ UH2            ; one entry for each step
+       BCC UH5            ; one entry for two steps: counts behind the second
+       LSR A
+UH2    LDA ORD,Y
+       BCC UH3A           ; first entry in the upper half of the byte
+       INY
+       BCS UH3B
+UH3A   LSR A
+       LSR A
+       LSR A
+       LSR A
+UH3B   AND #15
+       STA TMP
+UH4    DEC TMP
+       BMI UH5
+       INC ZT1
+       LDA ZT1
+       CMP #$BA
+       BCC UH4
+       LDA #$B0
+       STA ZT1
+       INC ZT2
+       LDA ZT2
+       CMP #$B6
+       BCC UH4
+       LDA #$B0
+       STA ZT2
+       INC ZT3
+       BNE UH4
+UH5    LDX S1
+       BNE UH1
+UH9    LDA #$B0
+       STA ZT1
+       STA ZT2
+       STA ZT3
+       RTS
+GESAMT DB 0,0,0,0         ; length of the song, m:ss
 ; Copy A bytes (1-255, 0 = 256) from BUF+BO to ZIEL, advance pointers
 KOPIE  STA CNT
        LDX BO
@@ -370,13 +588,27 @@ KO3    LDA LEN
 ; ---- Load song DI: format with samples ----
 HOLEN  JSR BANK2
        JSR OEFFNE
-       LDX #8             ; check the format name
+       LDX #7             ; check the format name
 HO1    LDA BUF+4,X
        CMP KENN,X
        BNE HOF
        DEX
        BPL HO1
-       LDX #0
+       LDA BUF+12         ; version 3, or 4 for 128K
+       SEC
+       SBC #51
+       CMP #2
+       BCS HOF
+       ASL A
+       STA BED
+       LDX #STILLE
+       STX BTB
+       LDX #255
+       STX NPL
+       INX
+       STX STUFE
+       STX INF
+       STX GESAMT
        STX EK
        STX VN
        STX TN
@@ -394,6 +626,45 @@ HO3    LDY #0
        STA EK
 HO4    CMP #68            ; D = DATEN (data)
        BEQ HO8
+       CMP #66            ; B = BEDARF=48, 64 or 128 (memory needed)
+       BNE HO4A
+       LDA BUF+7,X
+       LSR A              ; first digit 4, 6 or 1
+       AND #3
+       TAY
+       LDA KLT,Y
+       STA BED
+       BPL HO7
+HO4A   LDA BUF,X
+       CMP #73            ; I = INFO (text behind the song data)
+       BNE HO4B
+       STA INF
+HO4B   CMP #90            ; Z = ZEIT=m:ss,n,hh: length, steps per entry of the clock, last step (hexadecimal)
+       BNE HO4C
+       LDA BUF+10,X
+       AND #15
+       STA STUFE
+       LDA BUF+12,X
+       JSR HEX
+       ASL A
+       ASL A
+       ASL A
+       ASL A
+       STA NPL
+       LDA BUF+13,X
+       JSR HEX
+       ORA NPL
+       STA NPL
+       LDY #0
+HO4D   LDA BUF+5,X
+       ORA #$80
+       STA GESAMT,Y
+       INX
+       INY
+       CPY #4
+       BNE HO4D
+       BEQ HO7            ; X is still in the same line
+HO4C   LDA BUF,X
        CMP #83            ; S: first slot
        BNE HO7
        LDA BUF+1,X
@@ -428,7 +699,11 @@ HO9    TXA                ; is behind the end of the line
 HO7    JSR ZEILE
        BCC HO3
 HOF    JMP FFORM
-HO8    JSR ZEILE          ; behind DATEN: number of code pages, length, data
+HOK    JMP FKLEIN
+HO8    LDA MEM
+       CMP BED
+       BCC HOK
+       JSR ZEILE          ; behind DATEN: number of code pages, length, data
        LDA BUF,X
        STA SEITEN
        CLC
@@ -442,18 +717,27 @@ HO8    JSR ZEILE          ; behind DATEN: number of code pages, length, data
        CLC
        ADC #3
        STA BO
+       LDA BUF+12
+       CMP #52
+       BEQ HO13
        JSR PLATZ
        JSR LESEN
        LDX #0             ; page order: page numbers from 0 -> memory pages
-HO12   LDA ORD,X
+HO12   CPX NPL            ; behind the last step: times for the clock, see UHRTAB
+       BEQ HO12A
+       BCS HO12B
+HO12A  LDA ORD,X
        CLC
        ADC #STROM
        STA ORD,X
-       TXA                ; table of following pages: every page points to itself
+HO12B  TXA                ; table of following pages: every page points to itself
        STA NXT,X
        INX
        BNE HO12
-       LDA #$D0
+       BEQ HO16
+HO13   JSR LADE4
+HO16   JSR TEXT
+       LDA #LCANF
        STA LCP
 ; load the samples named in the header, one by one
 SA1    JSR NAMEN0
@@ -512,6 +796,63 @@ SA6    STA HDR,X
        STA ALT
        JMP BANK1
 FEHLT1 JMP FEHLT
+; Song for 128K: half of the code pages and half of the value pages in each bank, at the same addresses.
+; The engine reads both banks alike; the table on page BTB holds the bank for each step of the page order.
+LADE4  LSR SEITEN         ; the number of pages is even
+       LDA SEITEN
+       CLC
+       ADC #STROM
+       STA VLS
+       ADC SEITEN
+       STA BTB
+       ADC #1
+       STA MP
+       CMP #DIRG
+       BCS HOG1
+       LDA #1
+       LDX #>ORD
+       LDY #0
+       JSR LESENB
+       LDA SEITEN
+       LDX #STROM
+       LDY #0
+       JSR LESENB
+       LDA SEITEN
+       LDX #STROM
+       LDY #1
+       JSR LESENB
+       LDA SEITEN
+       LDX VLS
+       LDY #0
+       JSR LESENB
+       LDA SEITEN
+       LDX VLS
+       LDY #1
+       JSR LESENB
+       LDA BTB
+       STA PTR+1
+       LDY #0
+       STY PTR
+L41    CPY NPL
+       BEQ L40
+       BCS L43
+L40    LDX #0             ; page number -> memory page and bank
+       LDA ORD,Y
+       CMP SEITEN
+       BCC L42
+       SBC SEITEN
+       INX
+L42    CLC
+       ADC #STROM
+       STA ORD,Y
+       TXA
+       STA (PTR),Y
+L43    TYA                ; table of following pages: every page points to itself
+       STA NXT,Y
+       INY
+       BNE L41
+       RTS
+HOG1   JMP FGROSS
 ; Is there room for LEN bytes from page ORD? Sets ZIEL and MP
 PLATZ  LDA #0
        STA ZIEL
@@ -585,7 +926,7 @@ SA8A   DEX
        STA LEN+1
        ADC #0
        STA NP             ; pages
-       CLC                ; does it fit into the language card ($D000-$F0FF)?
+       CLC                ; does it fit into the language card ($D000-$F0FF)? With 48K never
        ADC LCP
        BCS SA9
        CMP #$F2
@@ -645,22 +986,6 @@ HOLALF JSR BANK2
        JSR MOTAUS
        JMP BANK1
 ; ---- Assignment to the cards ----
-; Card X (0 = first slot) <-> position 0 = left ... for NC cards; PAN reverses
-KARTE  TXA
-       LDY PAN
-       BEQ KA1
-       STX TMP
-       CLC
-       LDA NC
-       SBC TMP            ; NC-1-X
-KA1    LDY NC             ; 2 cards: left and right, 1 card: middle
-       CPY #2
-       BNE KA2
-       ASL A
-KA2    CPY #1
-       BNE KA3
-       LDA #1
-KA3    RTS
 ; Card A (0 = left) -> slot, counted from the first slot
 STECK  LDX PAN
        BEQ ST1
@@ -921,6 +1246,23 @@ MI3    LDA #1
 MI4    RTS
 ; Collect all pairs of samples that start together on one DAC (at most 5)
 GLEICH JSR SANF
+       JSR GL1
+       LDA BTB
+       CMP #STILLE
+       BEQ GLE
+       LDA #9             ; the tables lie in the switched area: take them along and back
+       LDX #10
+       JSR KOPB
+       JSR HILF
+       JSR SANF
+       JSR GL1
+       STA $C004          ; read auxiliary, write main memory
+       LDX #0
+GL0    LDA $0900,X
+       STA $0900,X
+       INX
+       BNE GL0
+       JMP HAUPT
 GL1    LDY #0
        LDA (PTR),Y
        SEC
@@ -940,10 +1282,21 @@ GL1    LDY #0
        INC MXN
 GL2    JSR WEITER
        BCC GL1
-       RTS
+GLE    RTS
 ; Replace the logical voices and tracks in the event stream by ports and start pages.
 ; The duration of every entry stays the same, so the song stays in time.
 BINDE  JSR SANF
+       JSR BI1
+       LDA BTB
+       CMP #STILLE
+       BEQ BIE
+       LDA #9
+       LDX #10
+       JSR KOPB
+       JSR HILF
+       JSR SANF
+       JSR BI1
+       JMP HAUPT
 BI1    LDY #0
        LDA (PTR),Y
        BMI BLAUT
@@ -1088,9 +1441,16 @@ VERSCH        LDA EST
        STA TMP
        LDA EST
        STA ALT
-       LDA #STROM
+       JSR SCHIEB
+       LDA BTB
+       CMP #STILLE
+       BEQ SOX
+       JSR HILF
+       JSR SCHIEB
+       JMP HAUPT
+SCHIEB LDA #STROM
        LDX SEITEN
-SCHIEB STA PTR+1
+       STA PTR+1
        STX CNT
        LDY #0
        STY PTR
@@ -1238,7 +1598,8 @@ OUT    STX OUT1+1         ; A to $C0xx, without a read access to the card
 OUT1   STA $C0A0
        RTS
 CTL    DB $36,$76,$B6
-KENN   DB "MC16SONG3"
+KLT    DB 2,0,0,1         ; memory class for the first digit of BEDARF
+KENN   DB "MC16SONG"
 KENS   DB "MC16SMP"
 KSPUR  DB 0,0,0,0,0,1,0,1,2      ; card for each position: tracks, 1/2/3 cards
 KSTIM  DB 0,0,0,0,1,1,0,1,2      ; the same for voices

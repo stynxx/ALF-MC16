@@ -9,9 +9,9 @@ W=programm/tools
 [ "$(uname)" = Darwin ] && S=programm/symbol.icns || S=programm/symbol.png
 "$UMG/bin/python" -m PyInstaller --noconfirm --clean --log-level ERROR --windowed --name "MC16 Disk Studio" \
   --icon "$PWD/$S" --osx-bundle-identifier de.mc16.diskstudio --paths programm --paths $W \
-  --hidden-import mc16konv --hidden-import mc16werkzeug --hidden-import midi2alf --hidden-import alf --hidden-import alfdrums --hidden-import prodos \
+  --hidden-import mc16konv --hidden-import mc16werkzeug --hidden-import midi2alf --hidden-import alf --hidden-import alfdrums --hidden-import prodos --hidden-import original \
   --exclude-module scipy --exclude-module tkinter --exclude-module PySide6.QtNetwork --exclude-module PySide6.QtQml --exclude-module PySide6.QtQuick \
-  --add-data "$PWD/$W/Samples:Samples" --add-data "$PWD/$W/player_system.bin:." --add-data "$PWD/programm/symbol.png:." \
+  --add-data "$PWD/$W/Samples:Samples" --add-data "$PWD/$W/player_system.bin:." --add-data "$PWD/$W/player_system_en.bin:." --add-data "$PWD/programm/symbol.png:." \
   --distpath .bau/fertig --workpath .bau/arbeit --specpath .bau programm/main.py \
   || fehler "Die App konnte nicht gebaut werden. Bitte die Meldungen darüber schicken." "The app could not be built. Please send the messages above."
 Z="MC16 Disk Studio"; [ "$(uname)" = Darwin ] && Z="$Z.app"

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-# Converter for Player 8: MIDI, Amiga MOD and ALF -> songs with samples (MC16SONG3), or ALF format with --alf.
+# Converter for Player 8: MIDI, Amiga MOD and ALF -> songs with samples (MC16SONG3, MC16SONG4 for 128K), or ALF format with --alf.
 #
 # Documentation: "5 Converters and Tools.pdf"
 #   options                          section 3
 #   aus_midi()   from MIDI           section 4
 #   aus_mod()    from Amiga modules  section 5
 #   aus_alf()    from ALF songs      section 6
-#   packe()      fitting into 45 KB  section 7
+#   packe()      fitting into memory section 7
 # Output format: "2 MC16 Song and Sample Format.pdf", sections 3 and 4
 #
 # All sources are first turned into the intermediate form Stueck (timelines); packe() then searches the
@@ -23,6 +23,8 @@ QUELLE: .mid, .mod, .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --son
   --wav              Hoerprobe schreiben (braucht numpy)
   --song TEXT        aus Disketten nur Songs, deren Name TEXT enthaelt
   --titel TEXT       Titel und Dateiname vorgeben
+  --text "A|B|C|D"   Beschreibung, die der Player unter der Liste zeigt: bis zu 4 Zeilen mit 40 Zeichen. Ohne Angabe
+                     kommt sie aus der Datei (MOD: Namen der Instrumente, MIDI: Texte und Spurnamen, ALF: Titelzeilen).
   --samples 1,3      MOD: diese Instrumente als Sample spielen      --toene 2,5   MOD: diese als Rechteckton
   --ohne-samples     alles mit Rechtecktoenen, ohne Schlagzeug-Samples
   --oktave N         alle Rechtecktoene um N Oktaven verschieben (-3 bis 3)
@@ -30,11 +32,15 @@ QUELLE: .mid, .mod, .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --son
                      dadurch kuerzer wird. Ohne Angabe geschieht das nur, wenn der Speicher reicht.
   --einfach          MOD: keine Zusatzwellen, von Akkorden nur der tiefste Ton
   --ohne-instrumente 5,18      MOD: diese Instrumente weglassen
-  --ohne-kanaele 1             MOD: diese Kanaele weglassen
+  --ohne-kanaele 1             MOD, MIDI: diese Kanaele weglassen (MIDI: 1-16, Schlagzeug = 10)
+  --ziel 64          Speicher des Rechners: 48, 64 oder 128 (KB). Mehrere Fassungen auf einmal: --ziel 48,64,128. Der Player
+                     zeigt den Song nur einmal und nimmt die Fassung, die am besten passt.
+  --von S, --bis S   nur diesen Ausschnitt umwandeln (Sekunden in der Originaldatei, auch mit Komma: 12.5)
   --sekunden N       hoechstens N Sekunden umwandeln"""
 
 import sys
 import os
+import re
 import struct
 import math
 import argparse
@@ -63,11 +69,48 @@ def sauber(s):
     ).strip()
 
 
+def zeile(s):
+    """Text in the characters of the II+"""
+    return __import__("midi2alf").clean(s).strip()
+
+
+def umbruch(absaetze):
+    """Paragraphs -> at most 4 lines of 40 characters"""
+    import textwrap
+
+    return [z for a in absaetze if a for z in textwrap.wrap(a, 40)][:4]
+
+
+def text_mod(ins):
+    """Description from the names of the instruments: authors use them for messages. Names of instruments without
+    sound and names that look like a message come first, the real names of instruments behind them"""
+    N = [(zeile(x["name"]), x["len"]) for x in ins[1:]]
+    N = [(re.sub(r"^ST-\w\w:", "", n), l) for n, l in N]
+    N = [(n, l) for n, l in N if re.search(r"[A-Z0-9]", n)]
+    botschaft = lambda n, l: not l or re.search(r"^#|\bBY\b|\(C\)|[!?*]| .* ", n)
+    b = any(botschaft(*x) for x in N)
+    # a message often runs through several names: all names with a space belong to it
+    B = [n for n, l in N if botschaft(n, l) or (b and " " in n)]
+    return umbruch([" ".join(B), ", ".join(dict.fromkeys(n for n, l in N if n not in B))])
+
+
+def text_midi(ev, titel):
+    """Description from the texts of a MIDI file: copyright, texts, names of the tracks"""
+    T = {1: [], 2: [], 3: []}
+    for e in ev:
+        if e[3] == 0xFF and e[4] in T:
+            x = zeile(bytes(e[5]).decode("latin-1"))
+            if re.search(r"[A-Z0-9]", x) and x not in T[e[4]] and x != zeile(titel):
+                T[e[4]].append(x)
+    return umbruch(T[2] + T[1][:8] + [", ".join(T[3])])
+
+
 class Stueck:
     """Intermediate form: timelines for voices and tracks, independent of memory and time grid (Document 5, figure 2)"""
 
     def __init__(s, titel):
         s.titel = titel
+        s.text = []  # description, up to 4 lines
         s.ton = []
         s.laut = []
         s.spiel = []
@@ -156,7 +199,7 @@ def sparen(st):
         )
 
 
-def packe(st):
+def packe(st, system=64):
     """Find the finest resolution and the best section length that fit into memory (Document 5, section 7)"""
     bestes = None
 
@@ -166,12 +209,14 @@ def packe(st):
             g = [x for x in g if x < ende - 0.05]
             E = [e for e in st.ereignisse(r, stufe, g) if e[0] < ende]
             try:
-                f = mw.song_datei(st.titel, st.stereo, st.spuren, st.samples, E, g, ende)
+                f = mw.song_datei(st.titel, st.stereo, st.spuren, st.samples, E, g, ende, bedarf=system, text=st.text)
             except Fehler as x:
                 if "Songkopf" in str(x) or "Hoechstens" in str(x):
                     raise
                 continue
-            so, hs, lc, ok = mw.groesse(f, st.daten)
+            so, hs, lc, ok = mw.groesse(f, st.daten, system)
+            if ok and system == 64 and mw.groesse(f, st.daten, 48)[3]:
+                f = f.replace(b"BEDARF=64", b"BEDARF=48", 1)
             if ok and (best is None or so < best[1]):
                 best = (f, so, hs, lc)
         return best
@@ -195,7 +240,7 @@ def packe(st):
             hi = m
     if not b:
         raise Fehler("passt nicht in den Speicher")
-    st.info.append(f"zu lang fuer 64K: auf {G[lo]:.0f} von {st.ende:.0f} s gekuerzt")
+    st.info.append(f"zu lang fuer {system}K: auf {G[lo]:.0f} von {st.ende:.0f} s gekuerzt")
     return b, 0.04, 12, G[lo]
 
 
@@ -314,10 +359,13 @@ def aus_midi(pfad, o):
     notes = [n for n in notes if n["ch"] not in dop]
     if not notes:
         raise Fehler("keine Noten")
+    if all(n["ch"] + 1 in o.ohne_kanaele for n in notes):
+        raise Fehler("alle Instrumente oder Kanaele sind weggelassen")
     st = Stueck(
         sauber(([x for x in names if x.strip()] or [os.path.splitext(os.path.basename(pfad))[0]])[0])[:30]
         or "MIDI"
     )
+    st.text = text_midi(ev, st.titel)
     if dop:
         st.info.append("doppelte Kanaele entfallen: " + ", ".join(str(c + 1) for c in sorted(dop)))
     tempo = [(0, 0.0, 500000)]
@@ -335,6 +383,21 @@ def aus_midi(pfad, o):
     takt = div * 4 * sig[0] // sig[1]
     erst -= erst % takt
     z0 = sek(erst) - 0.05
+    notes = [n for n in notes if n["ch"] + 1 not in o.ohne_kanaele]
+    if o.von or o.bis < 1e8:  # part of the piece, times counted from the first bar
+
+        def tick(z):
+            t0, z1, q = tempo[bisect.bisect_right([x[1] for x in tempo], z) - 1]
+            return round(t0 + (z - z1) * 1e6 * div / q)
+
+        a, e = tick(sek(erst) + o.von), tick(sek(erst) + o.bis) if o.bis < 1e8 else 1 << 60
+        # drums only if they start inside; a tone that sounds at the cut starts there
+        notes = [n for n in notes if n["ts"] < e and (n["ts"] >= a or (n["ch"] != 9 and n["te"] > a + div // 8))]
+        if not notes:
+            raise Fehler("keine Noten in diesem Ausschnitt")
+        for n in notes:
+            n["ts"], n["te"] = max(a, n["ts"]), min(e, n["te"])
+        z0 = sek(a) - 0.05
     perc = [n for n in notes if n["ch"] == 9]
     mel = [n for n in notes if n["ch"] != 9]
     top = max(n["amp"] for n in notes) or 1
@@ -402,7 +465,13 @@ def aus_midi(pfad, o):
     letzte = max(n["te"] for n in notes)
     st.ende = sek(letzte) - z0 + 0.6
     st.teile = [
-        [0] + [sek(erst + k * takt * g) - z0 - 0.006 for k in range(1, (letzte - erst) // (takt * g) + 1)]
+        [0]
+        + [
+            z
+            for k in range(1, (letzte - erst) // (takt * g) + 1)
+            for z in [sek(erst + k * takt * g) - z0 - 0.006]
+            if z > 0.1
+        ]
         for g in (1, 2, 4, 8)
     ] + [[0]]
     return st
@@ -883,7 +952,8 @@ def aus_mod(pfad, o):
     M = lies_mod(open(pfad, "rb").read())
     I = M["ins"]
     st = Stueck(sauber(M["titel"] or os.path.splitext(os.path.basename(pfad))[0])[:30] or "MOD")
-    maxs = min(o.sekunden or 420, 420)
+    st.text = text_mod(M["ins"])
+    maxs = min(o.bis, o.von + 420)
     A = []
     pos = []
     for t, K, p in spiele_mod(M, maxs):
@@ -906,6 +976,13 @@ def aus_mod(pfad, o):
             pos.append((t, p))
     if not A:
         raise Fehler("leeres Modul")
+    if o.von:
+        A = [x for x in A if x[0] >= o.von - 1e-6]
+        if not A:
+            raise Fehler("der Ausschnitt beginnt hinter dem Ende")
+        t0 = A[0][0]
+        A = [(t - t0, z) for t, z in A]
+        pos = [(t - t0, p) for t, p in pos if t >= t0]
     if not any(v > 0 for _, Z in A for _, _, v, _, _ in Z):
         raise Fehler("alle Instrumente oder Kanaele sind weggelassen")
     ende = A[-1][0] + 0.02
@@ -968,6 +1045,8 @@ def aus_mod(pfad, o):
                 st.gestimmt = getattr(st, "gestimmt", []) + [f"{i} ({-100*d:+.0f})"]
     # ---- Select and convert samples: frequent ones first, while there is room ----
     kurz = "".join(c for c in st.titel if c.isalnum())[:3].ljust(3, "X")
+    if o.system != 64:  # other samples than the version for 64K
+        kurz = kurz[:2] + {48: "4", 128: "8"}[o.system]
     wunsch = []
     schlaege = []  # (time, channel, key, duration until the next note)
     for c in range(M["kan"]):
@@ -1035,7 +1114,7 @@ def aus_mod(pfad, o):
             roh[k] = (x, (max(map(abs, x)) or 1) / (0.35 + 0.65 * min(1, spitze[k] / mxs)))
         return roh
 
-    roh = schneide(75)
+    roh = schneide({48: 45, 64: 75, 128: 85}[o.system])
     ersatz = {}
     for k in zahl:
         if k not in roh:
@@ -1238,7 +1317,8 @@ def aus_alf(d, name, o):
     D = {} if o.ohne_samples else alfdrums.find_drums(d, i)
     i["card"] = "mc16"
     st = Stueck(sauber(name)[:30])
-    maxs = o.sekunden or 400
+    st.text = [zeile(x)[:40] for x in i["titles"]] if "titles" in i else []
+    maxs = min(o.bis, o.von + 400)
     n = i["n"]
     tick = None
     schl = []
@@ -1252,8 +1332,18 @@ def aus_alf(d, name, o):
         dts += dt
     tick = dts / (k + 1)
     t = 0.05  # even time grid, so that repeats stay equal
+    k0 = math.ceil(o.von / tick)
+    if k0 >= k:
+        raise Fehler("der Ausschnitt beginnt hinter dem Ende")
     for k, (dt, P, new) in enumerate(alf.play(d, i, maxsec=maxs)):
-        t = 0.05 + k * tick
+        if k < k0:
+            for j, p in enumerate(P):
+                if D.get((k, j)) or j in new:
+                    p.trommel = bool(D.get((k, j)))
+            continue
+        if k == k0:
+            new = range(n)  # tones that already sound
+        t = 0.05 + (k - k0) * tick
         for j, p in enumerate(P):
             hit = D.get((k, j))
             if hit:
@@ -1289,7 +1379,13 @@ def aus_alf(d, name, o):
         )
     q = next((int(x.split("(")[1][:-1]) for x in i["listing"] if " QUARTER " in x), 48)
     st.teile = [
-        [0] + [0.05 + tick * q * g * a - 0.004 for a in range(1, int(st.ende / (tick * q * g)) + 1)]
+        [0]
+        + [
+            z
+            for a in range(1, int((st.ende + k0 * tick) / (tick * q * g)) + 1)
+            for z in [0.05 + tick * (q * g * a - k0) - 0.004]
+            if z > 0.1
+        ]
         for g in (3, 4, 8, 16, 32)
         if tick * q * g > 0.4
     ] + [[0]]
@@ -1356,16 +1452,27 @@ def main():
     p.add_argument("--wav", action="store_true")
     p.add_argument("--song")
     p.add_argument("--titel")
+    p.add_argument("--text")
     p.add_argument("--samples", type=zl, default=set())
     p.add_argument("--toene", type=zl, default=set())
     p.add_argument("--ohne-samples", action="store_true")
     p.add_argument("--sekunden", type=float)
+    p.add_argument("--von", type=float, default=0)
+    p.add_argument("--bis", type=float)
     p.add_argument("--oktave", type=int, default=0, choices=range(-3, 4))
     p.add_argument("--einfach", "--einzeltoene", action="store_true")
     p.add_argument("--voller", "--akkorde", action="store_true")
     p.add_argument("--ohne-instrumente", type=zl, default=set())
     p.add_argument("--ohne-kanaele", type=zl, default=set())
+    p.add_argument("--ziel", type=zl, default={64})
     o = p.parse_args()
+    if not o.ziel or o.ziel - set(mw.SYSTEME):
+        p.error("--ziel: 48, 64 oder 128")
+    o.system = 64
+    o.von = max(0, o.von)
+    o.bis = min(o.bis or 1e9, o.von + (o.sekunden or 1e9))
+    if o.bis <= o.von:
+        p.error("--bis muss hinter --von liegen")
     fehler = 0
     jobs = []
     for q in o.quelle:
@@ -1375,8 +1482,11 @@ def main():
             if e in (".mid", ".midi") and o.alf:
                 import midi2alf
 
-                x = midi2alf.convert(q, "mc16")
+                T = [zeile(x) for x in o.text.split("|")] if o.text is not None else text_midi(midi2alf.read_midi(q)[1], nm)
+                x = midi2alf.convert(q, "mc16", titles=(T + [""] * 4)[:4] if any(T) else None, von=o.von, bis=o.bis, ohne=o.ohne_kanaele)
                 [print("   " + z) for z in x[3]]
+                if any(T):
+                    print("   Text: " + "|".join(T[:4]))
                 jobs.append((nm, None, x[0]))
             elif e in (".mid", ".midi"):
                 jobs.append((nm, lambda q=q: aus_midi(q, o), None))
@@ -1406,7 +1516,9 @@ def main():
             D = mw.Diskette(open(o.disk, "rb").read())
         except (OSError, Fehler) as x:
             sys.exit(f"Fehler: {o.disk}: {x}")
-    for nm, f, roh in jobs:
+    # classic ALF songs run on every computer, the others exist once for each memory size
+    jobs = [(*j, z) for j in jobs for z in ([64] if o.alf else sorted(o.ziel))]
+    for nm, f, roh, o.system in jobs:
         try:
             if o.alf and roh is not None:
                 n = "M:" + sauber(o.titel or nm)[:21]
@@ -1424,7 +1536,9 @@ def main():
                     st.ton = [(t, v, max(356, min(63600, round(d / 2**o.oktave)))) for t, v, d in st.ton]
                 if o.titel:
                     st.titel = sauber(o.titel)[:30]
-                return st, packe(st)
+                if o.text is not None:
+                    st.text = [zeile(x)[:40] for x in o.text.split("|")][:4]
+                return st, packe(st, o.system)
 
             st, p = bau()
             if getattr(st, "akkorde", False) and not o.voller and (p[3] < st.ende - 0.5 or p[1] > 0.03):
@@ -1435,11 +1549,14 @@ def main():
             (F, so, hs, lc), r, stufe, ende = p
             name = sauber(o.titel or st.titel or nm)[:21].strip()
             s = mw.song_lesen(F)
+            alle, _, vor = mw.SYSTEME[o.system]
             print(
-                f"SONG {name}: {ende:.0f} s, {len(st.stereo)} Stimmen ({st.stereo}), {len(st.spuren)} Sample-Spuren, {len(F)} Bytes, Speicher {so+hs+lc} von 182 Seiten, Raster {r*1000:.0f} ms"
+                f"{vor}{name}: {ende:.0f} s, {len(st.stereo)} Stimmen ({st.stereo}), {len(st.spuren)} Sample-Spuren, {len(F)} Bytes, Speicher {so+hs+lc} von {alle} Seiten, Raster {r*1000:.0f} ms"
             )
             [print("   " + x) for x in st.info]
-            pf = os.path.join(o.ordner, name.replace("/", "-"))
+            if any(st.text):
+                print("   Text: " + "|".join(st.text))
+            pf = os.path.join(o.ordner, name.replace("/", "-") + ("" if o.system == 64 else f".{o.system}K"))
             open(pf + ".song.bin", "wb").write(F)
             for n, b in st.daten.items():
                 open(os.path.join(o.ordner, f"SAMPLE {n}.bin"), "wb").write(b)
@@ -1448,7 +1565,7 @@ def main():
             if D is not None:
                 alt = bytes(D.d)
                 try:
-                    D.schreibe("SONG " + name, F)
+                    D.schreibe(vor + name, F)
                     for n, b in st.daten.items():
                         D.schreibe("SAMPLE " + n, b)
                 except Fehler:

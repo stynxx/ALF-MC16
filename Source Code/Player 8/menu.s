@@ -1,9 +1,9 @@
-; Player 8 for the ALF MC16 - part 2: menu, directory, card test
+; MP8 (Music Player 8) for the ALF MC16 - part 2: menu, directory, card test
 ;
 ; Documentation: "4 Player 8 Manual and Internals.pdf", section 2 (keys, messages) and section 7 (disk)
-; Runs in bank 1 of the language card at $D000. The screen texts are in texts_de.s and texts_en.s.
-; ==================== Part 2: $D000 in bank 1: menu, directory, card test, ALF player ====================
-       ORG $D000
+; Runs in bank 1 of the language card at $D000, with 48K in main memory. The screen texts are in texts_de.s and texts_en.s.
+; ==================== Part 2: menu, directory, card test, ALF player ====================
+       ORG TEIL2
 ZEILEN = 13               ; visible list lines (screen lines 5-17)
 ANFANG JSR LIESDIR
 MENU   LDX #$FF
@@ -12,64 +12,137 @@ MENU   LDX #$FF
        LDA #$A0
 MCL    STA $0400,X
        STA $0500,X
-       STA $0600,X
+       LDY WAS            ; keep the text of the loaded song (screen lines 20-23)
+       INY
+       BEQ MCL1
+       PHA
+       TXA
+       AND #$7F
+       CMP #$50
+       PLA
+       BCS MCL2
+MCL1   STA $0600,X
        STA $0700,X
-       INX
+MCL2   INX
        BNE MCL
        LDA #<TMENU
        LDX #>TMENU
        JSR PRINT
-       LDA NC
+       LDX #0             ; values in line 1
+       JSR WERTE
+       LDA MEM
+       JSR KBYTE
+       STA ZMEM
+       STX ZMEM+1
+       STY ZMEM+2
+       LDA SEITE
+       BEQ MLI
+; ---- Second page: options, in the area of the list ----
+       LDA #<TOPT
+       LDX #>TOPT
+       JSR PRINT
+       LDX #WPL2-WPL
+       JSR WERTE
+       JMP MSH4
+; Write the settings to the screen. X = 0: line 1, otherwise options page. WPL/WPH: the places
+WERTE  LDA NC
        ORA #$B0
-       STA ZKART
+       JSR WZEICH
+       LDY #0             ; slots
+WR1    CPY NC
+       LDA #$A0
+       BCS WR2
+       TYA
+       ADC ST
+       ORA #$B0
+WR2    JSR WZEICH
+       CPY #3
+       BNE WR1
+       LDA $2B            ; controller
+       LSR A
+       LSR A
+       LSR A
+       LSR A
+       ORA #$B0
+       JSR WZEICH
        LDA LW
        CLC
        ADC #$B1
-       STA ZLAUF
-       LDX #0             ; slots and sides
-MSH1   CPX NC
-       BCS MSH2
-       TXA
-       ADC ST
-       ORA #$B0
-       LDY SPOS,X
-       STA ZSLOTS,Y
+       JSR WZEICH
+       LDA WDH
+       BEQ WR3
+       LDA #4
+WR3    STA TMP
+WR4    LDY TMP            ; yes or no
+       LDA TJN,Y
+       ORA #$80
+       JSR WZEICH
+       INC TMP
+       LDA TMP
+       AND #3
+       BNE WR4
+       CPX #WPL2-WPL
+       BEQ WR9            ; the sides only on the options page
+       LDA #0
+       STA IDX
+WR5    LDX IDX
+       CPX NC
+       BCS WR9
        JSR KARTE
        TAY
        LDA TLMR,Y
-       LDY SPOS,X
+       PHA
+       LDA IDX
+       ASL A
+       TAY
+       PLA
        STA ZSEITE,Y
-MSH2   INX
-       CPX #3
-       BNE MSH1
-       LDA WDH
-       BEQ MSH3
-       LDA #<TEIN
-       LDX #>TEIN
-       JSR PRINT
-MSH3
+       INC IDX
+       BNE WR5
+WR9    RTS
+WZEICH PHA
+       LDA WPL,X
+       STA SCR
+       LDA WPH,X
+       STA SCR+1
+       STY IDX
+       LDY #0
+       PLA
+       STA (SCR),Y
+       LDY IDX
+       INX
+       INY
+       RTS
 MLI    JSR ZEIGL
        LDA LN
        BNE MSH4
        LDA #<TLEER
        LDX #>TLEER
        JSR PRINT
-MSH4
-       STA $C010
+MSH4   STA $C010
 KEY    LDA $C000
        BPL KEY
        STA $C010
-       CMP #$8D
+       LDX SEITE
+       BEQ KEY1
+       CMP #$8D           ; options page: RETURN, ESC and O go back, no arrows
+       BEQ KOPT
+       CMP #$9B
+       BEQ KOPT
+       BNE KEY2
+KEY1   CMP #$8D
        BEQ KRET
        CMP #$8A
        BEQ KAB
        CMP #$8B
        BEQ KAUF
-       CMP #$95
-       BEQ KVOR
+       CMP #$95           ; the II+ has only the arrows left and right
+       BEQ KAB
        CMP #$88
-       BEQ KZUR
-       AND #$DF
+       BEQ KAUF
+KEY2   AND #$DF
+       CMP #$CF           ; O: options
+       BEQ KOPT
        CMP #$CB           ; K: number of cards
        BEQ KKART
        CMP #$D3           ; S: first slot
@@ -80,6 +153,8 @@ KEY    LDA $C000
        BEQ KWDH
        CMP #$C4           ; D: drive
        BEQ KLAUF
+       CMP #$C3           ; C: disk controller
+       BEQ KCONT
        CMP #$CC           ; L: read directory
        BEQ KLES
        CMP #$D4           ; T: card test
@@ -88,15 +163,16 @@ KEY    LDA $C000
        BNE KEY
        JSR INITK
        JMP NEUST
+KOPT   LDA SEITE
+       EOR #1
+       STA SEITE
+       JMP MENU
+SEITE  DB 0               ; 0: songs, 1: options
 KTEST  JMP TEST
 KRET   JMP START1
 KAB    LDA #1
        BNE KSCH
-KVOR   LDA #ZEILEN
-       BNE KSCH
 KAUF   LDA #255
-       BNE KSCH
-KZUR   LDA #256-ZEILEN
 KSCH   CLC                ; move the selection by A, stop at the ends
        ADC WAHL
        CMP LN
@@ -143,9 +219,49 @@ KK1    STX NC
        BCC KNEU
 KLAUF  LDA LW             ; other drive, read the directory
        EOR #1
-       JSR LAUFW
+       STA NLW
+       LDA $2B
+       STA NCS
+KLA1   JSR LAUFW
 KLES   JSR LIESDIR
        JMP MENU
+; Next slot with a Disk II controller, drive 1
+KCONT  LDA $2B
+       STA NCS
+KC1    LDA NCS
+       CLC
+       ADC #$10
+       BPL KC2
+       LDA #$10           ; behind slot 7 comes slot 1
+KC2    STA NCS
+       CMP $2B
+       BEQ KC4
+       JSR DISK2
+       BNE KC1
+KC4    LDA #0
+       STA NLW
+       BEQ KLA1
+; Is there a Disk II controller in slot NCS? Z = yes. Its ROM starts with A2 20 A0 00 A2 03; the routine
+; that boot.s uses starts at $5C with 18 08.
+DISK2  LSR A
+       LSR A
+       LSR A
+       LSR A
+       ORA #$C0
+       STA PTR+1
+       LDA #0
+       STA PTR
+       LDX #4
+DK1    LDY DKO,X
+       LDA (PTR),Y
+       CMP DKW,X
+       BNE DK2
+       DEX
+       BPL DK1
+       LDA #0
+DK2    RTS
+DKO    DB 1,3,5,$5C,$5D
+DKW    DB $20,$00,$03,$18,$08
 ; Sides: card X -> 0-2 (L M R)
 KARTE  TXA
        LDY PAN
@@ -194,9 +310,17 @@ ZG4    STA (SCR),Y
        JSR EINTR
        LDY #2
        LDA (PTR),Y
+       LDX #10            ; song for 128K on a smaller computer: marked
+       CMP #$20
+       BNE ZG4A
+       LDY MEM
+       CPY #2
+       BCC ZG4B
+ZG4A   AND #$0F
        TAX
        LDA TARTLO,X
-       STA KRT
+       TAX
+ZG4B   STX KRT
        LDY #0
 ZG5    LDX KRT            ; "SONG  " or "ALF   "
        LDA TART,X
@@ -241,6 +365,7 @@ S1A    LDA WAHL
        JSR EINTR          ; songs come first in the directory
        LDY #2
        LDA (PTR),Y
+       AND #$0F
        STA ART
        LDA WAHL
        STA DI
@@ -292,6 +417,41 @@ LAD3   PLA
 SPIELE LDA #<TPLAY
        LDX #>TPLAY
        JSR PRINT
+       LDX #5             ; clock: where the engine writes the digits
+SPU1   LDA UADL,X
+       STA SCR
+       LDA UADH,X
+       STA SCR+1
+       LDA STUFE
+       BEQ SPU2
+       LDA UZL,X
+SPU2   BNE SPU3
+       LDA #$F8           ; no clock: unused memory
+SPU3   LDY #1
+       STA (SCR),Y
+       INY
+       LDA STUFE
+       BEQ SPU4
+       LDA #>ZUHR
+       BNE SPU5
+SPU4   LDA #2
+SPU5   STA (SCR),Y
+       DEX
+       BPL SPU1
+       LDA #>BUF
+       STA UEA+2
+       STA UEB+2
+       LDA STUFE
+       BEQ SP0
+       LDA #<TUHR
+       LDX #>TUHR
+       JSR PRINT
+       LDX #3
+SPU6   LDA GESAMT,X
+       STA ZGES,X
+       DEX
+       BPL SPU6
+       JSR UHRTAB
 SP0    LDA #0
        STA OFF
 SP1    LDA ST
@@ -312,6 +472,22 @@ SP2    JSR EINST
        LDA SEITEN
        STA GMA+1
        STA GMB+1
+       LDA BTB
+       STA GBA+2
+       STA GBB+2
+       CMP #STILLE
+       BEQ SP4
+       STA $C001          ; 80STORE: the screen memory stays that of the main memory
+       LDA #2             ; table of the clock
+       LDX #3
+       JSR KOPB
+       LDA #9             ; 128K: program, tables and samples also to the auxiliary memory
+       LDX #STROM
+       JSR KOPB
+       LDA BTB
+       LDX MP
+       JSR KOPB
+SP4
        JSR SPIELS
        LDA $C000
        BMI SPE
@@ -338,6 +514,9 @@ LIESDIR LDA #0
        LDX #>TDIR
        JSR PRINT
        LDA LW
+       STA NLW
+       LDA $2B
+       STA NCS
        JSR LAUFW
        JSR DISKDA
        BCC LD0
@@ -416,7 +595,7 @@ LD3    INY
 LD3A   STA (PTR),Y
        CPY #23
        BNE LD3
-       INC DN
+       JSR FASSNG
        LDX IDX
 LD4    TXA
        CLC
@@ -425,6 +604,63 @@ LD4    TXA
        BNE LD2
        JMP LD1
 LDE    RTS
+; New entry DN at PTR. If the list already has another version of this song, only the one that suits
+; the memory better stays.
+FASSNG LDA KN
+       AND #$0F
+       BNE FA9
+       LDA PTR
+       STA SCR
+       LDA PTR+1
+       STA SCR+1
+       LDA #0
+       STA CNT2
+FA1    LDA CNT2
+       CMP DN
+       BEQ FA9
+       JSR EINTR
+       LDY #2
+       LDA (PTR),Y
+       AND #$0F
+       BNE FA3
+       LDY #23
+FA2    LDA (PTR),Y
+       CMP (SCR),Y
+       BNE FA3
+       DEY
+       CPY #2
+       BNE FA2
+       LDA (PTR),Y        ; same title: compare the ranks
+       JSR RANG
+       STA TMP
+       LDA KN
+       JSR RANG
+       CMP TMP
+       BCC FA5
+FA4    LDA (SCR),Y        ; Y = 2: track, sector and kind of the better version
+       STA (PTR),Y
+       DEY
+       BPL FA4
+FA5    RTS
+FA3    INC CNT2
+       BNE FA1
+FA9    INC DN
+       RTS
+CNT2   DB 0
+; Rank of kind A (0 = 64K, $10 = 48K, $20 = 128K) on this computer
+RANG   LSR A
+       LSR A
+       LSR A
+       LSR A
+       STA RA1+1
+       LDA MEM
+       ASL A
+       ADC MEM
+RA1    ADC #0
+       TAX
+       LDA RTAB,X
+       RTS
+RTAB   DB 2,3,1, 3,2,1, 2,1,3
 ; Entry BUF+X: KN = kind, KRT = length of the prefix; carry = not wanted in this pass
 ARTVON LDA BUF+3,X
        CMP #$CD           ; M:
@@ -436,7 +672,31 @@ ARTVON LDA BUF+3,X
        LDY #2
        BNE ARS
 AR1    LDA BUF+7,X
-       CMP #$A0
+       CMP #$B4           ; SONG48_
+       BNE AR1A
+       LDA BUF+9,X
+       LDY #$17
+       BNE AR1B
+AR1A   CMP #$B1           ; SONG128_
+       BNE AR1C
+       LDA BUF+10,X
+       LDY #$28
+AR1B   CMP #$A0
+       BNE ARN
+       LDA BUF+4,X
+       CMP #$CF
+       BNE ARN
+       TYA
+       AND #$F0
+       STA KN
+       TYA
+       AND #$0F
+       STA KRT
+       LDA ART
+       BNE ARN
+       CLC
+       RTS
+AR1C   CMP #$A0
        BNE AR3
        LDA BUF+4,X
        CMP #$CF           ; SONG_
@@ -578,6 +838,15 @@ PR0    LDY #0
        LDA (PTR),Y
        BEQ PRE
        STA SCR+1
+       LDA SCR
+       CMP #$D0           ; status line: clear it first
+       BNE PR0A
+       LDY #39
+       LDA #$A0
+PR0B   STA (SCR),Y
+       DEY
+       BPL PR0B
+PR0A
        CLC
        LDA PTR
        ADC #2
@@ -601,10 +870,17 @@ PR3    TYA
 PRE    RTS
 DLO    DB <4050,<3214,<2703
 DHI    DB >4050,>3214,>2703
-SPOS   DB 0,2,4
 TLMR   DB $CC,$CD,$D2
 TARTLO DB 0,5
-TART   DB "SONG ALF  "
+TART   DB "SONG ALF  128K "
+UADL   DB <ZA1A,<ZA2A,<ZA3A,<ZA1B,<ZA2B,<ZA3B
+UADH   DB >ZA1A,>ZA2A,>ZA3A,>ZA1B,>ZA2B,>ZA3B
+UZL    DB <ZUHR+3,<ZUHR+2,<ZUHR,<ZUHR+3,<ZUHR+2,<ZUHR
+; Places of the values: cards, 3 slots, controller, drive, 4 characters for repeat; first for line 1
+WPL    DB <ZKART,<ZSLOTS,<ZSLOTS+1,<ZSLOTS+2,<ZCONT,<ZLAUF,<ZWDH,<ZWDH+1,<ZWDH+2,<ZWDH+3
+WPL2   DB $28+OPX,$A8+OPX,$AA+OPX,$AC+OPX,$A8+OPX,$28+OPX,$28+OPX,$29+OPX,$2A+OPX,$2B+OPX
+WPH    DB 4,4,4,4,4,4,4,4,4,4
+       DB 4,4,4,4,5,6,5,5,5,5
 ZLO    DB $80+4,$00+4,$80+4,$28+4,$A8+4,$28+4,$A8+4,$28+4,$A8+4,$28+4,$A8+4,$50+4,$D0+4
 ZHI    DB 6,7,7,4,4,5,5,6,6,7,7,4,4
 ; The screen texts follow in texts_de.s or texts_en.s

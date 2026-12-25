@@ -7,11 +7,29 @@ T = {
     "m_datei": ("Ablage", "File"),
     "m_bearb": ("Bearbeiten", "Edit"),
     "m_hilfe": ("Hilfe", "Help"),
-    "kopf_musik": ("1 · Musik", "1 · Music"),
-    "kopf_disk": ("2 · Diskette", "2 · Disk"),
+    "kopf_musik": ("1 · Import", "1 · Import"),
+    "kopf_bearb": ("2 · Bearbeitung", "2 · Edit"),
+    "kopf_disk": ("3 · Speicherung", "3 · Save"),
+    "leer": ("Links ein Stück auswählen,\num es zu bearbeiten", "Select a piece on the left\nto edit it"),
+    "original": ("▶  Original anhören", "▶  Listen to the original"),
+    "original_kurz": ("Original", "original"),
+    "t_original": (
+        "Spielt die Datei vor der Umwandlung. MIDI-Dateien enthalten nur Noten, ihr Klang ist hier vereinfacht.",
+        "Plays the file before the conversion. MIDI files contain only notes, their sound is simplified here.",
+    ),
+    "f_teil": ("Ausschnitt:", "Part:"),
+    "bis": ("bis", "to"),
+    "ende": ("Ende", "end"),
+    "hier": ("hier", "here"),
+    "t_hier": ("Nimmt die Stelle, die gerade gespielt wird", "Takes the position that is being played"),
+    "gm_trommel": ("Schlagzeug", "Drums"),
+    "gm": (
+        "Klavier,Glocken,Orgel,Gitarre,Bass,Streicher,Ensemble,Blech,Rohrblatt,Flöte,Synth-Solo,Synth-Fläche,Synth-Effekt,Ethno,Perkussion,Effekte",
+        "Piano,Mallets,Organ,Guitar,Bass,Strings,Ensemble,Brass,Reed,Pipe,Synth lead,Synth pad,Synth effect,Ethnic,Percussive,Effects",
+    ),
     "hierher": (
-        "MIDI-, MOD- oder ALF-Dateien hierher ziehen",
-        "Drop MIDI, MOD or ALF files here",
+        "MIDI-, MOD- oder\nALF-Dateien hierher ziehen",
+        "Drop MIDI, MOD\nor ALF files here",
     ),
     "hierher_disk": (
         "Diskettenabbild (.dsk) hierher ziehen\noder „Neu“ wählen",
@@ -21,13 +39,12 @@ T = {
     "entfernen": ("Entfernen", "Remove"),
     "sp_titel": ("Titel", "Title"),
     "sp_art": ("Art", "Type"),
-    "sp_ergebnis": ("Ergebnis", "Result"),
+    "sp_ergebnis": ("Dauer", "Length"),
     "sp_sektoren": ("Sektoren", "Sectors"),
     "sp_hinweis": ("Hinweis", "Note"),
     "einst": ("Einstellungen", "Settings"),
     "f_titel": ("Titel:", "Title:"),
     "f_klang": ("Klang:", "Sound:"),
-    "f_dauer": ("Höchstens:", "At most:"),
     "f_oktave": ("Tonlage:", "Pitch:"),
     "okt_0": ("wie erkannt", "as detected"),
     "okt_1": ("{n} Oktave", "{n} octave"),
@@ -37,7 +54,13 @@ T = {
     "fu_voller": ("voller (Song evtl. kürzer)", "fuller (song may get shorter)"),
     "fu_einfach": ("einfach", "simple"),
     "f_kanaele": ("Kanäle:", "Channels:"),
-    "sek_ganz": ("ganzes Stück", "whole piece"),
+    "f_text": ("Beschreibung:", "Description:"),
+    "psprache": ("Player-Sprache:", "Player language:"),
+    "f_ziel": ("Zielsystem:", "Computer:"),
+    "t_ziel": (
+        "Speicher des Apple II. Mehr Speicher erlaubt längere Stücke und Samples.",
+        "Memory of the Apple II. More memory allows longer pieces and samples.",
+    ),
     "k_samples": ("Töne und Samples", "Tones and samples"),
     "k_toene": ("nur Töne, ohne Samples", "tones only, no samples"),
     "k_alf": ("klassischer ALF-Song", "classic ALF song"),
@@ -65,13 +88,13 @@ T = {
     "geaendert": ("geändert", "edited"),
     "frei": ("{frei} von {alle} Sektoren frei", "{frei} of {alle} sectors free"),
     "keine_disk": ("Keine Diskette geöffnet", "No disk open"),
-    "start_aktuell": ("startet mit Player 8", "boots with Player 8"),
+    "start_aktuell": ("startet mit MP8", "boots with MP8"),
     "start_anders": ("startet mit einer anderen Player-Fassung", "boots with another version of the player"),
     "start_48": ("startet mit Player 8 für 48 KB", "boots with Player 8 for 48K"),
     "start_dos": ("ohne eigenen Player, für Laufwerk 2 geeignet", "no player of its own, usable in drive 2"),
     "alt": (
-        "Diese Diskette hat noch den alten Startsektor und bleibt in echten Laufwerken stehen.",
-        "This disk still has the old boot sector and hangs in real disk drives.",
+        "Diese Diskette hat noch einen älteren Player. Der neue kennt 48K und 128K und lässt den Controller-Slot wählen.",
+        "This disk still has an earlier player. The new one knows 48K and 128K and lets you choose the controller slot.",
     ),
     "alt_knopf": ("Player erneuern", "Update player"),
     "alt_ok": ("Player erneuert. Bitte noch sichern.", "Player updated. Please save the disk."),
@@ -135,6 +158,14 @@ T = {
     "f_neuername": ("Neuer Name (höchstens {n} Zeichen):", "New name (at most {n} characters):"),
     "f_name_da": ("Diesen Namen gibt es schon auf der Diskette.", "This name already exists on the disk."),
     "f_name_leer": ("Bitte einen Namen eingeben.", "Please enter a name."),
+    "f_player": (
+        "Songs für 48K oder 128K zeigt erst der neue Player MP8. Den Player auf dieser Diskette erneuern?",
+        "Only the new player MP8 shows songs for 48K or 128K. Update the player on this disk?",
+    ),
+    "nicht48": (
+        "Diese Diskette hat einen eigenen 48-KB-Player, der nur Songs mit dem Ziel 64K kennt.",
+        "This disk has its own 48K player, which knows only songs made for 64K.",
+    ),
     "zu_gross48": (
         "Der Song braucht {seiten} Speicherseiten, der 48-KB-Player dieser Diskette hat nur {max}.",
         "The song needs {seiten} pages of memory; the 48K player on this disk has only {max}.",
@@ -161,20 +192,22 @@ T = {
     "e_kaputt": ("Das Verzeichnis der Diskette ist beschädigt.", "The catalog of the disk is damaged."),
     "e_unklar": ("Unerwarteter Fehler", "Unexpected error"),
     "ueber_text": (
-        "Wandelt MIDI-, MOD- und ALF-Musik für die ALF MC16 um und bearbeitet Disketten für den Player 8.\n\n"
+        "Wandelt MIDI-, MOD- und ALF-Musik für die ALF MC16 um und bearbeitet Disketten für den Player MP8.\n\n"
         "Die Klangvorschau ist berechnet. Auf den echten Karten kann es etwas anders klingen.",
-        "Converts MIDI, MOD and ALF music for the ALF MC16 and edits disks for Player 8.\n\n"
+        "Converts MIDI, MOD and ALF music for the ALF MC16 and edits disks for the player MP8.\n\n"
         "The preview is calculated. The real cards can sound slightly different.",
     ),
 }
 
 # messages of the converters (German) -> English
 M = [
-    (r"zu lang fuer 64K: auf (\d+) von (\d+) s gekuerzt", r"too long for 64K: shortened to \1 of \2 s"),
+    (r"zu lang fuer (\d+)K: auf (\d+) von (\d+) s gekuerzt", r"too long for \1K: shortened to \2 of \3 s"),
     (r"passt nicht in den Speicher", "does not fit into the memory"),
     (r"(\d+) gleichzeitige Schlaege ohne freie Spur weggelassen", r"\1 simultaneous drum hits left out (no free track)"),
     (r"(\d+) Schlaege ohne passendes Sample weggelassen \(Tasten (.*)\)", r"\1 drum hits without a suitable sample left out (keys \2)"),
     (r"keine Noten", "no notes"),
+    (r"keine Noten in diesem Ausschnitt", "no notes in this part"),
+    (r"der Ausschnitt beginnt hinter dem Ende", "the part starts behind the end"),
     (r"doppelte Kanaele entfallen: (.*)", r"duplicate channels dropped: \1"),
     (r"(\d+) verdoppelte Noten zusammengefasst", r"\1 doubled notes merged"),
     (r"Stimmen reichen nicht ueberall: (\d+) von (\d+) Noten weggelassen, (\d+) gekuerzt", r"not enough voices everywhere: \1 of \2 notes left out, \3 shortened"),

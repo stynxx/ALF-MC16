@@ -1,7 +1,8 @@
-MC16 Disk Studio 1.2
+MC16 Disk Studio 1.5
 ====================
 Wandelt MIDI-, MOD- und ALF-Musik für die ALF MC16 um und bearbeitet
-Disketten für den Player 8. Deutsch und Englisch, umschaltbar oben rechts.
+Disketten für den Player MP8 (Music Player 8). Deutsch und Englisch,
+umschaltbar oben rechts.
 
 
 1. App bauen (einmalig)
@@ -28,31 +29,42 @@ Das Programm läuft dann direkt, ohne App.
 
 2. Bedienung
 ------------
-Links die Musik, rechts die Diskette.
+Drei Spalten: Import, Bearbeitung, Speicherung.
 
-  1. Musikdateien in das linke Feld ziehen. Sie werden sofort umgewandelt.
-  2. "Anhören" spielt eine berechnete Klangvorschau.
-  3. Rechts "Neu" oder "Öffnen" wählen. Ein Abbild kann man auch in das
-     rechte Feld ziehen.
-  4. "Auf die Diskette", danach "Sichern".
+  1. Import: Musikdateien in das Feld ziehen. Sie werden sofort umgewandelt.
+     "Original anhören" spielt die Datei vor der Umwandlung. MIDI-Dateien
+     enthalten nur Noten, ihr Klang ist dabei vereinfacht.
+  2. Bearbeitung: Einstellungen für das gewählte Stück. "Anhören" spielt die
+     umgewandelte Fassung, wie sie auf dem Apple II klingen soll.
+  3. Speicherung: "Neu" oder "Öffnen" wählen, oder ein Abbild in das Feld
+     ziehen. Dann "Auf die Diskette" und "Sichern".
+
+Ein Klick in den Balken unten springt an eine andere Stelle.
 
 Einstellungen für die gewählte Datei:
   Titel        Name im Menü des Players (höchstens 21 Zeichen)
   Klang        Töne und Samples: neues Format mit Samples
                nur Töne: neues Format ohne Samples
                klassischer ALF-Song: braucht wenig Platz, keine Samples
+  Beschreibung bis zu vier Zeilen, die der Player unter der Liste zeigt. Sie
+               kommt aus der Datei (MOD: Namen der Instrumente, MIDI: Texte
+               und Spurnamen) und lässt sich ändern.
+  Ausschnitt   Anfang und Ende, zum Beispiel 0:12.5 bis 2:30. "hier" nimmt die
+               Stelle, die gerade gespielt wird.
+  Zielsystem   Speicher des Apple: 48K (II+), 64K oder 128K (//e). Mehr
+               Speicher erlaubt längere Stücke und Samples.
   Tonlage      verschiebt alle Rechtecktöne um ganze Oktaven
   Klangfülle   bei MOD-Dateien: "voller" legt freie Rechteckstimmen als
                Quinte, Oktave oder Akkordton dazu. Das braucht Speicher, lange
                Stücke werden kürzer. "Einfach" lässt sie weg. "Automatisch"
                nimmt sie nur, wenn das Stück dadurch nicht kürzer wird.
-  Kanäle       bei MOD-Dateien: Kanäle ohne Häkchen werden weggelassen
-  Höchstens    kürzt lange Stücke (MOD und ALF)
+  Kanäle       bei MOD- und MIDI-Dateien: Kanäle ohne Häkchen werden
+               weggelassen
   Instrumente  bei MOD-Dateien: jedes Instrument als Sample, als Ton oder gar
                nicht ("weglassen")
 Nach jeder Änderung wird neu umgewandelt.
 
-Eine ALF-Diskette (.dsk, .do, .po) im linken Feld: Du wählst Songs daraus
+Eine ALF-Diskette (.dsk, .do, .po) im Feld links: Du wählst Songs daraus
 aus und kannst sie unverändert übernehmen.
 
 Auf der Diskette kannst du Songs anhören, umbenennen, exportieren und
@@ -67,8 +79,11 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
 ----------------
 - "Speicher 160 von 182": So viele Speicherseiten braucht der Song auf dem
   Apple II. Zu lange Songs kürzt das Programm und zeigt es an.
-- Meldet das Programm einen alten Startsektor, bleibt diese Diskette in
-  echten Laufwerken stehen. "Player erneuern" behebt das, die Songs bleiben.
+- Der Player auf einer neuen Diskette hat die Sprache des Programms. Ändern
+  lässt sie sich über der Dateiliste ("Player-Sprache").
+- Meldet das Programm einen älteren Player, bringt "Player erneuern" die
+  Diskette auf MP8, die Songs bleiben. Songs für 48K oder
+  128K zeigt nur der neue Player.
 - Bei Demo-Disketten mit Titelbild ist der erste Song die Titelmusik. Vor
   dem Löschen oder Ersetzen kommt eine Warnung.
 - Bearbeitet werden DOS-3.3-Abbilder mit 140 KB (.dsk, .do), keine

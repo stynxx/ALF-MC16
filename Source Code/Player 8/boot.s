@@ -1,10 +1,10 @@
-; Player 8 for the ALF MC16 - boot sector and disk routine
+; MP8 (Music Player 8) for the ALF MC16 - boot sector and disk routine
 ;
 ; Documentation: "4 Player 8 Manual and Internals.pdf", section 7 (the disk) and section 6 (memory)
 ; Track 0, sector 0. The ROM of the Disk II controller loads it to $0800. RDSEC reuses the read
 ; routine of that ROM, so the player needs no DOS.
-; Boot sector: loads the system from tracks 0-2 (which DOS 3.3 keeps free anyway) and stays at $0800 as disk routine.
-; RDSEC reads track LT, sector LS (DOS numbering) to ($26). No DOS needed.
+; It loads the rest of tracks 0-3 to $4000-$7EFF and starts setup.s there. It works in every slot and
+; stays at $0800 as disk routine: RDSEC reads track LT, sector LS (DOS numbering) to ($26).
 LT     = $F0
 LS     = $F1
 CP     = $F3              ; head position in half tracks
@@ -82,36 +82,30 @@ TXE    LDA $2B
        STA JV+1
        LDA #$5C
        STA JV
-       LDA $C083          ; read and write RAM, bank 2
-       LDA $C083
        LDA #15
        STA LS
-       LDA #9
+       LDA #$40
        STA SEITE
-LAD    LDA SEITE
-       CMP #$20
-       BCC LA1
-       ADC #$D0           ; $20.. -> $F1..  (carry is set)
-LA1    CMP #$FE
-       BCS FERTIG
-       STA $27
+LAD    STA $27
        LDA #0
        STA $26
        JSR RDSEC
-       INC SEITE
        DEC LS
-       BMI LA2
-       BNE LAD
+       BMI LA3
+       BNE LA2
        LDA LT             ; track 0, sector 0 is this boot sector
-       BNE LAD
-LA2    LDA #15
+       BNE LA2
+LA3    LDA #15
        STA LS
        INC LT
+LA2    INC SEITE
+       LDA SEITE
+       CMP #$7F           ; the last page belongs to track 3, sector 0
        BNE LAD
-FERTIG JMP $F100
+       JMP $4003
 ; Leave the player: switch the ROM on and boot the disk in drive 1 (this code must be below $C000)
 NEUST  LDA $C082
        LDA #0
        STA JV
        JMP (JV)
-TEXT   DB "MC16-PLAYER WIRD GELADEN",0
+TEXT   DB "MP8 WIRD GELADEN",0

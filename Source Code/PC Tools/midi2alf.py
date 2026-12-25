@@ -361,13 +361,37 @@ def compress(streams, n, limit=95):
     return bytes([n]) + b"".join(struct.pack("<H", x) for x in starts) + out, len(subs)
 
 
-def convert(path, card="mc1", pitchbend=False, parts=9, speed=190, titles=None, drums=True, _min=0):
+def convert(path, card="mc1", pitchbend=False, parts=9, speed=190, titles=None, drums=True, _min=0, von=0, bis=1e9, ohne=()):
     mc16 = card == "mc16"
     div, ev = read_midi(path)
     notes, texts, names, spq, sig, span = notes_from(div, ev)
     assert notes, "keine Noten"
     dop = doppelkanaele(notes)
     notes = [n for n in notes if n["ch"] not in dop]
+    if ohne or von or bis < 1e8:  # leave out channels (1-16), or only a part: seconds from the first bar
+        m = min(notes, key=lambda n: n["ts"])
+        z0 = m["start"] - m["ts"] % (div * 4 * sig[0] // sig[1]) / div * spq
+        notes = [
+            n
+            for n in notes
+            if n["ch"] + 1 not in ohne
+            and n["start"] - z0 < bis
+            and (n["start"] - z0 >= von - 0.001 or (n["ch"] != 9 and n["end"] - z0 > von + 0.06))
+        ]
+        assert notes, "keine Noten in diesem Ausschnitt"
+        for n in notes:
+            for t, z, q in (("ts", "start", max), ("te", "end", min)):
+                g = z0 + (von if q is max else bis)
+                if q(n[z], g) != n[z]:
+                    n[t], n[z] = max(0, n[t] + round((g - n[z]) / spq * div)), g
+        if von:  # the part starts at time 0
+            m = min(notes, key=lambda n: n["ts"])
+            z0 += von
+            d = m["ts"] - round((m["start"] - z0) / spq * div)
+            for n in notes:
+                n["ts"], n["te"] = max(0, n["ts"] - d), n["te"] - d
+                n["start"], n["end"] = n["start"] - z0, n["end"] - z0
+                n["curve"] = [(max(n["start"], t - z0), l) for t, l in n["curve"]]
     tick = speed * 11 / CPU
     info = (
         ["Doppelformat: Kanal " + ", ".join(str(c + 1) for c in sorted(dop)) + " sind Kopien und entfallen"]
@@ -575,7 +599,7 @@ def convert(path, card="mc1", pitchbend=False, parts=9, speed=190, titles=None, 
         data = data[:at] + bytes([speed]) + data[at + 1 :]
     if z / k > tick * 1.015 and not _min:  # the Apple II cannot keep up: coarser time grid
         need = min(255, z / k * CPU / 11 * 1.08)
-        res = convert(path, card, pitchbend, parts, need, titles, drums, _min=need)
+        res = convert(path, card, pitchbend, parts, need, titles, drums, _min=need, von=von, bis=bis, ohne=ohne)
         res[3].append("dichter Satz: groeberes Zeitraster, damit der Player das Tempo haelt")
         return res
     if dropped or cut:

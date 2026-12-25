@@ -1,4 +1,4 @@
-; Player 8 for the ALF MC16 - player for original ALF songs
+; MP8 (Music Player 8) for the ALF MC16 - player for original ALF songs
 ;
 ; Documentation: "1 ALF Music File Format.pdf", sections 3 to 8 (commands, envelopes, time, channels)
 ;                "4 Player 8 Manual and Internals.pdf", section 3 (differences from the engine for samples)

@@ -13,13 +13,13 @@ import texte
 from mc16werkzeug import Fehler
 
 ALLE = 480  # sectors for files: tracks 4 to 34 without the catalog track
-ARTEN = (("SONG ", "song"), ("M:", "alf"), ("SAMPLE ", "sample"), ("TEST ", "test"), ("BILD ", "bild"))
-SEITEN = 182
-SEITEN48 = 122
+ARTEN = (("SONG ", "song"), ("SONG48 ", "song"), ("SONG128 ", "song"), ("M:", "alf"), ("SAMPLE ", "sample"), ("TEST ", "test"), ("BILD ", "bild"))
+SEITEN48 = 122  # player of the demo disk "Sternenflug 48K"
 
 
-def system():
-    with open(os.path.join(arbeiter.WERKZEUGE, "player_system.bin"), "rb") as f:
+def system(sprache="de"):
+    """System tracks of the player with German or English screen texts"""
+    with open(os.path.join(arbeiter.WERKZEUGE, f"player_system{'_en' if sprache == 'en' else ''}.bin"), "rb") as f:
         return f.read()
 
 
@@ -42,10 +42,10 @@ class Disk:
         s.gesichert = bytes(daten) if pfad else None
 
     @staticmethod
-    def neu():
+    def neu(sprache="de"):
         with tempfile.TemporaryDirectory() as o, contextlib.redirect_stdout(io.StringIO()):
             p = os.path.join(o, "neu.dsk")
-            mw.main(["neu", p])
+            mw.main(["neu", p, sprache])
             with open(p, "rb") as f:
                 return Disk(f.read())
 
@@ -138,17 +138,24 @@ class Disk:
 
     def startart(s):
         d = bytes(s.D.d[:16384])
-        if d == system():
+        if s.sprache():
             return "aktuell"
         t = bytes(b & 127 for b in d)
-        if b"MC16-PLAYER WIRD GELADEN" not in t[:256]:
+        if b"MC16-PLAYER WIRD GELADEN" not in t[:256] and b"MP8 " not in t[:256]:
             return "dos"
         if b"\xa9\x3c\xc9\x40\xd0" in d[:256]:
             return "48"
-        # Player 8 knows MC16SONG3; the correction switches off magnet 0 before the first step of the head
-        if b"\x78\xa6\x2b\xbd\x80\xc0" not in d[:256] and b"MC16SONG3" in t and not s.hat_bild():
+        # an earlier MP8 or Player 8; disks with a title picture have their own version
+        # the sectors of a track lie on the disk in reverse order
+        t = b"".join(t[(16 * a + 15 - i) * 256 :][:256] for a in range(4) for i in range(16))
+        if (b"ALF MC16 PLAYER 8" in t or b"MP8 V" in t) and not s.hat_bild():
             return "alt"
         return "anders"
+
+    def sprache(s):
+        """language of the current player, None = other player"""
+        d = bytes(s.D.d[:16384])
+        return next((x for x in ("de", "en") if d == system(x)), None)
 
     def hat_bild(s):
         return any(f.art == "bild" for f in s.dateien())
@@ -174,9 +181,9 @@ class Disk:
         if s.alt:
             s.D.d[:] = s.alt.pop()
 
-    def erneuere(s):
+    def erneuere(s, sprache="de"):
         with s.aenderung():
-            p = system()
+            p = system(sprache)
             s.D.d[: len(p)] = p
 
     def lege_ab(s, song, daten, samples):

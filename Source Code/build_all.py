@@ -41,6 +41,7 @@ def build(out):
     save = lambda p, data: open(p, "wb").write(data)
 
     # 1. The player itself (tracks 0-3). mc16werkzeug.py needs the file for new disks.
+    save(os.path.join(TOOLS, "player_system_en.bin"), build_player.system("en")[0])
     system, _ = build_player.system()
     save(os.path.join(TOOLS, "player_system.bin"), system)
 

@@ -18,12 +18,12 @@ import struct
 import tempfile
 import wave
 
-from PySide6.QtCore import QElapsedTimer, QProcess, QSettings, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QIcon, QKeySequence
+from PySide6.QtCore import QElapsedTimer, QProcess, QRectF, QSettings, Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QFontDatabase, QFontMetrics, QIcon, QKeySequence, QPainter, QValidator
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QFrame,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
     QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
-    QMessageBox, QProgressBar, QPushButton, QSpinBox, QSplitter, QStackedLayout, QTableWidget, QTableWidgetItem,
+    QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSplitter, QStackedLayout, QTableWidget, QTableWidgetItem,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -32,7 +32,7 @@ import disk as dk
 import texte
 from texte import meldung, tr
 
-VERSION = "1.2"
+VERSION = "1.5"
 MUSIK = (".mid", ".midi", ".mod", ".alf")
 ABBILD = (".dsk", ".do", ".po")
 
@@ -62,6 +62,54 @@ def frage(eltern, text, knoepfe, zusatz=""):
     return B.index(m.clickedButton()) if m.clickedButton() in B else len(B) - 1
 
 
+VOR = re.compile(r"^(SONG(48|128)? |M:)")  # first word of the names of songs on the disk
+
+
+def titel_von(name):
+    return re.sub(r"^(SONG(48|128)? |M:|SAMPLE |TEST )", "", name)
+
+
+class Fassung:
+    """One song made by the converter, for one memory size"""
+
+    def __init__(s, kopf):
+        """kopf: headline of the converter, NAME: duration, ..."""
+        s.song = kopf[: kopf.rindex(": ") if kopf.startswith("M:") else re.search(r": \d+ s, ", kopf).start()]
+        s.system = int(VOR.match(kopf)[2] or 64)
+        m = re.search(r"Speicher (\d+) von (\d+)", kopf)
+        s.seiten, s.alle = (int(m[1]), int(m[2])) if m else (0, 0)
+        s.datei = titel_von(s.song).replace("/", "-") + (f".{s.system}K" if s.system != 64 else "")
+        s.daten, s.samples, s.wav, s.dauer = b"", {}, None, 0
+
+
+class Textfeld(QPlainTextEdit):
+    """Four lines of 40 characters; reports a change when the user leaves the field"""
+
+    fertig = Signal()
+
+    def __init__(s):
+        super().__init__(lineWrapMode=QPlainTextEdit.LineWrapMode.NoWrap, tabChangesFocus=True)
+        s.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        s.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        s.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+        s.setFixedHeight(4 * QFontMetrics(s.font()).lineSpacing() + 14)
+        s.textChanged.connect(s.begrenze)
+
+    def begrenze(s):
+        t = s.toPlainText()
+        n = "\n".join(z[:40] for z in t.split("\n")[:4])
+        if n != t:
+            c = s.textCursor().position()
+            s.setPlainText(n)
+            k = s.textCursor()
+            k.setPosition(min(c, len(n)))
+            s.setTextCursor(k)
+
+    def focusOutEvent(s, e):
+        super().focusOutEvent(e)
+        s.fertig.emit()
+
+
 class Stueck:
     """One music file in the left list with its settings and its result"""
 
@@ -71,12 +119,17 @@ class Stueck:
         s.art = "MOD" if ist_mod(pfad) else "ALF" if pfad.lower().endswith(".alf") else "MIDI"
         s.titel = name or ""  # empty: the converter takes the title from the file
         s.klang = "alf" if s.art == "ALF" else "samples"
-        s.sekunden = 0
+        s.von = 0.0  # part of the piece in seconds; bis 0 = to the end
+        s.bis = 0.0
+        s.original = None  # WAV of the file itself, made when it is heard for the first time
         s.oktave = 0
         s.fuelle = ""  # "", "voller" or "einfach": option of the converter
         s.instr = {}  # number -> "sample"/"ton"/"weg"
-        s.kanaele = 0  # channels of the module
+        s.kanaele = {}  # channels of the file: number -> name
         s.stumm = set()  # channels to leave out
+        s.notiz = None  # description changed by the user; None: from the file
+        s.beschreibung = ""  # the description in the result
+        s.ziele = {64}  # memory of the computer: 48, 64 or 128
         s.namen = {}
         s.vorgabe = {}
         s.ordner = None
@@ -89,18 +142,35 @@ class Stueck:
                 with open(pfad, "rb") as f:
                     m = mc16konv.lies_mod(f.read())
                 s.namen = {i: x["name"].strip() for i, x in enumerate(m["ins"]) if x and x["pcm"]}
-                s.kanaele = m["kan"]
+                s.kanaele = {i + 1: "" for i in range(m["kan"])}
             except Exception:  # the converter reports what is wrong with the file
                 pass
+        elif s.art == "MIDI":
+            try:
+                import original
+
+                s.kanaele = {k: (n, p) for k, (n, p) in original.kanaele(pfad).items()}
+            except Exception:
+                pass
+
+    def kanalname(s, k):
+        """Text of the tick box for a channel"""
+        x = s.kanaele[k]
+        if not x:
+            return str(k)
+        n = tr("gm_trommel") if k == 10 else x[0] or tr("gm").split(",")[x[1] // 8]
+        return f"{k}  {n if len(n) < 16 else n[:14] + '…'}"
 
     def leeren(s):
         s.info = []
         s.fehler = ""
+        s.fassungen = []  # one Fassung for each memory size, smallest first; the values below are those of the last one
         s.song = None  # name on the disk
         s.daten = b""
         s.samples = {}
         s.wav = None
         s.seiten = 0
+        s.alle = 0  # pages of memory the player has
         s.dauer = 0
 
     def argumente(s):
@@ -111,12 +181,18 @@ class Stueck:
             a += ["--alf"]
         elif s.klang == "toene":
             a += ["--ohne-samples"]
-        if s.sekunden and not (s.klang == "alf"):
-            a += ["--sekunden", str(s.sekunden)]
+        if s.von:
+            a += ["--von", f"{s.von:.1f}"]
+        if s.bis:
+            a += ["--bis", f"{s.bis:.1f}"]
         if s.oktave and s.klang != "alf":
             a += [f"--oktave={s.oktave}"]
         if s.fuelle and s.art == "MOD":
             a += ["--" + s.fuelle]
+        if s.klang != "alf":
+            a += ["--ziel", ",".join(map(str, sorted(s.ziele)))]
+        if s.notiz is not None:
+            a += ["--text", "|".join(s.notiz.split("\n"))]
         if s.stumm:
             a += ["--ohne-kanaele", ",".join(map(str, sorted(s.stumm)))]
         n = sorted(i for i, x in s.instr.items() if x == "weg")
@@ -136,41 +212,60 @@ class Stueck:
             s.fehler = meldung(re.sub(r"^Fehler( bei .*?)?: ", "", f, count=1)) if ": " in f else f
             s.roh_fehler = re.sub(r"^Fehler( bei .*?)?: ", "", f, count=1)
             return False
-        s.info = [z.strip() for z in Z if z.startswith("   ")]
-        g = lambda m: sorted(glob.glob(os.path.join(glob.escape(ordner), m)))
         lies = arbeiter._lies
-        kopf = next((z for z in Z if z.startswith(("SONG ", "M:"))), "")
-        if g("*.song.bin"):
-            s.song = kopf.rsplit(":", 1)[0] if ": " not in kopf else kopf[: kopf.index(": ")]
-            s.daten = lies(g("*.song.bin")[0])
-            s.samples = {os.path.basename(p)[7:-4]: lies(p) for p in g("SAMPLE *.bin")}
-            s.samples = {n: s.samples[n] for n in dk.mw.song_lesen(s.daten)["samples"]}
-            m = re.search(r"Speicher (\d+) von", kopf)
-            s.seiten = int(m[1]) if m else 0
-            for z in s.info:
-                if z.startswith("Instrumente: "):
-                    s.vorgabe = {int(a): b for a, b in re.findall(r"(\d+):(Sample|Ton)", z)}
-        elif g("*.alf"):
-            roh = lies(g("*.alf")[0])
-            s.song = kopf[: kopf.rindex(": ")]
-            s.daten = struct.pack("<H", len(roh)) + roh
-        else:
+        s.fassungen = []
+        info = []
+        s.beschreibung = next((z.strip()[6:] for z in Z if z.startswith("   Text: ")), "").replace("|", "\n")
+        Z = [z for z in Z if not z.startswith("   Text: ")]
+        for z in Z:  # a headline for each version, followed by its messages
+            if VOR.match(z):
+                s.fassungen.append(Fassung(z))
+                info.append([])
+            elif z.startswith("   ") and info:
+                info[-1].append(z.strip())
+            elif z.startswith("   "):
+                s.info.append(z.strip())
+        for f in s.fassungen:
+            p = os.path.join(ordner, f.datei)
+            if f.song.startswith("M:"):
+                roh = lies(p + ".alf")
+                f.daten = struct.pack("<H", len(roh)) + roh
+            else:
+                f.daten = lies(p + ".song.bin")
+                f.samples = {n: lies(os.path.join(ordner, f"SAMPLE {n}.bin")) for n in dk.mw.song_lesen(f.daten)["samples"]}
+            if os.path.exists(p + ".wav"):
+                f.wav = p + ".wav"
+                with wave.open(f.wav) as x:
+                    f.dauer = x.getnframes() / x.getframerate()
+        if not s.fassungen:
             s.fehler = s.roh_fehler = log.strip()[-300:] or tr("e_unklar")
             return False
-        w = g("*.wav")
-        if w:
-            s.wav = w[0]
-            with wave.open(w[0]) as x:
-                s.dauer = x.getnframes() / x.getframerate()
+        f = s.fassungen[-1]
+        s.song, s.daten, s.samples, s.wav, s.dauer, s.seiten, s.alle = f.song, f.daten, f.samples, f.wav, f.dauer, f.seiten, f.alle
+        for i, (f, L) in enumerate(zip(s.fassungen, info)):
+            for z in L:
+                if z.startswith("Instrumente: "):
+                    s.vorgabe = {int(a): b for a, b in re.findall(r"(\d+):(Sample|Ton)", z)}
+                elif all(z in M for M in info):
+                    if i == 0:
+                        s.info.append(z)
+                else:
+                    s.info.append((f.system, z))
         return True
+
+    def kurz(s):
+        """text for the list"""
+        return zeit(s.dauer) if s.stand == "fertig" else s.text()
 
     def text(s):
         if s.stand == "fehler":
             return tr("fehler")
         if s.stand != "fertig":
             return tr(s.stand)
-        if s.samples or s.song.startswith("SONG "):
-            return tr("erg_song", dauer=zeit(s.dauer), seiten=s.seiten, max=dk.SEITEN)
+        if len(s.fassungen) > 1:
+            return " · ".join(f"{f.system}K {zeit(f.dauer)}" for f in s.fassungen)
+        if s.song.startswith("SONG"):
+            return tr("erg_song", dauer=zeit(s.dauer), seiten=s.seiten, max=s.alle)
         return tr("erg_alf", dauer=zeit(s.dauer), kb=f"{len(s.daten) / 1024:.1f}".replace(".", "." if texte.sprache == "en" else ","))
 
 
@@ -202,29 +297,70 @@ def starte(eltern, argumente, fertig):
     return p
 
 
+class Balken(QWidget):
+    """Position in the piece; a click plays from there. The part to be converted is darker."""
+
+    geklickt = Signal(float)
+
+    def __init__(s):
+        super().__init__(minimumWidth=200)
+        s.setFixedHeight(16)
+        s.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        s.setCursor(Qt.CursorShape.PointingHandCursor)
+        s.wo, s.teil = 0.0, (0.0, 1.0)
+
+    def setze(s, wo, teil):
+        s.wo, s.teil = wo, teil
+        s.update()
+
+    def paintEvent(s, _):
+        p = QPainter(s)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        f = s.palette()
+        w, h = s.width(), s.height()
+        p.setBrush(f.midlight())
+        p.drawRoundedRect(QRectF(0, 4, w, h - 8), 4, 4)
+        p.setBrush(f.mid())
+        p.drawRoundedRect(QRectF(w * s.teil[0], 4, max(2, w * (s.teil[1] - s.teil[0])), h - 8), 4, 4)
+        p.setBrush(f.highlight())
+        p.drawRoundedRect(QRectF(min(w - 4, w * s.wo), 0, 4, h), 2, 2)
+
+    def mousePressEvent(s, e):
+        s.geklickt.emit(min(1, max(0, e.position().x() / s.width())))
+
+
 class Spieler(QWidget):
     """Bar at the bottom: plays a WAV file with the player program of the system"""
+
+    wechsel = Signal()  # started or stopped
 
     def __init__(s, melde):
         super().__init__()
         s.melde = melde
         s.p = None
+        s.wav = None
         s.titel = ""
+        s.stueck = None  # the piece that is played, and where its WAV starts in the original
+        s.versatz = 0.0
         s.lang = 0
+        s.ab = 0.0
         s.uhr = QElapsedTimer()
-        s.takt = QTimer(s, interval=200)
+        s.takt = QTimer(s, interval=100)
         s.takt.timeout.connect(s.zeige)
         s.text = QLabel()
-        s.balken = QProgressBar(textVisible=False, maximumHeight=8, maximum=1000)
+        s.balken = Balken()
+        s.balken.geklickt.connect(lambda x: s.spiele(s.wav, s.titel, x * s.lang, s.stueck, s.versatz) if s.wav else None)
         s.zeit = QLabel()
         s.halt = QPushButton()
         s.halt.clicked.connect(s.stopp)
         l = QHBoxLayout(s)
         l.setContentsMargins(0, 0, 0, 0)
-        l.addWidget(s.text, 3)
-        l.addWidget(s.balken, 2)
+        l.addWidget(s.text, 2)
+        l.addWidget(s.balken, 3)
         l.addWidget(s.zeit)
         l.addWidget(s.halt)
+        s.schnitt = tempfile.TemporaryDirectory(prefix="mc16-")
         s.ruhe()
 
     def ruhe(s):
@@ -243,15 +379,23 @@ class Spieler(QWidget):
             return "powershell", ["-NoProfile", "-Command", "(New-Object Media.SoundPlayer $args[0]).PlaySync()", wav]
         return None
 
-    def spiele(s, wav, titel):
+    def spiele(s, wav, titel, ab=0.0, stueck=None, versatz=0.0):
+        """play from second ab"""
         s.stopp()
-        q = s.programm(wav)
+        with wave.open(wav) as w:
+            s.lang = w.getnframes() / w.getframerate()
+            q = wav
+            if ab > 0.05:  # the system program always starts at the beginning
+                q = os.path.join(s.schnitt.name, "ab.wav")
+                w.setpos(min(w.getnframes() - 1, int(ab * w.getframerate())))
+                with wave.open(q, "w") as z:
+                    z.setparams(w.getparams())
+                    z.writeframes(w.readframes(w.getnframes()))
+        q = s.programm(q)
         if not q:
             s.melde(tr("kein_ton"))
             return
-        with wave.open(wav) as w:
-            s.lang = w.getnframes() / w.getframerate()
-        s.titel = titel
+        s.wav, s.titel, s.ab, s.stueck, s.versatz = wav, titel, ab, stueck, versatz
         s.p = p = QProcess(s)
         p.finished.connect(lambda *_: s.stopp() if s.p is p else None)
         p.start(*q)
@@ -261,10 +405,17 @@ class Spieler(QWidget):
         s.takt.start()
         s.zeige()
         s.melde(tr("spielt", titel=titel))
+        s.wechsel.emit()
+
+    def stelle(s):
+        """seconds in the original file, None = nothing is played"""
+        return min(s.ab + s.uhr.elapsed() / 1000, s.lang) + s.versatz if s.p else None
 
     def zeige(s):
-        t = min(s.uhr.elapsed() / 1000, s.lang)
-        s.balken.setValue(int(1000 * t / max(s.lang, 0.01)))
+        t = min(s.ab + s.uhr.elapsed() / 1000, s.lang)
+        l = max(s.lang, 0.01)
+        x = s.stueck
+        s.balken.setze(t / l, (min(1, x.von / l), min(1, (x.bis or l) / l)) if x and not s.versatz and s.wav == x.original else (0, 1))
         s.zeit.setText(f"{zeit(t)} / {zeit(s.lang)}")
 
     def stopp(s):
@@ -275,6 +426,29 @@ class Spieler(QWidget):
             p.deleteLater()
             s.melde(tr("bereit"))
         s.ruhe()
+        s.wechsel.emit()
+
+
+class Zeitfeld(QDoubleSpinBox):
+    """Time in the piece as minutes:seconds"""
+
+    def __init__(s):
+        super().__init__(maximum=600, singleStep=1, decimals=1, keyboardTracking=False)
+
+    def textFromValue(s, v):
+        z = round(v * 10)
+        return f"{z // 600}:{z // 10 % 60:02d}" + (f".{z % 10}" if z % 10 else "")
+
+    def valueFromText(s, t):
+        try:
+            m, _, x = t.strip().replace(",", ".").rpartition(":")
+            return 60 * float(m or 0) + float(x or 0)
+        except ValueError:
+            return 0.0
+
+    def validate(s, t, i):
+        ok = re.fullmatch(r"[0-9:.,]*", t) or t == s.specialValueText()
+        return (QValidator.State.Acceptable if ok else QValidator.State.Invalid), t, i
 
 
 class Ablage(QFrame):
@@ -321,7 +495,7 @@ class Fenster(QMainWindow):
         s.still = False  # while the program itself fills the settings
         s.baue()
         s.uebersetze()
-        s.resize(1120, 720)
+        s.resize(1300, 760)
 
     # ---------------- layout ----------------
     def baue(s):
@@ -331,8 +505,8 @@ class Fenster(QMainWindow):
         s.sprachwahl.setCurrentIndex(texte.sprache == "en")
         s.sprachwahl.currentIndexChanged.connect(lambda i: s.setze_sprache(["de", "en"][i]))
         s.l_sprache = QLabel()
-        s.kopf1, s.kopf2 = QLabel(), QLabel()
-        for k in (s.kopf1, s.kopf2):
+        s.kopf1, s.kopf2, s.kopf3 = QLabel(), QLabel(), QLabel()
+        for k in (s.kopf1, s.kopf2, s.kopf3):
             k.setStyleSheet("font-size:18px;font-weight:600;")
 
         # left: music
@@ -355,6 +529,9 @@ class Fenster(QMainWindow):
         s.kasten = QGroupBox()
         s.f_titel = QLineEdit(maxLength=21)
         s.f_titel.editingFinished.connect(s.einstellung)
+        s.f_text = Textfeld()  # four lines that the player shows below the list
+        s.f_text.fertig.connect(s.beschreibe)
+        s.l_text = QLabel()
         s.f_klang = QComboBox()
         s.f_klang.activated.connect(s.einstellung)
         s.f_oktave = QComboBox()
@@ -362,15 +539,32 @@ class Fenster(QMainWindow):
         s.f_fuelle = QComboBox()
         s.f_fuelle.activated.connect(s.einstellung)
         s.l_oktave, s.l_fuelle, s.l_kanaele = QLabel(), QLabel(), QLabel()
+        s.f_ziel = QWidget()
+        z = QHBoxLayout(s.f_ziel)
+        z.setContentsMargins(0, 0, 0, 0)
+        s.zielknoepfe = {}
+        for n in (48, 64, 128):
+            c = s.zielknoepfe[n] = QRadioButton(f"{n}K")
+            c.clicked.connect(lambda an, n=n: s.ziel(n, an))
+            z.addWidget(c)
+        z.addStretch()
+        s.l_ziel = QLabel()
         s.f_kanaele = QWidget()  # one tick box for each channel, filled by zeige_einstellungen
         s.gitter = QGridLayout(s.f_kanaele)
         s.gitter.setContentsMargins(0, 0, 0, 0)
         s.kanalknoepfe = []
-        s.f_dauer = QSpinBox(maximum=420, singleStep=10, suffix=" s")
-        s.f_dauer.editingFinished.connect(s.einstellung)
-        s.f_dauer.setMinimumWidth(140)
-        s.f_dauer.setMinimumWidth(140)
-        s.l_titel, s.l_klang, s.l_dauer, s.l_instr = QLabel(), QLabel(), QLabel(), QLabel()
+        s.f_von, s.f_bis = Zeitfeld(), Zeitfeld()  # part of the piece; the buttons take the position that is played
+        s.f_teil = QWidget()
+        z = QHBoxLayout(s.f_teil)
+        z.setContentsMargins(0, 0, 0, 0)
+        s.b_von, s.b_bis, s.l_bis = K(lambda: s.hier("von")), K(lambda: s.hier("bis")), QLabel()
+        for w in (s.f_von, s.b_von, s.l_bis, s.f_bis, s.b_bis):
+            z.addWidget(w)
+        z.addStretch()
+        for w in (s.f_von, s.f_bis):
+            w.editingFinished.connect(s.einstellung)
+            w.setMinimumWidth(80)
+        s.l_titel, s.l_klang, s.l_teil, s.l_instr = QLabel(), QLabel(), QLabel(), QLabel()
         s.instr = QTableWidget(0, 2, showGrid=False, selectionMode=QAbstractItemView.SelectionMode.NoSelection)
         s.instr.verticalHeader().hide()
         s.instr.horizontalHeader().hide()
@@ -381,26 +575,46 @@ class Fenster(QMainWindow):
         f = QFormLayout(s.kasten)
         f.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         f.addRow(s.l_titel, s.f_titel)
+        f.addRow(s.l_text, s.f_text)
+        f.addRow(s.l_teil, s.f_teil)
         f.addRow(s.l_klang, s.f_klang)
+        f.addRow(s.l_ziel, s.f_ziel)
         f.addRow(s.l_oktave, s.f_oktave)
         f.addRow(s.l_fuelle, s.f_fuelle)
         f.addRow(s.l_kanaele, s.f_kanaele)
-        f.addRow(s.l_dauer, s.f_dauer)
         f.addRow(s.l_instr)
         f.addRow(s.instr)
-        f.addRow(s.info)
+        s.meldungen = QScrollArea(widgetResizable=True, frameShape=QFrame.Shape.NoFrame)  # several versions have many messages
+        s.meldungen.setWidget(s.info)
+        s.info.setAlignment(Qt.AlignmentFlag.AlignTop)
+        f.addRow(s.meldungen)
         s.b_hoer1, s.b_auf = K(s.hoere_stueck), K(s.auf_disk)
         s.b_auf.setDefault(True)
         z2 = QHBoxLayout()
         z2.addWidget(s.b_hoer1)
         z2.addStretch()
         z2.addWidget(s.b_auf)
+        s.b_orig = K(s.hoere_original)
+        z0 = QHBoxLayout()
+        z0.addWidget(s.b_orig)
+        z0.addStretch()
         links = QWidget()
         l = QVBoxLayout(links)
         l.addWidget(s.kopf1)
-        l.addWidget(s.ablage1, 1)
         l.addLayout(z1)
+        l.addWidget(s.ablage1, 1)
+        l.addLayout(z0)
+        mitte_ = QWidget()
+        l = QVBoxLayout(mitte_)
+        s.l_ergebnis = QLabel()  # result of the conversion
+        s.l_ergebnis.setStyleSheet("font-weight:600;")
+        s.l_leer = QLabel(alignment=Qt.AlignmentFlag.AlignCenter, wordWrap=True)
+        s.l_leer.setStyleSheet("color:palette(placeholder-text);font-size:15px;")
+        l.addWidget(s.kopf3)
+        l.addWidget(s.l_ergebnis)
+        l.addWidget(s.l_leer, 1)
         l.addWidget(s.kasten)
+        l.addStretch()
         l.addLayout(z2)
 
         # right: disk
@@ -446,7 +660,14 @@ class Fenster(QMainWindow):
         r.addWidget(s.kopf2)
         r.addLayout(z3)
         r.addWidget(s.l_disk)
-        r.addWidget(s.l_start)
+        z6 = QHBoxLayout()
+        z6.addWidget(s.l_start, 1)
+        s.l_psprache, s.f_psprache = QLabel(), QComboBox()  # language of the player on the disk
+        s.f_psprache.addItems(["Deutsch", "English"])
+        s.f_psprache.activated.connect(lambda i: s.erneuere(["de", "en"][i]))
+        z6.addWidget(s.l_psprache)
+        z6.addWidget(s.f_psprache)
+        r.addLayout(z6)
         r.addWidget(s.warnung)
         r.addWidget(s.ablage2, 1)
         r.addWidget(s.alles)
@@ -455,9 +676,11 @@ class Fenster(QMainWindow):
 
         teiler = QSplitter(childrenCollapsible=False)
         teiler.addWidget(links)
+        teiler.addWidget(mitte_)
         teiler.addWidget(rechts)
-        teiler.setSizes([540, 580])
+        teiler.setSizes([300, 510, 490])
         s.spieler = Spieler(s.melde)
+        s.spieler.wechsel.connect(s.knoepfe)
         s.spieler.setContentsMargins(12, 0, 12, 6)
         oben = QHBoxLayout()
         oben.setContentsMargins(12, 6, 12, 0)
@@ -519,16 +742,21 @@ class Fenster(QMainWindow):
     def uebersetze(s):
         s.setWindowTitle(tr("titel") + "[*]")
         for w, k in (
-            (s.l_sprache, "sprache"), (s.kopf1, "kopf_musik"), (s.kopf2, "kopf_disk"), (s.b_wahl, "waehlen"), (s.b_weg, "entfernen"),
-            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_dauer, "f_dauer"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_kanaele, "f_kanaele"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"),
+            (s.l_sprache, "sprache"), (s.kopf1, "kopf_musik"), (s.kopf2, "kopf_disk"), (s.kopf3, "kopf_bearb"), (s.l_leer, "leer"), (s.b_orig, "original"), (s.l_teil, "f_teil"), (s.l_bis, "bis"), (s.b_von, "hier"), (s.b_bis, "hier"), (s.b_wahl, "waehlen"), (s.b_weg, "entfernen"),
+            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"),
             (s.b_auf, "auf_disk"), (s.b_neu, "neu"), (s.b_oeffnen, "oeffnen"), (s.b_sichern, "sichern"), (s.b_als, "sichern_als"),
-            (s.l_warn, "alt"), (s.b_warn, "alt_knopf"), (s.alles, "samples_zeigen"), (s.b_hoer2, "hoeren"), (s.b_name, "umbenennen"),
+            (s.l_warn, "alt"), (s.l_psprache, "psprache"), (s.b_warn, "alt_knopf"), (s.alles, "samples_zeigen"), (s.b_hoer2, "hoeren"), (s.b_name, "umbenennen"),
             (s.b_export, "export"), (s.b_loesch, "loeschen"), (s.spieler.halt, "stopp"), (s.ablage1.hinweis, "hierher"),
             (s.ablage2.hinweis, "hierher_disk"),
         ):
             w.setText(tr(k))
         s.kasten.setTitle(tr("einst"))
-        s.f_dauer.setSpecialValueText(tr("sek_ganz"))
+        s.f_ziel.setToolTip(tr("t_ziel"))
+        s.f_bis.setSpecialValueText(tr("ende"))
+        s.f_bis.setValue(s.f_bis.value())
+        for w in (s.b_von, s.b_bis):
+            w.setToolTip(tr("t_hier"))
+        s.b_orig.setToolTip(tr("t_original"))
         s.liste.setHeaderLabels([tr("sp_titel"), tr("sp_art"), tr("sp_ergebnis")])
         s.inhalt.setHeaderLabels([tr("sp_titel"), tr("sp_art"), tr("sp_sektoren"), tr("sp_hinweis")])
         for m, k in zip(s.menues, ("m_datei", "m_bearb", "sprache", "m_hilfe")):
@@ -557,7 +785,13 @@ class Fenster(QMainWindow):
             s.merk.setValue("ordner", os.path.dirname(L[0]))
             s.nimm_musik(L)
 
+    def still_sein(s):
+        """new music or another disk: stop playing"""
+        s.verwirf_vorschau()
+        s.spieler.stopp()
+
     def nimm_musik(s, L):
+        s.still_sein()
         for p in L:
             e = os.path.splitext(p)[1].lower()
             if e in MUSIK or ist_mod(p):
@@ -614,8 +848,8 @@ class Fenster(QMainWindow):
         s.liste.blockSignals(True)
         s.liste.clear()
         for x in s.stuecke:
-            t = x.song.split(" ", 1)[-1] if x.song and x.song.startswith("SONG ") else x.song[2:] if x.song else x.titel or x.name
-            i = QTreeWidgetItem([t, x.art, x.text()])
+            t = titel_von(x.song) if x.song else x.titel or x.name
+            i = QTreeWidgetItem([t, x.art, x.kurz()])
             i.setToolTip(0, x.pfad)
             if x.stand == "fehler":
                 i.setToolTip(2, x.fehler)
@@ -636,14 +870,17 @@ class Fenster(QMainWindow):
         x = A[0] if len(A) == 1 else None
         s.still = True
         s.kasten.setVisible(x is not None)
+        s.l_leer.setVisible(x is None)
+        s.l_ergebnis.setText(x.text() if x and x.stand != "fehler" else "")
         if x:
             s.f_titel.setText(x.titel)
-            s.f_titel.setPlaceholderText(re.sub(r"^(SONG |M:)", "", x.song) if x.song else x.name)
+            s.f_titel.setPlaceholderText(titel_von(x.song) if x.song else x.name)
             s.f_klang.clear()
             for k in ("samples", "toene", "alf") if x.art != "MOD" else ("samples", "toene"):
                 s.f_klang.addItem(tr("k_" + k), k)
             s.f_klang.setCurrentIndex(max(0, s.f_klang.findData(x.klang)))
-            s.f_dauer.setValue(x.sekunden)
+            s.f_von.setValue(x.von)
+            s.f_bis.setValue(x.bis)
             s.f_oktave.clear()
             for n in (3, 2, 1, 0, -1, -2):
                 s.f_oktave.addItem(tr("okt_0") if n == 0 else tr("okt_1" if abs(n) == 1 else "okt_n", n=f"{n:+d}".replace("-", "−")), n)
@@ -652,23 +889,30 @@ class Fenster(QMainWindow):
             for k in ("", "voller", "einfach"):
                 s.f_fuelle.addItem(tr("fu_" + k), k)
             s.f_fuelle.setCurrentIndex(s.f_fuelle.findData(x.fuelle))
-            while len(s.kanalknoepfe) < x.kanaele:
-                n = len(s.kanalknoepfe)
-                c = QCheckBox(str(n + 1))
-                c.clicked.connect(lambda an, n=n: s.kanal(n + 1, an))
-                s.gitter.addWidget(c, n // 8, n % 8)
+            for c in s.kanalknoepfe:
+                s.gitter.removeWidget(c)
+                c.hide()
+                c.deleteLater()
+            s.kanalknoepfe = []
+            breit = 3 if x.art == "MIDI" else 8
+            for n, k in enumerate(x.kanaele):
+                c = QCheckBox(x.kanalname(k), checked=k not in x.stumm)
+                c.clicked.connect(lambda an, k=k: s.kanal(k, an))
+                s.gitter.addWidget(c, n // breit, n % breit)
                 s.kanalknoepfe.append(c)
-            for n, c in enumerate(s.kanalknoepfe):
-                c.setVisible(n < x.kanaele)
-                c.setChecked(n + 1 not in x.stumm)
-            for w in (s.f_oktave, s.l_oktave):
+            s.f_text.setPlainText(x.beschreibung if x.notiz is None else x.notiz)
+            for w in (s.f_text, s.l_text):
+                w.setVisible(x.art != "ALF" or x.klang != "alf")  # an ALF song keeps its own title lines
+            for n, c in s.zielknoepfe.items():
+                c.setChecked(n in x.ziele)
+            for w in (s.f_oktave, s.l_oktave, s.f_ziel, s.l_ziel):
                 w.setVisible(x.klang != "alf")
             for w in (s.f_kanaele, s.l_kanaele):
-                w.setVisible(x.kanaele > 0)
+                w.setVisible(bool(x.kanaele))
             for w in (s.f_fuelle, s.l_fuelle):
                 w.setVisible(x.art == "MOD")
-            for w in (s.f_dauer, s.l_dauer):  # the converter knows this limit for modules and ALF songs only
-                w.setVisible(x.art != "MIDI" and x.klang != "alf")
+            for w in (s.f_teil, s.l_teil):  # an ALF song is taken over unchanged
+                w.setVisible(x.art != "ALF" or x.klang != "alf")
             I = sorted(set(x.vorgabe) | {i for i, w in x.instr.items() if w == "weg"})  # left out: must stay in the list
             s.instr.setRowCount(len(I))
             for z, i in enumerate(I):
@@ -685,10 +929,11 @@ class Fenster(QMainWindow):
                 s.instr.setCellWidget(z, 1, c)
             for w in (s.instr, s.l_instr):
                 w.setVisible(bool(I))
-            s.info.setText(x.fehler if x.stand == "fehler" else "\n".join("• " + meldung(z) for z in x.info if not z.startswith("Instrumente:")))
+            s.info.setText(x.fehler if x.stand == "fehler" else "\n".join("• " + (meldung(z) if isinstance(z, str) else f"{z[0]}K: {meldung(z[1])}") for z in x.info))
             if x.stand == "fehler":
                 s.info.setText("⚠︎ " + meldung(x.roh_fehler))
-            s.info.setVisible(bool(s.info.text()))
+            s.meldungen.setVisible(bool(s.info.text()))
+            s.meldungen.setFixedHeight(min(84, s.info.heightForWidth(max(200, s.kasten.width() - 60)) + 8))
         s.still = False
         s.knoepfe()
 
@@ -706,14 +951,43 @@ class Fenster(QMainWindow):
         (A[0].stumm.discard if an else A[0].stumm.add)(n)
         s.nochmal(A[0])
 
+    def beschreibe(s):
+        A = s.auswahl()
+        if s.still or len(A) != 1:
+            return
+        x = A[0]
+        t = s.f_text.toPlainText().rstrip()
+        if t != (x.beschreibung if x.notiz is None else x.notiz):
+            x.notiz = t
+            s.nochmal(x)
+
+    def ziel(s, n, an):
+        A = s.auswahl()
+        if s.still or len(A) != 1 or not an or A[0].ziele == {n}:
+            return
+        A[0].ziele = {n}
+        s.nochmal(A[0])
+
+    def hier(s, was):
+        """take the position that is played as start or end of the part"""
+        A = s.auswahl()
+        t = s.spieler.stelle()
+        if t is None or len(A) != 1 or s.spieler.stueck is not A[0]:
+            return
+        (s.f_von if was == "von" else s.f_bis).setValue(t)
+        s.einstellung()
+
     def einstellung(s, *_):
         A = s.auswahl()
         if s.still or len(A) != 1:
             return
         x = A[0]
-        neu = (s.f_titel.text().strip(), s.f_klang.currentData(), s.f_dauer.value(), s.f_oktave.currentData(), s.f_fuelle.currentData())
-        if neu != (x.titel, x.klang, x.sekunden, x.oktave, x.fuelle):
-            x.titel, x.klang, x.sekunden, x.oktave, x.fuelle = neu
+        von, bis = round(s.f_von.value(), 1), round(s.f_bis.value(), 1)
+        if bis and bis <= von:
+            bis = 0.0  # to the end
+        neu = (s.f_titel.text().strip(), s.f_klang.currentData(), von, bis, s.f_oktave.currentData(), s.f_fuelle.currentData())
+        if neu != (x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle):
+            x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle = neu
             s.nochmal(x)
 
     def nochmal(s, x):
@@ -772,34 +1046,64 @@ class Fenster(QMainWindow):
         s.zeige_stuecke(neu=True)
         s.weiter()
 
+    def hoere_original(s):
+        """the file itself; it is rendered when it is heard for the first time"""
+        A = s.auswahl()
+        if len(A) != 1:
+            return
+        x = A[0]
+        s.spieler.stopp()
+        s.verwirf_vorschau()
+        titel = f"{titel_von(x.song) if x.song else x.titel or x.name} ({tr('original_kurz')})"
+        if x.original:
+            return s.spieler.spiele(x.original, titel, x.von, x)
+        s.nr += 1
+        w = os.path.join(s.tmp.name, f"original{s.nr}.wav")
+        s.melde(tr("vorbereiten", titel=titel))
+
+        def fertig(ok, log):
+            s.vorschau = None
+            if ok and os.path.exists(w) and "Fehler" not in log:
+                x.original = w
+                s.spieler.spiele(w, titel, x.von, x)
+                s.knoepfe()
+            else:
+                s.melde(tr("bereit"))
+                s.hinweis(tr("fehler"), meldung(log.strip().removeprefix("Fehler: ")[-300:]))
+
+        s.vorschau = starte(s, ["original", x.pfad, w], fertig)
+
     def hoere_stueck(s):
         A = [x for x in s.auswahl() if x.wav]
         if A:
             s.verwirf_vorschau()
-            s.spieler.spiele(A[0].wav, re.sub(r"^(SONG |M:)", "", A[0].song))
+            s.spieler.spiele(A[0].wav, titel_von(A[0].song), 0.0, A[0], A[0].von)
 
     def auf_disk(s):
         A = [x for x in s.auswahl() if x.stand == "fertig"]
         if not A:
             return
         if not s.disk:
-            s.setze_disk(dk.Disk.neu())
+            s.setze_disk(dk.Disk.neu(texte.sprache))
         gut = []
-        for x in A:
-            da = {f.name for f in s.disk.dateien()}
-            if x.song in da:
-                if frage(s, tr("f_ersetzen", name=x.song), [tr("ersetzen"), tr("abbrechen")]):
+        F = [f for x in A for f in x.fassungen]
+        if any(f.system != 64 for f in F) and s.disk.startart() == "alt" and not frage(s, tr("f_player"), [tr("alt_knopf"), tr("trotzdem")]):
+            s.disk.erneuere(texte.sprache)
+        for f in F:
+            da = {d.name for d in s.disk.dateien()}
+            if f.song in da:
+                if frage(s, tr("f_ersetzen", name=f.song), [tr("ersetzen"), tr("abbrechen")]):
                     continue
-                if x.song == s.disk.titelmusik() and frage(s, tr("f_titelmusik"), [tr("trotzdem"), tr("abbrechen")]):
+                if f.song == s.disk.titelmusik() and frage(s, tr("f_titelmusik"), [tr("trotzdem"), tr("abbrechen")]):
                     continue
-            if s.disk.startart() == "48" and x.seiten > dk.SEITEN48:
-                s.hinweis(tr("zu_gross48", seiten=x.seiten, max=dk.SEITEN48))
+            if s.disk.startart() == "48" and (f.system != 64 or f.seiten > dk.SEITEN48):
+                s.hinweis(tr("zu_gross48", seiten=f.seiten, max=dk.SEITEN48) if f.system == 64 else tr("nicht48"))
                 continue
             try:
-                s.disk.lege_ab(x.song, x.daten, x.samples)
-                gut.append(x.song)
-            except dk.Fehler as f:
-                s.hinweis(meldung(str(f)))
+                s.disk.lege_ab(f.song, f.daten, f.samples)
+                gut.append(f.song)
+            except dk.Fehler as e:
+                s.hinweis(meldung(str(e)))
                 break
         s.zeige_disk()
         if gut:
@@ -807,6 +1111,7 @@ class Fenster(QMainWindow):
 
     # ---------------- disk ----------------
     def setze_disk(s, d):
+        s.still_sein()
         s.disk = d
         s.zeige_disk()
 
@@ -819,7 +1124,7 @@ class Fenster(QMainWindow):
 
     def neu(s):
         if s.darf_weg():
-            s.setze_disk(dk.Disk.neu())
+            s.setze_disk(dk.Disk.neu(texte.sprache))
 
     def waehle_disk(s):
         p, _ = QFileDialog.getOpenFileName(s, tr("oeffnen"), s.ordner("diskordner"), f"{tr('filter_disk')} (*.dsk *.do)")
@@ -869,8 +1174,8 @@ class Fenster(QMainWindow):
         s.melde(tr("gesichert_bak" if bak else "gesichert", pfad=p))
         return True
 
-    def erneuere(s):
-        s.disk.erneuere()
+    def erneuere(s, sprache=None):
+        s.disk.erneuere(sprache or texte.sprache)
         s.zeige_disk()
         s.melde(tr("alt_ok"))
 
@@ -890,6 +1195,10 @@ class Fenster(QMainWindow):
         s.ablage2.leer(d is None)
         art = d.startart() if d else ""
         s.warnung.setVisible(art == "alt")
+        for w in (s.l_psprache, s.f_psprache):
+            w.setVisible(art == "aktuell")
+        if art == "aktuell":
+            s.f_psprache.setCurrentIndex(d.sprache() == "en")
         s.alles.setEnabled(d is not None)
         if d:
             F = d.dateien()
@@ -902,7 +1211,7 @@ class Fenster(QMainWindow):
                     x = [n for n in d.braucht(f.name) if n not in da]
                     if x:
                         h.append("⚠︎ " + tr("fehlt", namen=", ".join(x)))
-                i = QTreeWidgetItem([f.titel, tr("a_" + f.art), str(f.sektoren), ", ".join(h)])
+                i = QTreeWidgetItem([f.titel, tr("a_" + f.art) + {"SONG48 ": " 48K", "SONG128 ": " 128K"}.get(f.vor, ""), str(f.sektoren), ", ".join(h)])
                 i.setTextAlignment(2, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 i.setData(0, Qt.ItemDataRole.UserRole, f.name)
                 i.setData(1, Qt.ItemDataRole.UserRole, f.art)
@@ -928,6 +1237,9 @@ class Fenster(QMainWindow):
     def knoepfe(s):
         A, B = s.auswahl(), s.markiert()
         s.b_weg.setEnabled(bool(A))
+        s.b_orig.setEnabled(len(A) == 1)
+        for w in (s.b_von, s.b_bis):
+            w.setEnabled(len(A) == 1 and s.spieler.p is not None and s.spieler.stueck is A[0])
         s.b_hoer1.setEnabled(any(x.wav for x in A))
         s.b_auf.setEnabled(any(x.stand == "fertig" for x in A))
         d = s.disk
@@ -974,7 +1286,7 @@ class Fenster(QMainWindow):
                 f.write(b)
         except (dk.Fehler, OSError, struct.error) as f:
             return s.hinweis(str(f))
-        titel = re.sub(r"^(SONG |M:|SAMPLE |TEST )", "", name)
+        titel = titel_von(name)
         s.spieler.stopp()
         s.verwirf_vorschau()
         s.melde(tr("vorbereiten", titel=titel))
@@ -993,7 +1305,7 @@ class Fenster(QMainWindow):
         if not s.b_name.isEnabled():
             return
         name, art = s.markiert()[0]
-        vor = {"song": "SONG ", "alf": "M:"}[art]
+        vor = VOR.match(name)[0]
         n = 21 if art == "song" else 25
         t, ok = QInputDialog.getText(s, tr("umbenennen"), tr("f_neuername", n=n), text=name[len(vor) :])
         if not ok:

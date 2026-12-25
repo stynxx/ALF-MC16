@@ -10,7 +10,7 @@
 # The text below is the help shown by the program (German).
 """Werkzeug fuer die Song- und Sample-Dateien des MC16-Players (nur Python 3, keine Zusatzpakete).
 
-  neu     DISK.dsk                          startfaehige Diskette mit Player 8 anlegen, ohne Songs
+  neu     DISK.dsk [en]                     startfaehige Diskette mit Player 8 anlegen, ohne Songs; en = englisch
   liste   DISK.dsk                          Inhaltsverzeichnis zeigen
   hole    DISK.dsk "DATEINAME" ziel.bin     Datei aus der Diskette holen
   setze   DISK.dsk "DATEINAME" quelle.bin   Datei auf die Diskette schreiben (ersetzt eine gleichnamige)
@@ -20,8 +20,8 @@
   sample  klang.wav sample.bin              WAV (16 Bit PCM) in Sample-Datei wandeln
   wav     sample.bin klang.wav              Sample-Datei in WAV wandeln
 
-Dateinamen auf der Diskette: Songs "SONG <Titel>", Samples "SAMPLE <Name>",
-originale ALF-Songs "M:<Name>" (Typ I).
+Dateinamen auf der Diskette: Songs "SONG <Titel>" (64K), "SONG48 <Titel>", "SONG128 <Titel>",
+Samples "SAMPLE <Name>", originale ALF-Songs "M:<Name>" (Typ I).
 """
 
 import sys
@@ -86,6 +86,9 @@ class Diskette:
     def lies(s, name):
         _, S = s.sektoren(s.finde(name))
         b = b"".join(bytes(s.sek(*x)) for x in S)
+        if b[4:13] == b"MC16SONG4":  # may be longer than the length in the DOS header can say
+            e = b.index(b"\rDATEN\r", 4) + 7
+            return b[: e + 3 + 256 + 512 * b[e] + (160 if b"\rINFO=" in b[:e] else 0)]
         return (
             b[: 2 + struct.unpack("<H", b[:2])[0]]
             if s.finde(name)[2] & 127 in (1, 2)
@@ -158,7 +161,7 @@ class Diskette:
 
 # ---------- File formats (Document 2, sections 3 and 4) ----------
 def dos(b):
-    return struct.pack("<HH", 0x2000, len(b)) + b
+    return struct.pack("<HH", 0x2000, len(b) & 0xFFFF) + b
 
 
 def sample_datei(b):
@@ -228,8 +231,10 @@ class Uhr:
 
 
 VOR = 74  # samples start on a grid of 128 values, so tones are placed 74 values after their time (Document 2, "Small example")
-SEITEN_HAUPT = 148
-SEITEN_LC = 33  # pages for song+samples in main memory, and for samples in the language card (Document 4, section 6)
+# Memory for song and samples in pages (Document 4, section 6), by computer: (all pages, pages in the language card,
+# which hold samples only, first word of the file name). With 128K the pages outside the language card exist twice:
+# each bank holds half of the song and all samples that are not in the language card.
+SYSTEME = {48: (120, 0, "SONG48 "), 64: (182, 33, "SONG "), 128: (329, 33, "SONG128 ")}
 
 
 def abschnitt(ev, dauer, ende):
@@ -272,8 +277,10 @@ def abschnitt(ev, dauer, ende):
     return bytes(P).ljust(n, b"\0"), bytes(V).ljust(n, b"\0")
 
 
-def song_datei(titel, stereo, spuren, samples, ereignisse, grenzen, ende, einzeln=False):
-    """Create a song file in the format MC16SONG3 (Document 2, section 4).
+def song_datei(titel, stereo, spuren, samples, ereignisse, grenzen, ende, einzeln=False, bedarf=None, text=()):
+    """Create a song file in the format MC16SONG3, or MC16SONG4 for 128K (Document 2, section 4).
+    bedarf: memory of the computer it needs (48, 64, 128), written to the header; None = not stated
+    text: up to four lines of 40 characters that the player shows below the list
     ereignisse: events (seconds, 'LAUT'|'TON'|'SPIELE' = volume|tone|play, voice/track from 0, volume|divisor|sample number)
     grenzen: times at which a new section starts; equal sections are stored only once"""
     if len(samples) > 16:
@@ -323,53 +330,96 @@ def song_datei(titel, stereo, spuren, samples, ereignisse, grenzen, ende, einzel
         folge += range(s0, s0 + n0)
     if len(folge) > 256:
         raise Fehler(f"Song zu lang: {len(folge)} von hoechstens 256 Seiten in der Reihenfolge")
+    if bedarf == 128 and len(codes) % 2:  # half of the pages for each bank
+        codes.append((bytes(256), bytes(256)))
     m = len(codes)
-    if m > 127:
+    if m > (147 if bedarf == 128 else 127):
         raise Fehler(f"Songdaten zu gross ({2*m} Seiten)")
-    w = bytes(folge).ljust(256, b"\0") + b"".join(p for p, _ in codes) + b"".join(v for _, v in codes)
-    w = w.rstrip(b"\0") or b"\0"
-    kopf = "".join(
+    w = bytearray(folge).ljust(256, b"\0") + b"".join(p for p, _ in codes) + b"".join(v for _, v in codes)
+    zeit = uhr(w, m, len(folge)) if not einzeln else None
+    if bedarf != 128:
+        w = w.rstrip(b"\0") or b"\0"
+    zeilen = [x.upper()[:40].ljust(40) for x in text][:4]
+    if not any(x.strip() for x in zeilen):
+        zeilen = []
+    zeilen += [" " * 40] * (4 - len(zeilen)) if zeilen else []
+    if any(not 32 <= ord(c) < 96 for x in zeilen for c in x):
+        raise Fehler("Beschreibung: nur Grossbuchstaben, Ziffern und Satzzeichen")
+    kopf = lambda *mehr: "".join(
         z + "\r"
-        for z in ["MC16SONG3", f"TITEL={titel}", f"TAKTE={TAKTE}", f"STEREO={stereo}", f"SPUREN={spuren}"]
+        for z in ["MC16SONG4" if bedarf == 128 else "MC16SONG3"]
+        + [f"BEDARF={bedarf}"] * bool(bedarf)
+        + [f"TITEL={titel}", f"TAKTE={TAKTE}", f"STEREO={stereo}", f"SPUREN={spuren}"]
         + ["EINZELKARTE"] * einzeln
         + [f"SAMPLE={n}" for n in samples]
+        + [x for x in mehr if x]
         + ["DATEN"]
     ).encode("ascii")
+    info = "INFO=4" if zeilen else ""
+    kopf = kopf(zeit, info) if len(kopf(zeit, info)) <= 248 else kopf(info)  # rather no clock than no song
     if len(kopf) > 248:
         raise Fehler(f"Songkopf zu lang ({len(kopf)} von 248 Zeichen): kuerzere Namen verwenden")
-    return dos(kopf + bytes([m]) + struct.pack("<H", len(w)) + w)
+    return dos(kopf + bytes([m]) + struct.pack("<H", len(w) & 0xFFFF) + w + bytes(ord(c) | 128 for x in zeilen for c in x))
+
+
+def uhr(w, m, n):
+    """Header line ZEIT for the clock of the player, and the times behind the page order (Document 2, section 4).
+    w: song data (changed), m: number of code pages, n: steps of the page order"""
+    T = []
+    s = dict(folge=w[:256], codes=w[256 : 256 + 256 * m], werte=w[256 + 256 * m :])
+    ende = [e[0] for e in ablauf(s, schritte=T)][-1] / RATE
+    if ende >= 600:
+        return None
+    T = [int(t / RATE) for t in T]
+    stufe = 1 if n + (n + 1) // 2 <= 256 else 2 if n + n // 4 + 1 <= 256 else 0
+    if stufe:
+        d = [b - a for a, b in zip(T[::stufe], T[stufe::stufe])]
+        if any(x > 15 for x in d):
+            return None
+        d += [0] * (len(d) % 2)
+        for i in range(0, len(d), 2):
+            w[n + i // 2] = d[i] << 4 | d[i + 1]
+    return f"ZEIT={int(ende) // 60}:{int(ende) % 60:02d},{stufe},{n - 1:02X}"
 
 
 def song_lesen(f):
-    if f[4:13] != b"MC16SONG3":
+    if f[4:13] not in (b"MC16SONG3", b"MC16SONG4"):
         raise Fehler("Keine Song-Datei der Version 3")
     e = f.index(b"\rDATEN\r", 4) + 7
     z = [(x.split("=", 1) + [""])[:2] for x in f[4 : e - 7].decode("ascii").split("\r")[1:]]
     k = {a: b for a, b in z}
     m = f[e]
-    n = struct.unpack("<H", f[e + 1 : e + 3])[0]
+    n = struct.unpack("<H", f[e + 1 : e + 3])[0] if f[12] == 51 else 256 + 512 * m
     w = f[e + 3 : e + 3 + n].ljust(256 + 512 * m, b"\0")
     return dict(
         titel=k["TITEL"],
         stereo=k["STEREO"],
         spuren=k["SPUREN"],
         einzeln="EINZELKARTE" in k,
+        bedarf=128 if f[12] == 52 else int(k["BEDARF"]) if "BEDARF" in k else None,
         samples=[b for a, b in z if a == "SAMPLE"],
         seiten=m,
         laenge=n,
+        zeit=k.get("ZEIT"),
+        text=[bytes(c & 127 for c in f[i : i + 40]).decode("ascii").rstrip() for i in range(e + 3 + n, e + 163 + n, 40)]
+        if "INFO" in k
+        else [],
         folge=w[:256],
         codes=w[256 : 256 + 256 * m],
         werte=w[256 + 256 * m :],
     )
 
 
-def ablauf(s, fest=False):
-    """Yields the entries in playing order: (slot, code, value, second code, second value)"""
+def ablauf(s, fest=False, schritte=None):
+    """Yields the entries in playing order: (slot, code, value, second code, second value)
+    schritte: list that receives the time at which each step of the page order starts"""
     # fest=True: every section is timed on its own, as during creation, so that repeats show the same times
     u = Uhr()
     k = basis = 0
     i = s["folge"][0] * 256
     P, V = s["codes"], s["werte"]
+    if schritte is not None:
+        schritte.append(0)
     while True:
         if fest and P[i] == 3:
             basis += u.t
@@ -396,11 +446,14 @@ def ablauf(s, fest=False):
             k += 1
             i = s["folge"][k] * 256
             u.n = 0
+            if schritte is not None:
+                schritte.append(basis + u.t)
 
 
-def groesse(f, samples):
-    """Pages used: (song in main memory, samples there, samples in the language card, fits)"""
+def groesse(f, samples, system=64):
+    """Pages used on a computer with 48, 64 or 128K: (song, samples in main memory, samples in the language card, fits)"""
     s = song_lesen(f)
+    alle, SEITEN_LC, _ = SYSTEME[system]
     song = -(-s["laenge"] // 256)
     lc = hs = 0
     for n in s["samples"]:
@@ -409,7 +462,10 @@ def groesse(f, samples):
             lc += k
         else:
             hs += k
-    return song, hs, lc, song + hs <= SEITEN_HAUPT + 1
+    if system == 128:  # one more page for the bank table; both banks need the samples
+        song += 1
+        hs *= 2
+    return song, hs, lc, song + hs <= alle - SEITEN_LC
 
 
 def song_text(f):
@@ -448,6 +504,8 @@ def song_text(f):
             f"SPUREN {s['spuren']}",
         ]
         + ["EINZELKARTE"] * s["einzeln"]
+        + [f"BEDARF {s['bedarf']}"] * bool(s["bedarf"])
+        + [f"INFO {x}".rstrip() for x in s["text"]]
         + [f"SAMPLE {n}" for n in s["samples"]]
         + [""]
     )
@@ -464,6 +522,8 @@ def song_text(f):
 def text_song(text):
     k = dict(TITEL="OHNE TITEL", STEREO="", SPUREN="")
     einzeln = False
+    bedarf = None
+    info = []
     S = []
     E = []
     G = []
@@ -487,6 +547,14 @@ def text_song(text):
                 continue
             if b == "EINZELKARTE":
                 einzeln = True
+                continue
+            if b == "BEDARF":
+                bedarf = int(w[1])
+                if bedarf not in SYSTEME:
+                    raise ValueError
+                continue
+            if b == "INFO":
+                info.append((z.split(None, 1) + [""])[1].upper())
                 continue
             if b == "SAMPLE":
                 S.append(z.split(None, 1)[1].upper())
@@ -525,6 +593,8 @@ def text_song(text):
         G,
         ende if ende is not None else max([e[0] for e in E] + [0]) + 1,
         einzeln,
+        bedarf,
+        info,
     )
 
 
@@ -566,7 +636,7 @@ def main(a):
         import os
 
         d = bytearray(143360)
-        p = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "player_system.bin"), "rb").read()
+        p = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f"player_system{'_en' if 'en' in a[2:] else ''}.bin"), "rb").read()
         d[: len(p)] = p
         v = 17 * 4096
         for i in range(14):

@@ -7,7 +7,7 @@
  *   apple2e ROM DISK1 DISK2|- KEYFILE MAXSECONDS LOGFILE|- [48k] [aux] [wpN]
  *
  * ROM: Apple IIe ROM image (16 KB) or Apple II+ (12 KB). Environment P5: ROM of the Disk II controller (256
- * bytes). Neither is included in this repository; they are copyrighted by Apple.
+ * bytes). CSLOT=n puts DISK2 on a second controller in slot n instead of drive 2 of slot 6. Neither is included in this repository; they are copyrighted by Apple.
  * Keys are typed when the program waits for them. In KEYFILE, ^A prints the text screen, ^Bn; waits n seconds.
  * KEYAT=seconds presses a key at that time (to test stopping). TICKPC=hex logs each visit to an address.
  *
@@ -140,9 +140,19 @@ static void headrun(void) {
         headt += 1530;
     }
 }
+static int cslot = 0, nodrive = 0;
 static u8 dsk(u16 a) {
     int r = a & 15;
     headrun();
+    if (cslot) { /* one drive on each controller */
+        dr = (a >> 4 & 7) == cslot;
+        if (r == 10 || r == 11) {
+            nodrive = r == 11;
+            return 0;
+        }
+        if (nodrive && r == 12)
+            return T * 2654435761u >> 20 & 0x7f;
+    }
     if (r < 8) {
         int p = r >> 1;
         if ((mag[dr] >> p & 1) != (r & 1)) {
@@ -180,7 +190,7 @@ static u8 io(u16 a, int w, u8 v) {
         kbd = KEYV | 0x80;
         KEYAT = -1;
     }
-    if (a >= 0xc0e0 && a < 0xc0f0)
+    if ((a >= 0xc0e0 && a < 0xc0f0) || (cslot && a >> 4 == 0xc08 + cslot))
         return dsk(a);
     if (a >= 0xc090 && a < 0xc0e0 && !w)
         fprintf(stderr, "read access to card %04x PC %04x\n", a, PC);
@@ -282,7 +292,7 @@ static u8 rd(u16 a) {
         return io(a, 0, 0);
     if (e2 && a < 0xd000 && (intcx || (a >= 0xc300 && a < 0xc400 && !c3) || a >= 0xc800))
         return CX[a & 0xfff];
-    if (a >= 0xc600 && a < 0xc700)
+    if ((a >= 0xc600 && a < 0xc700) || (cslot && a >> 8 == 0xc0 + cslot))
         return SL[a & 255];
     if (a < 0xd000)
         return 0xff;
@@ -517,6 +527,8 @@ int main(int c, char **v) {
     nibble(D[0]);
     if (getenv("KEYAT"))
         KEYAT = atof(getenv("KEYAT"));
+    if (getenv("CSLOT"))
+        cslot = atoi(getenv("CSLOT"));
     if (getenv("HS"))
         qpos[0] = 2 * atoi(getenv("HS"));
     u8 bt[] = {0xa2, 0x20, 0xa0, 0x00, 0xa2, 0x03, 0x86, 0x3c, 0xa9, 0,    0x85, 0x26, 0x85, 0x3d,

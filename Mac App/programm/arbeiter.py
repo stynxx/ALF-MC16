@@ -4,6 +4,7 @@ konv   LOG FOLDER ARGUMENTS...   mc16konv.py with these arguments, output to FOL
 song   LOG SONG.bin FOLDER WAV   preview of a song file; samples as FOLDER/SAMPLE name.bin
 alf    LOG SONG.alf WAV          preview of an ALF song
 sample LOG SAMPLE.bin WAV        preview of a sample
+original LOG FILE WAV            the music file itself, before the conversion
 """
 import contextlib
 import glob
@@ -70,6 +71,15 @@ def lauf(a):
         import mc16werkzeug as mw
 
         mw.sample_wav(_lies(a[1]), a[2])
+    elif a[0] == "original":
+        import original
+
+        if a[1].lower().endswith(".alf"):
+            alf_wav(_lies(a[1]), a[2])
+        elif a[1].lower().endswith((".mid", ".midi")):
+            original.midi(a[1], a[2])
+        else:
+            original.mod(a[1], a[2])
     return 0
 
 
