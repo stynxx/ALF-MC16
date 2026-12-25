@@ -1,4 +1,4 @@
-VMM Studio 2.0            (2026) VMM - Vintage Micro Music
+VMM Studio 2.1            (2026) VMM - Vintage Micro Music
 ==========
 Earlier name: MC16 Disk Studio.
 Converts MIDI files, modules (MOD, S3M, XM, MED) and ALF songs for the ALF
@@ -81,6 +81,9 @@ use them unchanged.
 one file and often need only one to two thirds of the space. This requires the
 player MP8 from V1.2. Without the tick, separate files are written, which
 older players can read as well.
+
+The list shows the kind of each song as the player does: MP8C compressed, MP8S
+with separate samples, ALF original ALF song, and 48K, 64K or 128K.
 
 Songs on the disk can be played, renamed, exported and deleted. Deleting a
 song also removes the samples that no other song needs. "Edit > Undo" takes

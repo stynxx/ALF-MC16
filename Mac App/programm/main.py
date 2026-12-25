@@ -33,7 +33,7 @@ import texte
 import tracker
 from texte import meldung, tr
 
-VERSION = "2.0"
+VERSION = "2.1"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
@@ -1300,14 +1300,18 @@ class Fenster(QMainWindow):
                 if not s.alles.isChecked() and f.art not in ("song", "alf", "test"):
                     continue
                 h = [tr("gesperrt")] if f.gesperrt else []
+                marke, hilfe = "" if f.art == "song" else tr("a_" + f.art), ""
+                if f.art == "song":  # the same marks as in the list of the player
+                    marke = "MP8C" if dk.mw.gepackt(d.lies(f.name)) else "MP8S"
+                    hilfe = tr("t_" + marke)
+                    marke += {"SONG48 ": " 48K", "SONG128 ": " 128K"}.get(f.vor, " 64K")
                 if f.art in ("song", "test"):
                     x = [n for n in d.braucht(f.name) if n not in da]
-                    if dk.mw.gepackt(d.lies(f.name)):
-                        h.append(tr("komprimiert"))
                     if x:
                         h.append("⚠︎ " + tr("fehlt", namen=", ".join(x)))
-                i = QTreeWidgetItem([f.titel, tr("a_" + f.art) + {"SONG48 ": " 48K", "SONG128 ": " 128K"}.get(f.vor, ""), str(f.sektoren), ", ".join(h)])
+                i = QTreeWidgetItem([f.titel, marke, str(f.sektoren), ", ".join(h)])
                 i.setTextAlignment(2, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                i.setToolTip(1, hilfe)
                 i.setData(0, Qt.ItemDataRole.UserRole, f.name)
                 i.setData(1, Qt.ItemDataRole.UserRole, f.art)
                 s.inhalt.addTopLevelItem(i)

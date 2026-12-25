@@ -297,7 +297,7 @@ ZG3    STX IDX
        STA SCR
        LDA ZHI,X
        STA SCR+1
-       LDY #30            ; clear the line
+       LDY #35            ; clear the line
        LDA #$A0
 ZG4    STA (SCR),Y
        DEY
@@ -311,16 +311,8 @@ ZG4    STA (SCR),Y
        JSR EINTR
        LDY #2
        LDA (PTR),Y
-       ASL A
-       LDX #15            ; song for 128K on a smaller computer: marked
-       CMP #$40
-       BNE ZG4A
-       LDA MEM
-       CMP #2
-       BCC ZG4B
-ZG4A   LDA (PTR),Y        ; bit 7: compressed
        LDX #10
-       ASL A
+       ASL A              ; bit 7: compressed
        BCS ZG4B
        LDX #0
        AND #2             ; kind 1: ALF song
@@ -346,13 +338,34 @@ ZG6    LDA (PTR),Y
        INY
        CPY #24
        BNE ZG6
+       LDY #2             ; memory the song is made for
+       LDA (PTR),Y
+       LSR A
+       BCS ZG6B           ; ALF song: any
+       LSR A
+       LSR A
+       LSR A
+       AND #3
+       TAX
+       LDA TKB,X
+       TAX
+       LDY #26
+ZG6A   LDA KBZ,X
+       STA (SCR),Y
+       INX
+       INY
+       CPY #29
+       BNE ZG6A
+       LDA #$CB           ; K
+       STA (SCR),Y
+ZG6B
        PLA
        CMP WAHL
        BNE ZG8
        LDX IDX            ; selected line inverse
        LDA ZLO,X
        STA SCR
-       LDY #30
+       LDY #35
 ZG7    LDA (SCR),Y
        AND #$3F
        STA (SCR),Y
@@ -900,7 +913,8 @@ PRE    RTS
 DLO    DB <4050,<3214,<2703
 DHI    DB >4050,>3214,>2703
 TLMR   DB $CC,$CD,$D2
-TART   DB "MP8S ALF  MP8C 128K "
+TART   DB "MP8S ALF  MP8C "
+TKB    DB 3,0,6           ; places of 64, 48 and 128 in KBZ
 UADL   DB <ZA1A,<ZA2A,<ZA3A,<ZA1B,<ZA2B,<ZA3B
 UADH   DB >ZA1A,>ZA2A,>ZA3A,>ZA1B,>ZA2B,>ZA3B
 UZL    DB <ZUHR+3,<ZUHR+2,<ZUHR,<ZUHR+3,<ZUHR+2,<ZUHR
