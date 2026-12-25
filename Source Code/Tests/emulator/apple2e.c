@@ -1,3 +1,4 @@
+/* (2026) VMM - Vintage Micro Music */
 /* Small Apple IIe emulator for testing MP8 and MIDI2ALF.
  *
  * It simulates the 65C02/6502 instruction timing, the language card, 128K, the keyboard, and Disk II drives at

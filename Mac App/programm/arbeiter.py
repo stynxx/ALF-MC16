@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Runs the unchanged converters in a process of their own: main.py --worker COMMAND LOG ...
 
 konv   LOG FOLDER ARGUMENTS...   mc16konv.py with these arguments, output to FOLDER, with audio preview

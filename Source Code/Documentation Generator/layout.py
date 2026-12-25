@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Layout for the documentation: SVG drawing (Svg), charts (Plot), text elements (Doc) and the style sheet."""
 
 import html

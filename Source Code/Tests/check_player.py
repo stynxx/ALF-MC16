@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Checks MP8 in the emulator: every write to the cards is compared with an independent model.
 
     export APPLE2E_ROM=Apple2e.rom DISK2_ROM=DISK2.rom      (your own ROM images)

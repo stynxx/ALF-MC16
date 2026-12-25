@@ -1,5 +1,6 @@
-MC16 Disk Studio 1.7
-====================
+VMM Studio 1.8            (2026) VMM - Vintage Micro Music
+==========
+Earlier name: MC16 Disk Studio.
 Converts MIDI, MOD, S3M and ALF music for the ALF MC16 and edits disks for
 the player MP8 (Music Player 8). The language can be switched at the top
 right (Sprache > English).
@@ -18,7 +19,7 @@ If Python is missing: install it from https://www.python.org/downloads/macos/
      Terminal window and press Return.
 
 The script loads the libraries it needs (about 150 MB) into the folder
-".umgebung" and then builds "MC16 Disk Studio.app". The rest of your system
+".umgebung" and then builds "VMM Studio.app". The rest of your system
 is not changed. You can drag the app to "Applications" and then delete this
 folder.
 
@@ -62,8 +63,8 @@ Settings for the selected file:
   Pitch        moves all square-wave tones by whole octaves
   Fullness     for MOD and S3M: "fuller" adds free square-wave voices as a
                fifth, octave or chord tone. This needs memory, long pieces get
-               shorter. "Simple" leaves them out. "Automatic" uses them only
-               if the piece does not get shorter.
+               shorter. "Simple" leaves them out. "Automatic" uses as many
+               as fit without making the piece shorter.
   Envelope     for MOD and S3M: "accented start" gives samples of even loudness a
                classic envelope, so that repeated notes do not merge
   Channels     for MOD, S3M, MIDI: channels without a tick are left out

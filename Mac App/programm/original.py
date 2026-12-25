@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Plays the music file itself, before the conversion, to compare it with the result.
 
 MOD, S3M: the samples of the module, mixed like on the Amiga or the PC.

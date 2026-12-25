@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Tracker modules: reads Amiga MOD and Scream Tracker 3 (S3M) files and plays them tick by tick, without sound output.
 
 lies(data)          module: titel, kan (channels), ins (instruments from 1: name, len, vol, loop, ls, ll, pcm), pan (0 left
@@ -6,7 +7,7 @@ spiele(M, seconds)  yields (seconds, [channel state], start of a pattern positio
                     the instrument, rate values per second, av volume 0-64, pos position in the sample, neu start position
                     if a note starts in this tick, otherwise None
 
-mc16konv.py makes songs from it, MC16 Disk Studio plays the original. Documentation: "5 Converters and Tools.pdf", section 5.
+mc16konv.py makes songs from it, VMM Studio plays the original. Documentation: "5 Converters and Tools.pdf", section 5.
 """
 
 import math

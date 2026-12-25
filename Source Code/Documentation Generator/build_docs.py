@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Creates the five PDF files in "Dokumentation" and the step-by-step guides in "HOW-TO".
 
     python3 build_docs.py

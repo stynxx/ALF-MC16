@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Disk image with everything the user interface needs; reading and writing files is done by mc16werkzeug.Diskette"""
 import contextlib
 import os

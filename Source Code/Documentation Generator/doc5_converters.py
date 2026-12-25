@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Text and figures of Document 5. build_docs.py turns it into a PDF."""
 
 from layout import *
@@ -77,7 +78,7 @@ d.p(
     "The PC programs need only Python 3. Audio previews also need NumPy, and MP3 output needs SciPy and FFmpeg. Program messages and option names are German; this document translates them."
 )
 d.p(
-    "<b>With a window.</b> MC16 Disk Studio in the folder <code>Mac App</code> offers the same functions with a graphical interface in English and German. It uses the programs of the folder <code>PC Tools</code>, so the results are the same. In addition it plays the original file for comparison and edits disk images. Its own README explains it."
+    "<b>With a window.</b> VMM Studio in the folder <code>Mac App</code> offers the same functions with a graphical interface in English and German. It uses the programs of the folder <code>PC Tools</code>, so the results are the same. In addition it plays the original file for comparison and edits disk images. Its own README explains it."
 )
 d.h2("Quick start")
 d.pre("""python3 mc16werkzeug.py neu MYDISK.dsk en       new player disk, English texts
@@ -212,7 +213,7 @@ d.p(
     "The converter finds the pitch of a melodic instrument by autocorrelation: it searches for the shift at which the waveform matches itself best. For a recorded chord this shift belongs to a tone one to three octaves below the chord, which nobody hears. The spectrum therefore decides about the octave: if the found tone is missing in it, the lowest clear partial counts, and the other partials within the next octave are the chord tones. Very low instruments and notes below 54 Hz are raised by octaves, because square waves are thin and unclear there. The loudness curve of the sample is measured in short steps and multiplied by the volume from the pattern. A plucked bass thus still sounds plucked, although it is now a square wave."
 )
 d.p(
-    "<b>Extra waves.</b> A square wave has only odd partials and sounds hollow. Voices that no channel needs can add a second wave: the other tones of a recorded chord, fifth and octave for a power chord, or a quiet octave for sounds with a strong second partial. By default this happens only if the song does not get shorter; <code>--voller</code> always does it, <code>--einfach</code> never. The melodic instruments are also tuned to each other, because small errors of the original samples are more audible with square waves."
+    "<b>Extra waves.</b> A square wave has only odd partials and sounds hollow. Voices that no channel needs can add a second wave: the other tones of a recorded chord, fifth and octave for a power chord, or a quiet octave for sounds with a strong second partial. By default as many voices do this as possible without making the song shorter; <code>--voller</code> always does it, <code>--einfach</code> never. The melodic instruments are also tuned to each other, because small errors of the original samples are more audible with square waves."
 )
 d.p(
     "<b>Samples from the module.</b> Noise and drums stay samples. Their memory is shared out by use and loudness, so a frequent snare may be long and a rare effect short. The least useful pairs of sample and pitch are replaced by a similar pitch or left out, which the program reports."
@@ -365,7 +366,7 @@ d.table(
     widths=[52, 48],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> The checks above were made in simulations and in the emulator. Converted songs also play correctly on a real Apple IIe with 128 KB and three MC16 cards. The converted S3M files have so far been played only in the emulator. The converter has no part for XM and IT files."
+    "<b>State of testing (December 2026).</b> The checks above were made in simulations and in the emulator. Converted songs also play correctly on a real Apple IIe with 128 KB and three MC16 cards. This includes S3M files. The converter has no part for XM and IT files."
 )
 
 d.h2("Files in the repository")
@@ -374,7 +375,7 @@ d.table(
     [
         ["<code>PC Tools/</code>", "converter and tools with the drum samples, ready to use"],
         ["<code>…/dos33.py, midifile.py</code>", "disk images and MIDI files, used by all other programs"],
-        ["<code>Mac App/</code>", "MC16 Disk Studio, the same converter with a window"],
+        ["<code>Mac App/</code>", "VMM Studio, the same converter with a window"],
         ["<code>Binaries/MIDI2ALF.dsk</code>", "converter for the Apple II (section 10)"],
         ["<code>Binaries/ALFMUSIC.dsk</code>", "English disk with menu, converter and player (section 10); <code>ALFMP8.dsk</code>: the same with DOS 3.3"],
         ["<code>Binaries/Examples/</code>", "a MIDI file, a module and an ALF song to try"],

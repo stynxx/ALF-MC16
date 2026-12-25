@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# (2026) VMM - Vintage Micro Music
 # Converter for MP8: MIDI, modules (Amiga MOD, S3M) and ALF -> songs with samples (MC16SONG3, MC16SONG4 for 128K), or ALF format with --alf.
 #
 # Documentation: "5 Converters and Tools.pdf"
@@ -12,7 +13,7 @@
 # All sources are first turned into the intermediate form Stueck (timelines); packe() then searches the
 # finest resolution that fits, and mc16werkzeug.song_datei() writes the file.
 # The text below is the help shown by the program (German; translated in Document 5, section 3).
-"""Wandelt MIDI-, MOD-, S3M- und ALF-Dateien in Songs fuer den Player MP8 um (nur Python 3).
+"""(2026) VMM - Wandelt MIDI-, MOD-, S3M- und ALF-Dateien in Songs fuer den Player MP8 um (nur Python 3).
 
   python3 mc16konv.py QUELLE... [-o ORDNER] [--disk ZIEL.dsk] [--wav]
 
@@ -111,6 +112,7 @@ class Stueck:
 
     def __init__(s, titel, karten=3):
         s.titel = titel
+        s.zusatz = 0
         s.karten = karten  # MC16 cards the song is made for: 3 channels each
         s.text = []  # description, up to 4 lines
         s.ton = []
@@ -1210,7 +1212,7 @@ def aus_mod(pfad, o):
     nv = min(M["kan"], stimmen_frei(st))
     # Chord samples: voices that no channel needs play the other chord tones (at most two per channel)
     spielt = Counter(c for _, Z in A for c, (i, r, v, _, _) in enumerate(Z) if i in ton and r > 0 and v > 0)
-    pool = 0 if o.einzeln else min(4, stimmen_frei(st) - min(nv, len(spielt)))  # voices that are free all the time
+    pool = min(o.zusatz, stimmen_frei(st) - min(nv, len(spielt)))  # voices that are free all the time
     vorher = [None] * pool
     arp = set()  # notes with a tracker arpeggio: additional tones would only blur them
     for c in range(M["kan"]):
@@ -1337,7 +1339,7 @@ def aus_mod(pfad, o):
     st.teile = [[0] + [x - 0.004 for x in g if x > 0.01] for g in (g64, g32, g16)]
     st.info.insert(0, "Instrumente: " + ", ".join(art))
     st.info.insert(0, f"{M['kan']} Kanaele, {len(roh)} Samples uebernommen, {len(stimmen)} Rechteckstimmen")
-    st.akkorde = any(platzt)
+    st.zusatz = sum(platzt)  # voices that play extra waves
     st.dicht = M["art"] == "S3M"
     if getattr(st, "gestimmt", None):
         st.info.append("Instrumente aneinander angepasst (Cent): " + ", ".join(st.gestimmt))
@@ -1567,8 +1569,9 @@ def main():
                     D.alf(n, roh)
                 print(f"{n}: {len(roh)} Bytes")
                 continue
-            def bau(einzeln=False):
-                o.einzeln = einzeln or o.einfach
+            def bau(zusatz=4):
+                """zusatz: at most so many free voices play extra waves"""
+                o.zusatz = 0 if o.einfach else zusatz
                 st = f()
                 if o.oktave:  # all square-wave voices, within the range of the card
                     st.ton = [(t, v, max(356, min(63600, round(d / 2**o.oktave)))) for t, v, d in st.ton]
@@ -1579,11 +1582,23 @@ def main():
                 return st, packe(st, o.system)
 
             st, p = bau()
-            if getattr(st, "akkorde", False) and not o.voller and (p[3] < st.ende - 0.5 or p[1] > 0.03):
-                st2, p2 = bau(True)  # must not cost length or much of the time grid
-                if p2[3] > p[3] + 0.5 or p2[1] * 1.5 < p[1]:
-                    st2.info.append("ohne Zusatzwellen, sonst waere der Song kuerzer")
-                    st, p = st2, p2
+            # extra waves must not shorten the song, nor make the fades coarser than 55 ms: then use fewer of them
+            passt = lambda st, p: p[3] > st.ende - 0.5 and p[1] < 0.056
+            if st.zusatz and not o.voller and not passt(st, p):
+                ganz = st.zusatz
+                st0, p0 = bau(0)
+                wahl = None
+                if p0[3] > st0.ende - 0.5:  # a song that is too long anyway needs the memory for its length
+                    for n in range(ganz - 1, 0, -1):
+                        st2, p2 = bau(n)
+                        if st2.zusatz and passt(st2, p2):
+                            wahl = st2, p2
+                            st2.info.append(f"{st2.zusatz} von {ganz} Zusatzstimmen, sonst waere der Song kuerzer")
+                            break
+                if not wahl and (p0[3] > p[3] + 0.5 or p0[1] * 1.5 < p[1]):
+                    wahl = st0, p0
+                    st0.info.append("ohne Zusatzwellen, sonst waere der Song kuerzer")
+                st, p = wahl or (st, p)
             (F, so, hs, lc), r, stufe, ende = p
             name = sauber(o.titel or st.titel or nm)[:21].strip()
             alle, _, vor = mw.SYSTEME[o.system]

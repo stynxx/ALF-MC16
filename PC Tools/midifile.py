@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Standard MIDI files: reading and writing events. The only place in this project that knows the file format.
 
 What the events mean is decided by the programs: midi2alf.py (notes), alf.py (ALF to MIDI), diskette.py (smaller files

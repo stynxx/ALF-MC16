@@ -1,3 +1,4 @@
+; (2026) VMM - Vintage Micro Music
 ; MP8 (Music Player 8) for the ALF MC16 - setup: recognises the memory and puts the player into its place
 ;
 ; Documentation: "4 MP8 Manual and Internals.pdf", sections 6 (memory) and 7 (disk)

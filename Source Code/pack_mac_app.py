@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Packs MC16 Disk Studio as one ZIP file that can be used without the repository.
+# (2026) VMM - Vintage Micro Music
+"""Packs VMM Studio as one ZIP file that can be used without the repository.
 
-    python3 pack_mac_app.py [FILE.zip]        default: "MC16 Disk Studio.zip" in the current folder
+    python3 pack_mac_app.py [FILE.zip]        default: "VMM Studio.zip" in the current folder
 
 In the repository the app uses the folder "PC Tools"; the ZIP file gets a copy of it as programm/tools."""
 
@@ -10,7 +11,7 @@ import sys
 import zipfile
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-NAME = "MC16 Disk Studio"
+NAME = "VMM Studio"
 SKIP = {"__pycache__", ".umgebung", ".bau", ".DS_Store"}
 
 

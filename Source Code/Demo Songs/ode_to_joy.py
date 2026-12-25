@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Creates example files with the theme of "Ode to Joy" (L. v. Beethoven, public domain; own arrangement).
 
   ode_to_joy_midi()   MIDI file: melody, second voice, chords, bass, drums on channel 10

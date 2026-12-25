@@ -1,5 +1,6 @@
-MC16 Disk Studio 1.7
-====================
+VMM Studio 1.8            (2026) VMM - Vintage Micro Music
+==========
+Früherer Name: MC16 Disk Studio.
 Wandelt MIDI-, MOD-, S3M- und ALF-Musik für die ALF MC16 um und bearbeitet
 Disketten für den Player MP8 (Music Player 8). Deutsch und Englisch,
 umschaltbar oben rechts.
@@ -18,7 +19,7 @@ Falls Python fehlt: https://www.python.org/downloads/macos/ installieren.
      Terminalfenster ziehen und Return drücken.
 
 Das Skript lädt die nötigen Bibliotheken (etwa 150 MB) in den Ordner
-".umgebung" und baut dann "MC16 Disk Studio.app". Dein übriges System wird
+".umgebung" und baut dann "VMM Studio.app". Dein übriges System wird
 nicht verändert. Die fertige App kannst du nach "Programme" ziehen. Danach
 darfst du diesen Ordner löschen.
 
@@ -64,7 +65,7 @@ Einstellungen für die gewählte Datei:
   Klangfülle   bei MOD und S3M: "voller" legt freie Rechteckstimmen als
                Quinte, Oktave oder Akkordton dazu. Das braucht Speicher, lange
                Stücke werden kürzer. "Einfach" lässt sie weg. "Automatisch"
-               nimmt sie nur, wenn das Stück dadurch nicht kürzer wird.
+               nimmt so viele, wie ohne Kürzung des Stücks passen.
   Hüllkurve    bei MOD und S3M: "betonter Anschlag" gibt gleichmäßig lauten
                Samples eine klassische Hüllkurve, damit wiederholte Töne
                nicht verschmelzen

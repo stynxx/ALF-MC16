@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# (2026) VMM - Vintage Micro Music
 # Disk and file tool for MP8, and the library for the song and sample format.
 #
 # Documentation: "5 Converters and Tools.pdf", section 8 (commands)
@@ -8,7 +9,7 @@
 # Commands: neu = new disk, liste = list, hole = get, setze = put, loesche = delete,
 # text/song = song to text and back, sample/wav = WAV to sample and back.
 # The text below is the help shown by the program (German).
-"""Werkzeug fuer die Song- und Sample-Dateien des MC16-Players (nur Python 3, keine Zusatzpakete).
+"""(2026) VMM - Werkzeug fuer die Song- und Sample-Dateien des MC16-Players (nur Python 3, keine Zusatzpakete).
 
   neu     DISK.dsk [en]                     startfaehige Diskette mit MP8 anlegen, ohne Songs; en = englisch
   liste   DISK.dsk                          Inhaltsverzeichnis zeigen

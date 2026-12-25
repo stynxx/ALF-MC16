@@ -1,7 +1,8 @@
+# (2026) VMM - Vintage Micro Music
 """Disk images in DOS 3.3 format: 35 tracks, 16 sectors, directory on track 17 (.dsk / .do, 140 KB).
 
 The only place in this project that reads or writes such images. Used by all PC tools, by the build programs of the
-disks and by MC16 Disk Studio. Documentation: "5 Converters and Tools.pdf", section 8.
+disks and by VMM Studio. Documentation: "5 Converters and Tools.pdf", section 8.
 """
 
 import struct

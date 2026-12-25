@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Text and figures of the step-by-step guide in English and German. build_docs.py turns it into two PDF files in HOW-TO."""
 
 import re
@@ -22,7 +23,7 @@ def make(lang):
     g.box(442,128,192,40,[L('MIDI2ALF: convert MIDI','MIDI2ALF: MIDI direkt'),L('on the Apple itself (section 6)','auf dem Apple (Abschnitt 6)')],T1,size=11.5); g.line([(60,124),(60,148),(130,148)],SUB,1.2,dash='4 3') if False else None
     g.line([(60,68),(60,84)],'none'); g.arrow((4,48),(4,148),(440,148),dash='4 3'); g.line([(8,48),(4,48)],SUB,1.4); g.text(230,142,L('only for MIDI','nur für MIDI'),11,'middle',SUB)
     d.fig(g,L('The two ways. The upper way is the main subject: it works for both file types and uses recorded drums.','Die beiden Wege. Der obere ist das Hauptthema: Er funktioniert für beide Dateiarten und nutzt aufgenommenes Schlagzeug.'))
-    d.note(L('<b>With a window instead of commands.</b> On a Mac, <b>MC16 Disk Studio</b> (folder <code>Mac App</code>) does steps 1 to 7 by drag and drop and plays the result before you copy the disk.','<b>Mit Fenster statt Befehlen.</b> Auf dem Mac erledigt <b>MC16 Disk Studio</b> (Ordner <code>Mac App</code>) die Schritte 1 bis 7 mit Ziehen und Ablegen und spielt das Ergebnis vor, bevor du die Diskette kopierst.'))
+    d.note(L('<b>With a window instead of commands.</b> On a Mac, <b>VMM Studio</b> (folder <code>Mac App</code>) does steps 1 to 7 by drag and drop and plays the result before you copy the disk.','<b>Mit Fenster statt Befehlen.</b> Auf dem Mac erledigt <b>VMM Studio</b> (Ordner <code>Mac App</code>) die Schritte 1 bis 7 mit Ziehen und Ablegen und spielt das Ergebnis vor, bevor du die Diskette kopierst.'))
     # 1
     H('What you need','Was wird gebraucht?')
     d.table([L('Item','Teil'),L('Details','Einzelheiten')],[
@@ -129,7 +130,7 @@ def make(lang):
     d.fig(g,L('Arrangement for three cards. If your cables are the other way round, press P in the player.','Anordnung für drei Karten. Sind deine Kabel andersherum angeschlossen, drücke im Player P.'))
     H3('Step 9: Start the player','Schritt 9: Player starten')
     P('Insert the disk in drive 1 and switch the Apple on. MP8 starts by itself, finds out how much memory there is and shows the list:','Lege die Diskette in Laufwerk 1 und schalte den Apple ein. MP8 startet von selbst, stellt fest, wie viel Speicher da ist, und zeigt die Liste:')
-    scr=['MP8 V1.0  MUSIC PLAYER 8 - ALF MC16  64K',L('CARDS 3   SLOT 234  DISK S6 D1  REP NO','KARTEN 3  SLOT 234  DISK S6 D1  WDH NEIN'),L('O:OPTIONS     L:READ DISK    ESC:RESTART','O:OPTIONEN   L:DISK LESEN   ESC:NEUSTART'),'-'*40,'','    SONG   AXEL_F','    SONG   6BEAT','    ALF    AXEL_F','','','-'*40,L(' PLAYING 0:15 / 2:30  ANY KEY STOPS',' SPIELT  0:15 / 2:30  JEDE TASTE STOPPT'),'LEAD SYNTH, LEAD ECHO, MARIMBA, MARIMBA','2, VIBES, SYNTHBASS, PERCUSSION, HIHATS']
+    scr=['MP8 V1.1 MUSIC PLAYER 8 (2026) VMM   64K',L('CARDS 3   SLOT 234  DISK S6 D1  REP NO','KARTEN 3  SLOT 234  DISK S6 D1  WDH NEIN'),L('O:OPTIONS     L:READ DISK    ESC:RESTART','O:OPTIONEN   L:DISK LESEN   ESC:NEUSTART'),'-'*40,'','    SONG   AXEL_F','    SONG   6BEAT','    ALF    AXEL_F','','','-'*40,L(' PLAYING 0:15 / 2:30  ANY KEY STOPS',' SPIELT  0:15 / 2:30  JEDE TASTE STOPPT'),'LEAD SYNTH, LEAD ECHO, MARIMBA, MARIMBA','2, VIBES, SYNTHBASS, PERCUSSION, HIHATS']
     d.screen(scr,5,L('The player with the new disk while AXEL_F plays (redrawn from the emulator, blank lines shortened).','Der Player mit der neuen Diskette, während AXEL_F spielt (nach dem Emulator gezeichnet, Leerzeilen gekürzt).'))
     P('The settings for three cards in slots 2, 3 and 4 are already correct after starting. Otherwise press <b>K</b> for the number of cards and <b>S</b> for the first slot. <b>O</b> shows all settings on a page of their own.','Die Einstellung für drei Karten in den Slots 2, 3 und 4 ist nach dem Start schon richtig. Sonst wählt <b>K</b> die Anzahl der Karten und <b>S</b> den ersten Slot. <b>O</b> zeigt alle Einstellungen auf einer eigenen Seite.')
     H3('Step 10: Test the cards','Schritt 10: Karten testen')

@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Generates the 6502 program that plays samples and square-wave voices at the same time.
 
 Documentation: "3 Playing Samples on the MC16.pdf"

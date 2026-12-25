@@ -1,3 +1,4 @@
+; (2026) VMM - Vintage Micro Music
 ; MP8 (Music Player 8) for the ALF MC16 - German screen texts
 ;
 ; Documentation: "4 MP8 Manual and Internals.pdf", section 2
@@ -10,7 +11,7 @@ ZDA    = $05D0+26
 ZKANAL = $05D0+16
 ZFEHLT = $05D0+15
 TMENU  DW $0400
-       DB "MP8 V1.0  MUSIC PLAYER 8 - ALF MC16    K",0
+       DB "MP8 V1.1 MUSIC PLAYER 8 (2026) VMM     K",0
        DW $0480
        DB "KARTEN 3  SLOT 234  DISK S6 D1  WDH NEIN",0
        DW $0500

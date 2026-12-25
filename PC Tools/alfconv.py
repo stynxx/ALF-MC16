@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
+# (2026) VMM - Vintage Micro Music
 # Converter for the original ALF format, for single files and batches: ALF -> MIDI, MIDI -> ALF, MP3 previews.
 #
 # Documentation: "5 Converters and Tools.pdf", section 9; format: "1 ALF Music File Format.pdf"
 # Commands: nach-midi = to MIDI, nach-alf = to ALF, nach-mp3 = to MP3, liste = list.
 # MP3 needs numpy, scipy and ffmpeg; the sound of MIDI files also FluidSynth and a SoundFont.
 # The text below is the help shown by the program (German).
-"""ALF Music Card: zentrales Werkzeug fuer alle Umwandlungen (einzeln oder als Stapel).
+"""(2026) VMM - ALF Music Card: zentrales Werkzeug fuer alle Umwandlungen (einzeln oder als Stapel).
 
   python3 alfconv.py nach-midi  QUELLE... [-o ORDNER]                    ALF -> MIDI
   python3 alfconv.py nach-alf   QUELLE... [-o ORDNER] [--karte mc1|mc16|beide]   MIDI -> ALF

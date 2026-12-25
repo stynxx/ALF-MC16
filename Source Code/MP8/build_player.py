@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# (2026) VMM - Vintage Micro Music
 """Assembles MP8 (Music Player 8) and writes the system tracks (tracks 0-3, 16 KB) with German and with English texts:
 ../PC Tools/player_system.bin and player_system_en.bin.
 

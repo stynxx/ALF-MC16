@@ -1,8 +1,9 @@
+# (2026) VMM - Vintage Micro Music
 """All texts of the user interface: key -> (German, English), and the translation of the converter's messages"""
 import re
 
 T = {
-    "titel": ("MC16 Disk Studio", "MC16 Disk Studio"),
+    "titel": ("VMM Studio", "VMM Studio"),
     "sprache": ("Sprache", "Language"),
     "m_datei": ("Ablage", "File"),
     "m_bearb": ("Bearbeiten", "Edit"),
@@ -97,7 +98,7 @@ T = {
     "loeschen": ("Löschen", "Delete"),
     "widerruf": ("Widerrufen", "Undo"),
     "beenden": ("Beenden", "Quit"),
-    "ueber": ("Über MC16 Disk Studio", "About MC16 Disk Studio"),
+    "ueber": ("Über VMM Studio", "About VMM Studio"),
     "samples_zeigen": ("Samples und andere Dateien anzeigen", "Show samples and other files"),
     "unbenannt": ("Neue Diskette", "New disk"),
     "geaendert": ("geändert", "edited"),
@@ -236,6 +237,7 @@ M = [
     (r"Huellkurve mit betontem Anschlag: Instrument (.*)", r"envelope with accented start: instrument \1"),
     (r"FLT8-Module werden nicht unterstuetzt", "FLT8 modules are not supported"),
     (r"leeres Modul", "empty module"),
+    (r"(\d+) von (\d+) Zusatzstimmen, sonst waere der Song kuerzer", r"\1 of \2 extra voices, otherwise the song would be shorter"),
     (r"ohne Zusatzwellen, sonst waere der Song kuerzer", "without extra waves, otherwise the song would be shorter"),
     (r"alle Instrumente oder Kanaele sind weggelassen", "all instruments or channels are left out"),
     (r"Instrumente aneinander angepasst \(Cent\): (.*)", r"instruments tuned to each other (cents): \1"),

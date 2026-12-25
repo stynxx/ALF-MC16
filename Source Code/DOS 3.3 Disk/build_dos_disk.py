@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds the English DOS 3.3 disk with start menu, MIDI2ALF, player MP8, description and examples.
+# (2026) VMM - Vintage Micro Music
+"""(2026) VMM - Builds the English DOS 3.3 disk with start menu, MIDI2ALF, player MP8, description and examples.
 
     python3 build_dos_disk.py ALFMUSIC.dsk --dos your_dos33_disk.dsk      bootable
     python3 build_dos_disk.py ALFMUSIC.dsk                                without DOS

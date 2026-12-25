@@ -1,4 +1,5 @@
-"""MC16 Disk Studio: window for the converters and disk images of the ALF MC16 player"""
+# (2026) VMM - Vintage Micro Music
+"""VMM Studio: window for the converters and disk images of the ALF MC16 player"""
 import os
 import sys
 
@@ -32,7 +33,7 @@ import texte
 import tracker
 from texte import meldung, tr
 
-VERSION = "1.7"
+VERSION = "1.8"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
@@ -486,7 +487,12 @@ class Ablage(QFrame):
 class Fenster(QMainWindow):
     def __init__(s):
         super().__init__()
-        s.merk = QSettings("MC16", "MC16 Disk Studio")
+        s.merk = QSettings("VMM", "VMM Studio")
+        if not s.merk.allKeys():  # the program was called MC16 Disk Studio up to version 1.7: take over its settings
+            alt = QSettings("MC16", "MC16 Disk Studio")
+            for k in ("sprache", "ordner", "diskordner", "export", "ziel", "karten"):
+                if alt.value(k) is not None:
+                    s.merk.setValue(k, alt.value(k))
         texte.sprache = "en" if s.merk.value("sprache") == "en" else "de"
         s.tmp = tempfile.TemporaryDirectory(prefix="mc16-", ignore_cleanup_errors=True) if sys.version_info >= (3, 10) else tempfile.TemporaryDirectory(prefix="mc16-")
         s.stuecke = []
@@ -734,7 +740,7 @@ class Fenster(QMainWindow):
             (1, "widerruf", s.widerrufe, S.Undo, R.NoRole),
             (1, "umbenennen", s.benenne, None, R.NoRole),
             (1, "loeschen", s.loesche, "Ctrl+Backspace", R.NoRole),
-            (3, "ueber", lambda: frage(s, tr("titel") + " " + VERSION, [tr("ok")], tr("ueber_text")), None, R.AboutRole),
+            (3, "ueber", lambda: frage(s, tr("titel") + " " + VERSION + "  (2026) VMM", [tr("ok")], tr("ueber_text")), None, R.AboutRole),
         ):
             if k is None:
                 s.menues[menue].addSeparator()
@@ -1420,7 +1426,7 @@ class Fenster(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("MC16 Disk Studio")
+    app.setApplicationName("VMM Studio")
     app.setApplicationVersion(VERSION)
     if sys.platform != "darwin":
         app.setStyle("Fusion")

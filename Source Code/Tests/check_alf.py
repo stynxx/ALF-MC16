@@ -1,3 +1,4 @@
+# (2026) VMM - Vintage Micro Music
 """Checks the ALF player of MP8 against the cycle-exact model of the original player (alf.play).
 
     python3 check_alf.py song1.alf song2.alf ...       (raw song data; environment as for check_player.py)
