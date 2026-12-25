@@ -843,7 +843,7 @@ class Fenster(QMainWindow):
         s.liste.clear()
         for x in s.stuecke:
             t = titel_von(x.song) if x.song else x.titel or x.name
-            i = QTreeWidgetItem([t, x.art, x.kurz()])
+            i = QTreeWidgetItem([t, "S3M" if x.pfad.lower().endswith(".s3m") else x.art, x.kurz()])
             i.setToolTip(0, x.pfad)
             if x.stand == "fehler":
                 i.setToolTip(2, x.fehler)
