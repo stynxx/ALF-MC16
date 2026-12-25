@@ -713,6 +713,7 @@ class Fenster(QMainWindow):
         s.spieler.setContentsMargins(12, 0, 12, 6)
         oben = QHBoxLayout()
         oben.setContentsMargins(12, 6, 12, 0)
+        oben.addWidget(QLabel(f"VMM Studio {VERSION}  ·  (2026) VMM", enabled=False))
         oben.addStretch()
         oben.addWidget(s.l_sprache)
         oben.addWidget(s.sprachwahl)
