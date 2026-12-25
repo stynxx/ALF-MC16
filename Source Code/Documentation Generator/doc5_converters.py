@@ -5,7 +5,7 @@ from layout import *
 d = Doc(
     "5 Converters and Tools",
     "Converters and Tools",
-    "Turning MIDI files, Amiga modules and ALF songs into music for the MC16, and back",
+    "Turning MIDI files, tracker modules and ALF songs into music for the MC16, and back",
     5,
 )
 d.p(
@@ -16,7 +16,7 @@ g = Svg(640, 350)
 for i, (a, b) in enumerate(
     (
         ("MIDI", ".mid"),
-        ("Amiga module", ".mod"),
+        ("module", ".mod, .s3m"),
         ("ALF song", ".alf, .dsk, .po"),
         ("WAV sound", ".wav, 16 bits"),
     )
@@ -55,7 +55,7 @@ d.fig(g, "Sources, programs and results. Blue: MIDI; orange: modules; violet: AL
 d.table(
     ["Task", "Program"],
     [
-        ["Song with samples from MIDI, MOD or ALF", "<code>mc16konv.py</code>"],
+        ["Song with samples from MIDI, MOD, S3M or ALF", "<code>mc16konv.py</code>"],
         [
             "ALF song for the MC16 from MIDI; copy ALF songs to a player disk",
             "<code>mc16konv.py --alf</code>",
@@ -100,6 +100,10 @@ d.table(
             "memory of the computer in KB, one or more versions; without this option 64. The player selects the best version (Document 4, section 2)",
         ],
         [
+            "<code>--karten 3</code>",
+            "number of MC16 cards the song is made for, 1 to 3: tones and drums are arranged for 3, 6 or 9 channels",
+        ],
+        [
             '<code>--text "A|B|C|D"</code>',
             "description that the player shows, up to four lines of 40 characters. Without this option it comes from the file: instrument names (MOD), texts and track names (MIDI) or title lines (ALF)",
         ],
@@ -110,6 +114,10 @@ d.table(
         ["<code>--ohne-samples</code>", "use square waves only"],
         ["<code>--oktave N</code>", "move all square waves by N octaves (-3 to 3)"],
         ["<code>--voller</code>, <code>--einfach</code>", "MOD: always use free voices as extra waves, or never"],
+        [
+            "<code>--huelle auto</code>",
+            "MOD and S3M: <code>sample</code> follows the loudness of the sample, <code>adsr</code> gives samples of even loudness a classic envelope with accented start; <code>auto</code>: <code>adsr</code> for S3M, <code>sample</code> for MOD",
+        ],
         ["<code>--ohne-instrumente 5,18</code>", "MOD: leave out these instruments"],
         ["<code>--ohne-kanaele 1</code>", "MOD and MIDI: leave out these channels (MIDI: 1 to 16, drums are 10)"],
         ["<code>--sekunden N</code>", "convert only the first N seconds"],
@@ -164,9 +172,9 @@ d.table(
     "Drum kit for MIDI and ALF sources. Other percussion is left out and reported.",
     widths=[24, 22, 38, 16],
 )
-d.h2("From Amiga modules")
+d.h2("From modules: MOD and S3M")
 d.p(
-    "A MOD file contains note patterns and samples. The notes are easy to use. The samples need a decision, because on the MC16 a sample always plays at its recorded pitch. A melody of samples would need a separate file for every pitch, and the memory of a computer with 64 KB holds only three seconds in total."
+    "A module contains note patterns and samples. MOD files come from the Amiga, S3M files from Scream Tracker 3 on the PC. Both are played by a simulation of the tracker and then take the same way; the options for MOD also apply to S3M. The notes are easy to use.  The samples need a decision, because on the MC16 a sample always plays at its recorded pitch. A melody of samples would need a separate file for every pitch, and the memory of a computer with 64 KB holds only three seconds in total."
 )
 g = Svg(640, 328)
 g.box(200, 4, 240, 48, ["simulate the tracker tick by tick", "pitch, volume, effects, pattern jumps"], T1)
@@ -212,16 +220,31 @@ d.p(
 d.p(
     "The program prints its decision for every instrument, for example <code>1:Sample, 4:Ton</code> (<i>Ton</i> = tone, square wave). If a sound is in the wrong group, <code>--samples</code> and <code>--toene</code> correct it."
 )
+d.p(
+    "<b>More channels than voices.</b> S3M files often use 8 to 16 channels, but next to three sample tracks there are only six voices. The converter then assigns single notes instead of whole channels, in this order: melody, bass, accompaniment, echoes and doubled notes. The melody is the most prominent high tone, the bass the lowest one. An echo is a note that another channel has played shortly before at the same pitch and at least as loud. Drums have tracks of their own. In repeated patterns every note gets the same voice again, so they are stored only once. The program reports how many notes were left out and how many of them were echoes."
+)
+d.p(
+    "<b>Fewer cards.</b> Without <code>--karten</code> a song is made for three cards, and the player leaves out what does not fit. With this option the converter decides, which sounds better and saves memory. One card has one sample track and two voices, two cards have two tracks and four voices. If two drums start together on the only track, a mixture of both is used for the most frequent pairs."
+)
+d.p(
+    "<b>Envelopes.</b> Some samples are equally loud all the time, and only their sound shows where a note starts. As square waves, repeated notes would merge into one. For S3M files such an instrument gets a classic envelope: a fast attack, a fall within about 70 ms and a sustained level. The more even the sample is, the stronger is the accent."
+)
+d.p(
+    "<b>Volume of samples.</b> The player has no volume for samples. In S3M files the strokes of an instrument are therefore divided into three classes: loud, about half as loud (a second, quieter sample file) and very quiet (left out). Long noises such as cymbals fade out and are not louder than in the module."
+)
+d.p(
+    "<b>AdLib instruments</b> in S3M files become plain square waves that hold or fade."
+)
 d.table(
     ["Property", "Support"],
     [
-        ["Channels", "4 to 8; also other channel counts with standard marks"],
-        ["Instruments", "15 or 31"],
+        ["Channels", "MOD: 4 to 8; also other channel counts with standard marks. S3M: up to 32"],
+        ["Instruments", "MOD: 15 or 31. S3M: up to 99, 8 or 16 bits, mono or stereo (left half)"],
         [
             "Effects",
             "the usual ones, including arpeggio, slides, vibrato, tremolo, sample offset, retrigger, pattern loop and tempo",
         ],
-        ["Not supported", "packed modules and the FLT8 variant; XM, S3M and IT files"],
+        ["Not supported", "packed modules and the FLT8 variant; XM and IT files"],
     ],
     None,
     widths=[24, 76],
@@ -330,6 +353,10 @@ d.table(
             "Tracker simulation compared with the reference program libopenmpt, 11 modules",
             "9 with a spectral similarity of 0.96 to 0.999; 2 deviate audibly (0.63 and 0.78)",
         ],
+        [
+            "The same comparison for 4 S3M files, with the slightly different speed of the reference program corrected",
+            "spectral similarity 0.97 to 0.996",
+        ],
         ["Converted songs played by MP8 in the emulator", "every write to the cards as predicted"],
         ["Song to text and back", "same events, repeats preserved"],
         ["Player simulation for ALF songs", "30 songs within 39 ms of the original program"],
@@ -338,7 +365,7 @@ d.table(
     widths=[52, 48],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> The checks above were made in simulations and in the emulator. Converted songs also play correctly on a real Apple IIe with 128 KB and three MC16 cards. The converter has no part for XM, S3M and IT files yet."
+    "<b>State of testing (December 2026).</b> The checks above were made in simulations and in the emulator. Converted songs also play correctly on a real Apple IIe with 128 KB and three MC16 cards. The converted S3M files have so far been played only in the emulator. The converter has no part for XM and IT files."
 )
 
 d.h2("Files in the repository")

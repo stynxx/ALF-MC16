@@ -1,6 +1,6 @@
 """Plays the music file itself, before the conversion, to compare it with the result.
 
-MOD:  the samples of the module, mixed like on the Amiga (channels 1 and 4 left, 2 and 3 right).
+MOD, S3M: the samples of the module, mixed like on the Amiga or the PC.
 MIDI: a small synthesizer with sounds for the 16 groups of General MIDI and for the drums. A MIDI file contains
       only the notes, so every program plays it with its own sounds.
 Time 0 is the same as for the options --von and --bis of mc16konv.py."""
@@ -9,6 +9,7 @@ import math
 import numpy as np
 
 import arbeiter  # noqa: F401 - sets the path to the tools
+import tracker
 from mc16werkzeug import schreibe_wav
 from midifile import frequenz
 
@@ -27,10 +28,8 @@ def mod(pfad, ziel, maxs=600):
 
 def mische_mod(pfad, maxs=600):
     """The module as array (values, 2) with R values per second"""
-    import mc16konv
-
     with open(pfad, "rb") as f:
-        M = mc16konv.lies_mod(f.read())
+        M = tracker.lies(f.read())
     I = []
     for i in M["ins"]:
         p = np.array(i["pcm"] if i and i["pcm"] else [0], np.float32)
@@ -47,7 +46,7 @@ def mische_mod(pfad, maxs=600):
         q0 += n
         y = np.zeros((n, 2), np.float32)
         a = np.arange(n, dtype=np.float64)
-        for c, (i, pos, rate, v) in enumerate(z):
+        for i, pos, rate, v, pan in z:
             if not (i and v and rate > 0) or i >= len(I):
                 continue
             p, loop, ls, ll = I[i]
@@ -57,15 +56,15 @@ def mische_mod(pfad, maxs=600):
             k = np.minimum(q.astype(np.int64), len(p) - 2) if len(p) > 1 else np.zeros(n, np.int64)
             g = q - k
             w = np.where(q < len(p) - 1, p[k] * (1 - g) + p[np.minimum(k + 1, len(p) - 1)] * g, 0) * v
-            l = 0.8 if c % 4 in (0, 3) else 0.2
+            l = 1 - pan
             y[:, 0] += w * l
             y[:, 1] += w * (1 - l)
         teile.append(y)
 
-    for t, K, _ in mc16konv.spiele_mod(M, maxs):
+    for t, K, _ in tracker.spiele(M, maxs):
         if alt:
             rechne(alt, t)
-        alt = [(k["i"], k["pos"], k["rate"], k["av"]) for k in K]
+        alt = [(k["i"], k["pos"], k["rate"], k["av"], k.get("pan", p)) for k, p in zip(K, M["pan"])]
         ende = t
     if alt:
         rechne(alt, ende + 0.02)

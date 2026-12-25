@@ -6,12 +6,13 @@ documentation use it as well. Documentation: [Document 5](../Dokumentation/5%20C
 
 | File | Purpose |
 |---|---|
-| `mc16konv.py` | converter: MIDI, Amiga modules and ALF songs to songs for the player MP8 |
+| `mc16konv.py` | converter: MIDI, modules (MOD, S3M) and ALF songs to songs for the player MP8 |
 | `mc16werkzeug.py` | makes player disks, manages files on them, edits songs and samples; library for the song format |
 | `alfconv.py` | converts between ALF, MIDI and MP3 |
 | `dos33.py` | library: disk images with DOS 3.3 |
 | `prodos.py` | library: reads ProDOS disk images |
 | `midifile.py` | library: reads and writes MIDI files |
+| `tracker.py` | library: reads MOD and S3M files and plays them tick by tick |
 | `midi2alf.py` | library: notes, voices, ALF songs from MIDI |
 | `alf.py`, `alfdrums.py` | library: ALF format, model of the original player, drums |
 | `Samples/` | drum samples ([origin and licence](../THIRD_PARTY.md)) |

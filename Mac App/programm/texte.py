@@ -28,8 +28,8 @@ T = {
         "Piano,Mallets,Organ,Guitar,Bass,Strings,Ensemble,Brass,Reed,Pipe,Synth lead,Synth pad,Synth effect,Ethnic,Percussive,Effects",
     ),
     "hierher": (
-        "MIDI-, MOD- oder\nALF-Dateien hierher ziehen",
-        "Drop MIDI, MOD\nor ALF files here",
+        "MIDI-, MOD-, S3M- oder\nALF-Dateien hierher ziehen",
+        "Drop MIDI, MOD, S3M\nor ALF files here",
     ),
     "hierher_disk": (
         "Diskettenabbild (.dsk) hierher ziehen\noder „Neu“ wählen",
@@ -50,6 +50,21 @@ T = {
     "okt_1": ("{n} Oktave", "{n} octave"),
     "okt_n": ("{n} Oktaven", "{n} octaves"),
     "f_fuelle": ("Klangfülle:", "Fullness:"),
+    "f_huelle": ("Hüllkurve:", "Envelope:"),
+    "hu_auto": ("automatisch", "automatic"),
+    "hu_sample": ("wie im Sample", "as in the sample"),
+    "hu_adsr": ("betonter Anschlag (ADSR)", "accented start (ADSR)"),
+    "t_huelle": (
+        "Lautstärkeverlauf der Töne. „Betonter Anschlag“ ersetzt gleichmäßig laute Samples durch eine klassische Hüllkurve, damit wiederholte Töne nicht verschmelzen. Automatisch: bei S3M betont, bei MOD wie im Sample.",
+        "Loudness curve of the tones. “Accented start” replaces samples of even loudness by a classic envelope, so that repeated notes do not merge. Automatic: accented for S3M, as in the sample for MOD.",
+    ),
+    "einst_allg": ("Allgemein (für alle Stücke)", "General (for all pieces)"),
+    "f_karten": ("Karten:", "Cards:"),
+    "spaeter": ("noch nicht verfügbar", "not available yet"),
+    "t_karten": (
+        "Der Konverter teilt Stimmen und Schlagzeug für diese Zahl von Karten ein: 3, 6 oder 9 Kanäle.",
+        "The converter arranges voices and drums for this number of cards: 3, 6 or 9 channels.",
+    ),
     "fu_": ("automatisch", "automatic"),
     "fu_voller": ("voller (Song evtl. kürzer)", "fuller (song may get shorter)"),
     "fu_einfach": ("einfach", "simple"),
@@ -192,9 +207,9 @@ T = {
     "e_kaputt": ("Das Verzeichnis der Diskette ist beschädigt.", "The catalog of the disk is damaged."),
     "e_unklar": ("Unerwarteter Fehler", "Unexpected error"),
     "ueber_text": (
-        "Wandelt MIDI-, MOD- und ALF-Musik für die ALF MC16 um und bearbeitet Disketten für den Player MP8.\n\n"
+        "Wandelt MIDI-, MOD-, S3M- und ALF-Musik für die ALF MC16 um und bearbeitet Disketten für den Player MP8.\n\n"
         "Die Klangvorschau ist berechnet. Auf den echten Karten kann es etwas anders klingen.",
-        "Converts MIDI, MOD and ALF music for the ALF MC16 and edits disks for the player MP8.\n\n"
+        "Converts MIDI, MOD, S3M and ALF music for the ALF MC16 and edits disks for the player MP8.\n\n"
         "The preview is calculated. The real cards can sound slightly different.",
     ),
 }
@@ -214,6 +229,11 @@ M = [
     (r"Stimmen reichen nicht: (\d+) Noten weggelassen, (\d+) gekuerzt", r"not enough voices: \1 notes left out, \2 shortened"),
     (r"keine MOD-Datei oder gepackt", "not a MOD file, or packed"),
     (r"keine MOD-Datei, gepackt oder beschaedigt", "not a MOD file, packed or damaged"),
+    (r"S3M-Datei beschaedigt", "the S3M file is damaged"),
+    (r"S3M mit gepackten Samples wird nicht unterstuetzt", "S3M files with packed samples are not supported"),
+    (r"(\d+) von (\d+) Toenen weggelassen, davon (\d+) Echos; (\d+) gekuerzt", r"\1 of \2 notes left out, \3 of them echoes; \4 shortened"),
+    (r"(\d+) leise Sample-Echos weggelassen", r"\1 quiet echoes of samples left out"),
+    (r"Huellkurve mit betontem Anschlag: Instrument (.*)", r"envelope with accented start: instrument \1"),
     (r"FLT8-Module werden nicht unterstuetzt", "FLT8 modules are not supported"),
     (r"leeres Modul", "empty module"),
     (r"ohne Zusatzwellen, sonst waere der Song kuerzer", "without extra waves, otherwise the song would be shorter"),
@@ -243,7 +263,7 @@ M = [
     (r"Endlosschleife ohne Dauer", "endless loop in the song"),
 ]
 UML = [("fuer", "für"), ("zusaetzlich", "zusätzlich"), ("ueber", "über"), ("Schlaege", "Schläge"), ("schlaege", "schläge"), ("Kanaele", "Kanäle"), ("gekuerzt", "gekürzt"), ("kuerzer", "kürzer"), ("waere", "wäre"),
-       ("gross", "groß"), ("Tonhoehe", "Tonhöhe"), ("hoechstens", "höchstens"), ("Hoechstens", "Höchstens"), ("groeber", "gröber"),
+       ("gross", "groß"), ("Tonhoehe", "Tonhöhe"), ("hoechstens", "höchstens"), ("Hoechstens", "Höchstens"), ("groeber", "gröber"), ("Huellkurve", "Hüllkurve"), ("Toenen", "Tönen"),
        ("haelt", "hält"), ("toene", "töne"), ("beschaedigt", "beschädigt"), ("unterstuetzt", "unterstützt"), ("laenge", "länge"), ("kuerzere", "kürzere")]
 
 sprache = "de"

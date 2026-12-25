@@ -28,10 +28,11 @@ exactly the files in `Binaries`.
 | `alf_player.s` | player for original ALF songs | 1, sections 3 to 8; 4, section 3 |
 | `build_player.py` | assembles the player into `PC Tools/player_system.bin` and `player_system_en.bin` | 4, sections 6 and 7 |
 | **`../PC Tools/`** | **the only copy of the programs for the PC**, also used by the Mac app, the tests and the build scripts | |
-| `mc16konv.py` | converter: MIDI, MOD, ALF to songs with samples | 5, sections 3 to 7 |
+| `mc16konv.py` | converter: MIDI, MOD, S3M, ALF to songs with samples | 5, sections 3 to 7 |
 | `mc16werkzeug.py` | song and sample format, text form of songs, commands for disks | 2, sections 3 and 4; 5, section 8 |
 | `dos33.py` | reads and writes DOS 3.3 disk images | 5, section 8 |
 | `midifile.py` | reads and writes MIDI files | 5, section 4 |
+| `tracker.py` | reads MOD and S3M files, plays them tick by tick | 5, section 5 |
 | `alfconv.py` | converter between ALF, MIDI and MP3 | 5, section 9 |
 | `alf.py` | ALF format, model of the original player, card simulation | 1 |
 | `alfdrums.py` | rules for drums in both directions | 5, sections 6 and 9 |
