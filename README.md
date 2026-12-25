@@ -37,9 +37,11 @@ cd "PC Tools"
 python3 mc16werkzeug.py neu MYDISK.dsk en
 python3 mc16konv.py song.mid --disk MYDISK.dsk
 python3 mc16konv.py song.mod --disk MYDISK.dsk
+python3 mc16konv.py song.s3m --disk MYDISK.dsk
 ```
 
 `--ziel 48,64,128` makes versions for computers with 48, 64 or 128 KB. The player selects the best one.
+`--karten 1` or `--karten 2` arranges a song for one or two cards instead of three.
 
 ## Documentation
 
@@ -53,7 +55,7 @@ The sources refer to these documents by number and section.
 
 ## State of testing
 
-The player MP8 has been confirmed on a real Apple IIe with 128 KB and three MC16 cards. MC16 Disk Studio 1.5 has been
+The player MP8 has been confirmed on a real Apple IIe with 128 KB and three MC16 cards. MC16 Disk Studio 1.7 has been
 built and used on an Apple M1 with macOS 26. All versions for 48, 64 and 128 KB have also been checked in an emulator
 that models the head of a real disk drive and logs every write to the cards. Not yet tested on real hardware: 48 KB,
 and starting from a disk controller in a slot other than 6. Reports are welcome.
