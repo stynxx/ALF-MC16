@@ -1,7 +1,7 @@
 # (2026) VMM - Vintage Micro Music
 """Compares the tracker simulation in mc16konv.py with libopenmpt (through ffmpeg).
 
-    python3 compare_mod.py module1.mod module2.s3m ...        needs numpy and an ffmpeg with libopenmpt
+    python3 compare_mod.py module1.mod module2.xm ...        needs numpy and an ffmpeg with libopenmpt
 
 Prints both lengths and the similarity of the spectra in windows of 85 ms (1 = equal).
 Documentation: "5 Converters and Tools.pdf", sections 5 and 11

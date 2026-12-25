@@ -10,7 +10,7 @@ d = Doc(
     4,
 )
 d.p(
-    "MP8 (Music Player 8) is a self-starting disk for the Apple II. It lists the songs on a disk and plays two kinds of files: original ALF songs (Document 1) and songs with samples in the formats MC16SONG3 and MC16SONG4 (Document 2). The first part of this document is a manual, the second explains how the player works. This text describes version 1.2; test versions were called Player 8."
+    "MP8 (Music Player 8) is a self-starting disk for the Apple II. It lists the songs on a disk and plays two kinds of files: original ALF songs (Document 1) and songs with samples in the formats MC16SONG3 to MC16SONG6 (Document 2). The first part of this document is a manual, the second explains how the player works. This text describes version 1.2; test versions were called Player 8."
 )
 d.h2("Requirements")
 d.table(
@@ -100,9 +100,9 @@ d.p(
 d.table(
     ["File", "Made for", "Pages for song and samples", "Format"],
     [
-        ["<code>SONG48 NAME</code>", "48 KB", "120 (30 KB)", "MC16SONG3"],
-        ["<code>SONG NAME</code>", "64 KB", "182 (45 KB)", "MC16SONG3"],
-        ["<code>SONG128 NAME</code>", "128 KB", "329 (82 KB)", "MC16SONG4"],
+        ["<code>SONG48 NAME</code>", "48 KB", "120 (30 KB)", "MC16SONG3 or 5"],
+        ["<code>SONG NAME</code>", "64 KB", "182 (45 KB)", "MC16SONG3 or 5"],
+        ["<code>SONG128 NAME</code>", "128 KB", "329 (82 KB)", "MC16SONG4 or 6"],
     ],
     "Versions of a song. A page has 256 bytes. A version for less memory also plays on a larger computer.",
     widths=[28, 18, 32, 22],
@@ -183,6 +183,22 @@ for i in range(2):
 g.arrow((385, 136), (485, 136), (485, 174))
 g.text(430, 129, "ALF", 11.5, "middle", weight=600)
 d.fig(g, "Steps after a song has been selected.")
+d.p(
+    "<b>Compressed songs</b> contain their samples (Document 2, section 4). The player unpacks them while it reads, directly into their final place. It then needs no search for sample files, and fewer sectors."
+)
+d.p(
+    "<b>Order of the sectors.</b> A disk turns on while the player works on a sector. If the next sector of the file has just passed, a whole turn of 0.2 s is lost. The programs for the PC therefore store songs in an order that suits the player: every sixth sector for compressed songs, every third one for separate files. Files that DOS has written can be read as well, but need longer."
+)
+d.table(
+    ["Loading time in the emulator", "Compressed", "Separate files", "Written by older converters"],
+    [
+        ["song with 8 channels, 64 KB", "9 s", "12 s", "11 s"],
+        ["song with 16 channels, 64 KB", "12 s", "12 s", "14 s"],
+        ["song with 8 channels, 128 KB", "13 s", "19 s", "38 s (player V1.1 and before: 57 s)"],
+    ],
+    None,
+    widths=[31, 17, 19, 33],
+)
 d.h2("Assignment to one, two or three cards")
 d.p("A song file names sides, not channels. While loading, the player applies these rules:")
 d.ul(
@@ -310,6 +326,10 @@ d.table(
             "all writes as predicted, sample spacing always 74 cycles",
         ],
         [
+            "Compressed songs and the same songs as separate files, 48, 64 and 128 KB, 3, 2 and 1 cards",
+            "all writes as predicted, sample spacing always 74 cycles",
+        ],
+        [
             "Songs of the demo disks on computers with 48, 64 and 128 KB, with 3, 2 and 1 cards",
             "all writes as predicted, sample spacing always 74 cycles",
         ],
@@ -329,7 +349,7 @@ d.table(
     widths=[56, 44],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4. The start from a controller in a slot other than 6 has not been tested."
+    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4. These tests used versions before 1.2. The compressed songs of version 1.2 have only been tested in the emulator. The start from a controller in a slot other than 6 has not been tested."
 )
 
 d.h2("Files in the repository")
@@ -339,7 +359,8 @@ d.table(
         ["<code>Binaries/MP8.dsk</code>", "bootable player disk with demo songs"],
         ["<code>Binaries/MC16SONGS.dsk</code>", "further songs, made with the converter"],
         ["<code>Source Code/MP8/boot.s</code>", "boot sector and disk routine (section 7)"],
-        ["<code>…/loader.s</code>", "loading, assignment to the cards, event stream (sections 4 and 5)"],
+        ["<code>…/loader.s</code>", "loading and unpacking, assignment to the cards, event stream (sections 4 and 5)"],
+        ["<code>…/clock.s</code>", "table of times for the clock (section 2)"],
         [
             "<code>…/menu.s, texts_….s</code>",
             "menu, directory, card test; German and English texts (section 2)",

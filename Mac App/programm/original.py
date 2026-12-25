@@ -1,7 +1,7 @@
 # (2026) VMM - Vintage Micro Music
 """Plays the music file itself, before the conversion, to compare it with the result.
 
-MOD, S3M: the samples of the module, mixed like on the Amiga or the PC.
+MOD, S3M, XM, MED: the samples of the module, mixed like on the Amiga or the PC.
 MIDI: a small synthesizer with sounds for the 16 groups of General MIDI and for the drums. A MIDI file contains
       only the notes, so every program plays it with its own sounds.
 Time 0 is the same as for the options --von and --bis of mc16konv.py."""
@@ -65,7 +65,7 @@ def mische_mod(pfad, maxs=600):
     for t, K, _ in tracker.spiele(M, maxs):
         if alt:
             rechne(alt, t)
-        alt = [(k["i"], k["pos"], k["rate"], k["av"], k.get("pan", p)) for k, p in zip(K, M["pan"])]
+        alt = [(k.get("w") or k["i"], k["pos"], k["rate"], k["av"], k.get("pan", p)) for k, p in zip(K, M["pan"])]
         ende = t
     if alt:
         rechne(alt, ende + 0.02)

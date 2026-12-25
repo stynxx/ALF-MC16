@@ -109,6 +109,12 @@ class Textfeld(QPlainTextEdit):
         s.fertig.emit()
 
 
+def art_von(x):
+    """Kind of the file for the list"""
+    m = re.search(r"\.(s3m|xm|med|mmd)\d?$|^(med|mmd)\d?\.", os.path.basename(x.pfad).lower())
+    return (m[1] or m[2]).upper().replace("MMD", "MED") if m else x.art
+
+
 class Stueck:
     """One music file in the left list with its settings and its result"""
 
@@ -819,7 +825,7 @@ class Fenster(QMainWindow):
         return o if o and os.path.isdir(o) else os.path.expanduser("~")
 
     def waehle_musik(s):
-        L, _ = QFileDialog.getOpenFileNames(s, tr("waehlen"), s.ordner(), f"{tr('filter_musik')} (*.mid *.midi *.mod mod.* *.s3m *.alf *.dsk *.do *.po)")
+        L, _ = QFileDialog.getOpenFileNames(s, tr("waehlen"), s.ordner(), f"{tr('filter_musik')} (*.mid *.midi *.mod mod.* *.s3m *.xm *.med med.* *.mmd? mmd?.* *.alf *.dsk *.do *.po)")
         if L:
             s.merk.setValue("ordner", os.path.dirname(L[0]))
             s.nimm_musik(L)
@@ -888,7 +894,7 @@ class Fenster(QMainWindow):
         s.liste.clear()
         for x in s.stuecke:
             t = titel_von(x.song) if x.song else x.titel or x.name
-            i = QTreeWidgetItem([t, "S3M" if x.pfad.lower().endswith(".s3m") else x.art, x.kurz()])
+            i = QTreeWidgetItem([t, art_von(x), x.kurz()])
             i.setToolTip(0, x.pfad)
             if x.stand == "fehler":
                 i.setToolTip(2, x.fehler)

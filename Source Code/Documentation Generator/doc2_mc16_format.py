@@ -10,16 +10,16 @@ import mc16werkzeug as mw
 d = Doc(
     "2 MC16 Song and Sample Format",
     "The MC16 Song and Sample Format",
-    "File formats MC16SONG3 and MC16SONG4 for music with digital samples and square-wave voices, and the reasons for its sample rate",
+    "File formats MC16SONG3 to MC16SONG6 for music with digital samples and square-wave voices, and the reasons for its sample rate",
     2,
 )
 d.p(
-    "The original ALF format knows only square waves with calculated envelopes. The format described here adds drums and other recorded sounds. It was designed for the ALF MC16 in an Apple II+ or IIe and is played by MP8, the Music Player 8 (Document 4). MC16SONG3 is for computers with 48 or 64 KB, MC16SONG4 for 128 KB. Both differ only in the few points named in section 4. How the card is made to play samples at all is summarised here and explained in detail in Document 3."
+    "The original ALF format knows only square waves with calculated envelopes. The format described here adds drums and other recorded sounds. It was designed for the ALF MC16 in an Apple II+ or IIe and is played by MP8, the Music Player 8 (Document 4). MC16SONG3 is for computers with 48 or 64 KB, MC16SONG4 for 128 KB. Both differ only in the few points named in section 4. MC16SONG5 and 6 are the same songs, compressed together with their samples. How the card is made to play samples at all is summarised here and explained in detail in Document 3."
 )
 d.h2("Design goals")
 d.ul(
     "<b>One song for one, two or three cards.</b> The file names voices and sides, not slots or channels. The player assigns the hardware when it loads the song.",
-    "<b>Samples are separate files.</b> Several songs on a disk can share one bass drum, and a sample can be exchanged without touching the song.",
+    "<b>Samples are separate files,</b> or packed together with the song. Separate files allow several songs to share one bass drum, and a sample can be exchanged without touching the song. The compressed form needs less space on the disk and loads faster.",
     "<b>Readable header.</b> Title, stereo positions and sample names are plain text.",
     "<b>No calculation during playback.</b> All time positions, divisors and volumes are finished numbers, because the processor is busy with sample output.",
     "<b>Repeats cost nothing.</b> Equal sections are stored once, like the patterns of an Amiga MOD file.",
@@ -34,7 +34,7 @@ for i, (n, l) in enumerate(
     g.arrow((220, 85), (290, 85), (290, 32 + 52 * i), (357, 32 + 52 * i))
 g.text(228, 78, "refers by", 11, color=SUB)
 g.text(228, 102, "name", 11, color=SUB)
-d.fig(g, "A song refers to its samples by name. All files must be on the same disk.")
+d.fig(g, "A song refers to its samples by name. All files must be on the same disk. A compressed song contains its samples and needs no other file.")
 d.p(
     "Both kinds are DOS 3.3 files of type B with load address <code>$2000</code> in the DOS header. The player ignores the address. File names begin with <code>SONG</code>, <code>SONG48</code>, <code>SONG128</code> or <code>SAMPLE</code> and a space. The three song names stand for versions of a song made for 64, 48 and 128 KB (Document 4, section 2). Numbers of two bytes are stored low byte first."
 )
@@ -117,7 +117,7 @@ DATEN""")
 d.table(
     ["Line", "Meaning"],
     [
-        ["<code>MC16SONG3</code><br><code>MC16SONG4</code>", "format name and version, always the first line"],
+        ["<code>MC16SONG3</code> …<br><code>MC16SONG6</code>", "format name and version, always the first line; 5 and 6 are the compressed forms of 3 and 4"],
         ["<code>BEDARF=</code>", "memory in KB that the computer needs: 48, 64 or 128"],
         ["<code>TITEL=</code>", "title"],
         ["<code>TAKTE=74</code>", "processor cycles per sample value; MP8 supports only 74"],
@@ -156,6 +156,28 @@ d.p(
 )
 d.p(
     "<b>MC16SONG4.</b> The number of pages m is even, because the player divides the pages between main and auxiliary memory. All value pages are complete. These songs can be longer than 64 KB, so the length in the DOS header holds only the lower 16 bits, and programs must calculate it from m: 256 + 512 × m bytes from the page order on."
+)
+d.h3("Compressed songs: MC16SONG5 and MC16SONG6")
+d.p(
+    "These formats hold a song of the kind 3 or 4 together with its samples in one compressed file. The header stays readable and is the same except for the first line. Behind it follow without gaps:"
+)
+d.ul(
+    "the song data in compressed form, in the order in which the player stores them. MC16SONG5: page order, codes, values. MC16SONG6: page order, codes for main memory, codes for auxiliary memory, values for main memory, values for auxiliary memory; every one of these five blocks is compressed on its own;",
+    "the 160 bytes of the description, not compressed, if the header contains <code>INFO=4</code>;",
+    "for every <code>SAMPLE</code> line, in the same order, two bytes with the length of the uncompressed sample (low byte first) and its compressed values.",
+    ol=True,
+)
+d.table(
+    ["Control byte", "Followed by", "Meaning"],
+    [
+        ["<code>00</code>–<code>7F</code>: n", "n + 1 bytes", "take over these bytes unchanged"],
+        ["<code>80</code>–<code>FF</code>: 80 + n", "distance, two bytes, low byte first", "copy n + 3 bytes that were already unpacked; the distance is negative, <code>FFFF</code> means the byte directly before"],
+    ],
+    None,
+    widths=[24, 30, 46],
+)
+d.p(
+    "A block ends when all its bytes are there; there is no end mark. Source and target of a copy may overlap, so a run of equal bytes is a copy with the distance –1. The player needs no additional memory, because it reads the part to copy from the place where it has just stored it."
 )
 d.table(
     ["Code", "Value", "Event", "Time slots"],

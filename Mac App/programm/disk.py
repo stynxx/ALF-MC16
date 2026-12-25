@@ -201,7 +201,7 @@ class Disk:
         if noetig > frei:
             raise Fehler(texte.tr("voll", noetig=noetig, frei=frei))
         for n, (b, t) in F.items():
-            s.D.schreibe(n, b, t, schritt)
+            s.D.schreibe(n, b, t, schritt if t == 4 else None)
 
     def _eindeutig(s, song, daten, samples):
         """MOD samples are called after the first three letters of the module (6BE01 ...). When another song on the disk already

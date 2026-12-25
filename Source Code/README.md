@@ -22,17 +22,18 @@ exactly the files in `Binaries`.
 | **`MP8/`** | | |
 | `sample_engine.py` | generates the 6502 program that plays samples and voices with exact timing | 3, sections 4 to 6; 2, section 5 |
 | `boot.s` | boot sector and disk routine | 4, sections 6 and 7 |
-| `loader.s` | loading, assignment to the cards, preparation of the events | 4, sections 4 to 6; 2, section 4 |
+| `loader.s` | loading and unpacking, assignment to the cards, preparation of the events | 4, sections 4 to 6; 2, section 4 |
+| `clock.s` | table of times for the clock while a song plays | 4, section 2 |
 | `menu.s`, `texts_de.s`, `texts_en.s` | menu, directory, card test; screen texts | 4, section 2 |
 | `setup.s` | start: tests the memory (48, 64, 128 KB), puts the player into its place; also the start from DOS 3.3 | 4, sections 6 and 7 |
 | `alf_player.s` | player for original ALF songs | 1, sections 3 to 8; 4, section 3 |
 | `build_player.py` | assembles the player into `PC Tools/player_system.bin` and `player_system_en.bin` | 4, sections 6 and 7 |
 | **`../PC Tools/`** | **the only copy of the programs for the PC**, also used by the Mac app, the tests and the build scripts | |
-| `mc16konv.py` | converter: MIDI, MOD, S3M, ALF to songs with samples | 5, sections 3 to 7 |
+| `mc16konv.py` | converter: MIDI, tracker modules (MOD, S3M, XM, OctaMED), ALF to songs with samples | 5, sections 3 to 7 |
 | `mc16werkzeug.py` | song and sample format, text form of songs, commands for disks | 2, sections 3 and 4; 5, section 8 |
 | `dos33.py` | reads and writes DOS 3.3 disk images | 5, section 8 |
 | `midifile.py` | reads and writes MIDI files | 5, section 4 |
-| `tracker.py` | reads MOD and S3M files, plays them tick by tick | 5, section 5 |
+| `tracker.py` | reads MOD, S3M, XM and OctaMED files, plays them tick by tick | 5, section 5 |
 | `alfconv.py` | converter between ALF, MIDI and MP3 | 5, section 9 |
 | `alf.py` | ALF format, model of the original player, card simulation | 1 |
 | `alfdrums.py` | rules for drums in both directions | 5, sections 6 and 9 |

@@ -241,7 +241,7 @@ def pruefe(l, f, nc, start, pan, DAT, off=0):
         for i in range(len(b)):
             e = cur[pos] if pos < len(cur) else 0
             if b[i] != e:  # a new sample; its first values may be 0 and look like silence
-                K = [(x, v) for x in X for v in range(20) if b[i : i + 24] == x[v : v + 24]]
+                K = [(x, v) for x in X for v in range(256) if b[i : i + 24] == x[v : v + 24]]
                 # samples may begin alike: take the one that agrees longest
                 k = max(K, key=lambda k: gleich(b, i, *k), default=None)
                 if k is None:

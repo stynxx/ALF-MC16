@@ -33,7 +33,7 @@ def make(lang):
      [L('A way to the Apple','Weg zum Apple'),L('for example a floppy emulator that reads <code>.dsk</code> files, or a transfer program such as ADTPro that writes the image to a real disk','zum Beispiel ein Disketten-Emulator, der <code>.dsk</code>-Dateien liest, oder ein Übertragungsprogramm wie ADTPro, das das Abbild auf eine echte Diskette schreibt')],
      [L('Music files','Musikdateien'),'<code>AXEL_F.MID</code>, <code>6BEAT.MOD</code>']],None,widths=[24,76])
     d.table([L('Program','Programm'),L('Runs on','Läuft auf'),L('Purpose','Aufgabe')],[
-     ['<code>mc16konv.py</code>','PC',L('converter: MIDI and MOD to songs for the player MP8','Konverter: MIDI und MOD zu Songs für den Player MP8')],
+     ['<code>mc16konv.py</code>','PC',L('converter: MIDI and modules to songs for the player MP8','Konverter: MIDI und Module zu Songs für den Player MP8')],
      ['<code>mc16werkzeug.py</code>','PC',L('creates disk images, shows and copies files','erzeugt Disketten-Abbilder, zeigt und kopiert Dateien')],
      ['MP8 (Music Player 8)','Apple II',L('plays the songs; is on every disk made with <code>mc16werkzeug.py</code>','spielt die Songs; ist auf jeder mit <code>mc16werkzeug.py</code> erzeugten Diskette')],
      ['MIDI2ALF','Apple II',L('only for section 6: converts MIDI on the Apple; on <code>ALFMUSIC.dsk</code>','nur für Abschnitt 6: wandelt MIDI auf dem Apple um; auf <code>ALFMUSIC.dsk</code>')]],L('The programs. All are in the repository.','Die Programme. Alle sind im Repository enthalten.'),widths=[26,16,58])
@@ -62,7 +62,8 @@ def make(lang):
    64 verdoppelte Noten zusammengefasst
    Text: LEAD SYNTH, LEAD ECHO, MARIMBA, MARIMBA|2, VIBES, SYNTHBASS,
      PERCUSSION, HIHATS
-../Disks/MYSONGS.dsk: 314 Sektoren frei''')
+   komprimiert mit Samples: 20404 Bytes
+../Disks/MYSONGS.dsk: 399 Sektoren frei''')
     d.table([L('Output','Ausgabe'),L('Meaning','Bedeutung')],[
      ['<code>6 Stimmen (MMLLRR)</code>',L('six square-wave voices: two in the middle, two left, two right','sechs Rechteckstimmen: zwei in der Mitte, zwei links, zwei rechts')],
      ['<code>3 Sample-Spuren</code>',L('three sample tracks, one per card; here for bass drum, hi-hat and tom','drei Sample-Spuren, eine je Karte; hier für Bassdrum, Hi-Hat und Tom')],
@@ -71,7 +72,8 @@ def make(lang):
      ['<code>1 Schlaege … weggelassen</code>',L('one drum stroke (MIDI key 29) has no matching sample and is left out','ein Schlagzeug-Schlag (MIDI-Taste 29) hat kein passendes Sample und entfällt')],
      ['<code>64 verdoppelte Noten</code>',L('64 notes were played twice at the same time and are used once','64 Noten waren gleichzeitig doppelt vorhanden und werden einmal gespielt')],
      ['<code>Text: …</code>',L('description that the player shows while the song plays, here the track names of the file; | separates the lines','Beschreibung, die der Player beim Abspielen zeigt, hier die Spurnamen der Datei; | trennt die Zeilen')],
-     ['<code>314 Sektoren frei</code>',L('free sectors on the disk','freie Sektoren auf der Diskette')]],L('How to read the output.','So liest man die Ausgabe.'),widths=[36,64])
+     ['<code>komprimiert … 20404 Bytes</code>',L('song and samples are packed into one file; the player unpacks it while loading','Song und Samples stehen gepackt in einer Datei; der Player entpackt sie beim Laden')],
+     ['<code>399 Sektoren frei</code>',L('free sectors on the disk','freie Sektoren auf der Diskette')]],L('How to read the output.','So liest man die Ausgabe.'),widths=[36,64])
     H3('Step 4: Convert the module','Schritt 4: Modul umwandeln')
     cmd('python3 mc16konv.py ../Music/6BEAT.MOD --disk ../Disks/MYSONGS.dsk -o ../Files')
     d.pre('''SONG 6BEAT: 192 s, 3 Stimmen (RLR), 3 Sample-Spuren, 37792 Bytes,
@@ -85,8 +87,9 @@ def make(lang):
    ohne Zusatzwellen, sonst waere der Song kuerzer
    Text: BY 4-MAT OF ANARCHY|BASSGUITAR, FLEET-SNARE1, HIHAT20,|
      FBASSDRUM, FILTERMAJ, FILTERMIN,|ENSAMBLECHORD1, ENSAMBLECHORD2,
-../Disks/MYSONGS.dsk: 129 Sektoren frei''')
-    P('A module brings its own sounds. The converter looks at each instrument and decides whether it stays a recorded sound (<code>Sample</code>) or becomes a square wave (<code>Ton</code>, tone):','Ein Modul bringt seine Klänge selbst mit. Der Konverter entscheidet für jedes Instrument, ob es ein aufgenommener Klang bleibt (<code>Sample</code>) oder ein Rechteckton wird (<code>Ton</code>):')
+   komprimiert mit Samples: 17315 Bytes
+../Disks/MYSONGS.dsk: 330 Sektoren frei''')
+    P('A module brings its own sounds. Modules in the formats S3M, XM and OctaMED (<code>.med</code>) are converted with the same command. The converter looks at each instrument and decides whether it stays a recorded sound (<code>Sample</code>) or becomes a square wave (<code>Ton</code>, tone):','Ein Modul bringt seine Klänge selbst mit. Module der Formate S3M, XM und OctaMED (<code>.med</code>) wandelt derselbe Befehl um. Der Konverter entscheidet für jedes Instrument, ob es ein aufgenommener Klang bleibt (<code>Sample</code>) oder ein Rechteckton wird (<code>Ton</code>):')
     d.table([L('Instrument','Instrument'),L('Name in the module','Name im Modul'),L('Becomes','Wird zu')],[
      ['1','bassguitar',L('square wave','Rechteckton')],['2','fleet-snare1','Sample'],['3','hihat20','Sample'],['4','fbassdrum','Sample'],['5, 6','filtermaj, filtermin',L('square wave','Rechteckton')],['7, 8','ensamblechord1, ensamblechord2',L('square wave','Rechteckton')],['10, 11, 12','artofnoise, panpipe, longsynth',L('square wave','Rechteckton')]],L('Instruments of 6BEAT.MOD. The three drums need four sample files because one is played at two pitches.','Instrumente von 6BEAT.MOD. Die drei Trommeln brauchen vier Sample-Dateien, weil eine in zwei Tonhöhen gespielt wird.'),widths=[20,46,34])
     P('The last lines say: one rarely used sample was left out, some instruments were tuned to each other, the very low bass was raised by one octave, and free voices are not used, because that would shorten the song. The text comes from the instrument names; <code>--text "LINE 1|LINE 2"</code> replaces it. Of chord samples such as number 7 only the lowest tone is therefore played. With <code>--samples</code> you name the instruments that shall stay samples:','Die letzten Zeilen bedeuten: Ein selten benutztes Sample fehlt, einige Instrumente wurden aneinander angepasst, der sehr tiefe Bass wurde um eine Oktave angehoben, und freie Stimmen bleiben ungenutzt, weil der Song sonst kürzer würde. Der Text stammt aus den Instrumentennamen; <code>--text "ZEILE 1|ZEILE 2"</code> ersetzt ihn. Von Akkord-Samples wie Nummer 7 erklingt deshalb nur der tiefste Ton. Mit <code>--samples</code> gibst du an, welche Instrumente Samples bleiben sollen:')
@@ -102,18 +105,11 @@ def make(lang):
     d.table([L('Song','Song'),'48 KB','64 KB','128 KB'],[['AXEL_F',L('first 100 s','die ersten 100 s'),L('complete (151 s), fades in steps of 55 ms','ganz (151 s), Ausklang in Schritten von 55 ms'),L('complete, fades in steps of 11 ms','ganz, Ausklang in Schritten von 11 ms')],['6BEAT',L('first 91 s','die ersten 91 s'),L('complete (192 s), 3 square-wave voices','ganz (192 s), 3 Rechteckstimmen'),L('complete, 5 square-wave voices, fades in steps of 11 ms','ganz, 5 Rechteckstimmen, Ausklang in Schritten von 11 ms')]],L('The two examples on the three kinds of computer.','Die beiden Beispiele auf den drei Rechnerarten.'),widths=[14,20,33,33])
     H3('Step 7: Check the disk','Schritt 7: Diskette prüfen')
     cmd('python3 mc16werkzeug.py liste ../Disks/MYSONGS.dsk')
-    d.pre('''144 Sektoren  SONG AXEL_F
- 10 Sektoren  SAMPLE BASSDRUM
-  4 Sektoren  SAMPLE HIHAT
-  8 Sektoren  SAMPLE TOM 1
-150 Sektoren  SONG 6BEAT
- 10 Sektoren  SAMPLE 6BE01
- 17 Sektoren  SAMPLE 6BE02
-  4 Sektoren  SAMPLE 6BE04
-  4 Sektoren  SAMPLE 6BE05
+    d.pre(''' 81 Sektoren  SONG AXEL_F
+ 69 Sektoren  SONG 6BEAT
  15 Sektoren  M:AXEL_F
-114 Sektoren frei''')
-    P('Each song needs its <code>SAMPLE</code> files on the same disk. The converter takes care of this. (<i>liste</i> = list)','Jeder Song braucht seine <code>SAMPLE</code>-Dateien auf derselben Diskette. Darum kümmert sich der Konverter.')
+315 Sektoren frei''')
+    P('Every song is one file that contains its samples. (<i>liste</i> = list) Players from before MP8 V1.2 cannot read these files. For them, add <code>--getrennt</code> (separate) in steps 3 and 4: the samples then become files of their own.','Jeder Song ist eine Datei, die ihre Samples enthält. Player vor MP8 V1.2 können diese Dateien nicht lesen. Für sie hängst du in den Schritten 3 und 4 <code>--getrennt</code> an, dann werden die Samples eigene Dateien.')
     # 4
     H('Bring the disk to the Apple','Die Diskette zum Apple bringen')
     d.ul(L('<b>Floppy emulator:</b> copy <code>Disks/MYSONGS.dsk</code> to its memory card and select the image for drive 1.','<b>Disketten-Emulator:</b> <code>Disks/MYSONGS.dsk</code> auf die Speicherkarte kopieren und das Abbild für Laufwerk 1 wählen.'),L('<b>Real disk:</b> write the image to an empty 5.25-inch disk with your transfer program. The image is a normal DOS 3.3 image with 35 tracks (140 KB, DOS sector order).','<b>Echte Diskette:</b> das Abbild mit dem Übertragungsprogramm auf eine leere 5,25-Zoll-Diskette schreiben. Es ist ein normales DOS-3.3-Abbild mit 35 Spuren (140 KB, DOS-Sektorfolge).'))
@@ -137,7 +133,7 @@ def make(lang):
     P('Press <b>T</b>. The player sounds every channel of every card in turn and shows slot and channel on the screen. If a card is silent, check its slot and cable. If left and right are exchanged, press <b>P</b>.','Drücke <b>T</b>. Der Player lässt nacheinander jeden Kanal jeder Karte erklingen und zeigt Slot und Kanal an. Bleibt eine Karte stumm, prüfe Slot und Kabel. Sind links und rechts vertauscht, drücke <b>P</b>.')
     H3('Step 11: Play','Schritt 11: Abspielen')
     d.ul(L('Select a song with the <b>arrow keys</b> and press <b>RETURN</b>.','Mit den <b>Pfeiltasten</b> einen Song wählen und <b>RETURN</b> drücken.'),L('The player loads song and samples. During playback the drive is off. The screen shows the elapsed time, the length and the description.','Der Player lädt Song und Samples. Während der Wiedergabe steht das Laufwerk. Der Bildschirm zeigt die gespielte Zeit, die Länge und die Beschreibung.'),L('<b>Any key</b> stops the music. <b>W</b> switches the repeat on or off.','<b>Jede Taste</b> beendet die Musik. <b>W</b> schaltet die Wiederholung ein oder aus.'),L('Compare <code>SONG AXEL_F</code> with <code>ALF AXEL_F</code>: the first has recorded drums, the second only square waves.','Vergleiche <code>SONG AXEL_F</code> mit <code>ALF AXEL_F</code>: Der erste hat aufgenommenes Schlagzeug, der zweite nur Rechtecktöne.'),ol=True)
-    d.note(L('<b>Song disks for another player disk.</b> Any MP8 disk plays the new songs: insert <code>MYSONGS.dsk</code> in drive 1 and press <b>L</b> (read disk), or put it into drive 2 and press <b>D</b>. <b>C</b> switches to a disk controller in another slot.','<b>Mit einer anderen Startdiskette.</b> Jede MP8-Diskette spielt die neuen Songs: <code>MYSONGS.dsk</code> in Laufwerk 1 einlegen und <b>L</b> (Disk lesen) drücken, oder in Laufwerk 2 einlegen und <b>D</b> drücken. <b>C</b> wechselt zu einem Disketten-Controller in einem anderen Slot.'))
+    d.note(L('<b>Song disks for another player disk.</b> Any disk with MP8 from V1.2 plays the new songs: insert <code>MYSONGS.dsk</code> in drive 1 and press <b>L</b> (read disk), or put it into drive 2 and press <b>D</b>. <b>C</b> switches to a disk controller in another slot.','<b>Mit einer anderen Startdiskette.</b> Jede Diskette mit MP8 ab V1.2 spielt die neuen Songs: <code>MYSONGS.dsk</code> in Laufwerk 1 einlegen und <b>L</b> (Disk lesen) drücken, oder in Laufwerk 2 einlegen und <b>D</b> drücken. <b>C</b> wechselt zu einem Disketten-Controller in einem anderen Slot.'))
     # 6
     H('Alternative: convert the MIDI file on the Apple','Alternative: MIDI-Datei auf dem Apple umwandeln')
     P('The program MIDI2ALF does the whole conversion on the Apple. The result is a classic ALF song without samples. MOD files cannot be converted there. The PC is only needed to copy the MIDI file to the disk. The disk needs space for the MIDI file (104 sectors) and the song, so a demo song is deleted first:','Das Programm MIDI2ALF erledigt die ganze Umwandlung auf dem Apple. Das Ergebnis ist ein klassischer ALF-Song ohne Samples. MOD-Dateien lassen sich dort nicht umwandeln. Der PC wird nur gebraucht, um die MIDI-Datei auf die Diskette zu kopieren. Sie braucht 104 Sektoren, dazu kommt der Song. Deshalb wird zuerst ein Demo-Song gelöscht:')
@@ -155,7 +151,7 @@ def make(lang):
      [L('“No such file or directory”','„No such file or directory“'),L('Are you in the folder <code>PC Tools</code>? Check spelling and capital letters. Put names with spaces in quotation marks.','Bist du im Ordner <code>PC Tools</code>? Schreibweise und Großbuchstaben prüfen. Namen mit Leerzeichen in Anführungszeichen setzen.')],
      ['<code>Diskette voll</code>',L('The disk is full. Create a second disk with <code>neu</code>.','Mit <code>neu</code> eine zweite Diskette anlegen.')],
      ['<code>auf … von … s gekuerzt</code>',L('The song is too long for the memory of the Apple. Use fewer samples (<code>--samples</code>, <code>--toene</code>), or make a version for 128 KB (step 6).','Der Song ist zu lang für den Speicher des Apple. Weniger Samples verwenden (<code>--samples</code>, <code>--toene</code>) oder eine Fassung für 128 KB erzeugen (Schritt 6).')],
-     [L('MOD file is rejected','MOD-Datei wird abgelehnt'),L('It is packed or has another format (XM, IT, FLT8). Save it as a normal 4-channel MOD in a tracker program.','Sie ist gepackt oder hat ein anderes Format (XM, IT, FLT8). In einem Tracker-Programm als normales 4-Kanal-MOD speichern.')],
+     [L('Module is rejected','Modul wird abgelehnt'),L('It is packed or has another format (IT, FLT8). Save it as MOD, S3M or XM in a tracker program.','Sie ist gepackt oder hat ein anderes Format (IT, FLT8). In einem Tracker-Programm als MOD, S3M oder XM speichern.')],
      [L('No sound from the Apple','Kein Ton am Apple'),L('Run the card test (T). Compare the slots with the display <code>SLOT</code>.','Kartentest starten (T). Die Slots mit der Anzeige <code>SLOT</code> vergleichen.')],
      [L('Music too fast or with noise','Musik zu schnell oder mit Störungen'),L('Switch off the accelerator. The player needs exactly 1 MHz.','Beschleuniger ausschalten. Der Player braucht genau 1 MHz.')],
      [L('<code>NEEDS 128K</code>','<code>BRAUCHT 128K</code>'),L('There is only a version for more memory on the disk. Convert again with <code>--ziel 64</code> or <code>--ziel 48</code>.','Auf der Diskette ist nur eine Fassung für mehr Speicher. Mit <code>--ziel 64</code> oder <code>--ziel 48</code> erneut umwandeln.')],
