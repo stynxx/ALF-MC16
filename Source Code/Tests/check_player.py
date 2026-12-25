@@ -47,6 +47,9 @@ def emulator():
 
 def lauf(keys, secs, name="p.log", d1=None, d2="-", **env):
     """Run: boot disk d1, type `keys`, stop after `secs`. Returns (array of cycle/port/value, screen text)."""
+    D = mw.Diskette(open(d1 or DISK, "rb").read())
+    if not mw.hat_startplayer(D) and mw.player_inhalt(D):  # DOS 3.3: the start menu comes first
+        keys, secs = "\r\x0212;" + keys, secs + 14
     open(S + "keys", "wb").write(keys.encode() + b"\x01")
     r = subprocess.run(
         [emulator(), os.environ["APPLE2E_ROM"], d1 or DISK, d2, S + "keys", str(secs), S + name, *os.environ.get("A2ARGS", "").split()],

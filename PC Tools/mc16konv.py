@@ -32,6 +32,8 @@ QUELLE: .mid, .mod, .s3m, .xm, .med (auch .8med, .mmd0 bis .mmd3), .alf oder Dis
   --samples 1,3      MOD: diese Instrumente als Sample spielen      --toene 2,5   MOD: diese als Rechteckton
   --ohne-samples     alles mit Rechtecktoenen, ohne Schlagzeug-Samples
   --oktave N         alle Rechtecktoene um N Oktaven verschieben (-3 bis 3)
+  --tief auto        MOD: sehr tiefe Instrumente (meist unter 65 Hz) klingen als Rechteckton duenn. auto: so viele Oktaven
+                     anheben wie noetig, 0: nicht anheben, 1 bis 3: genau so viele Oktaven anheben
   --voller           MOD: freie Stimmen spielen immer Zusatzwellen (Akkordtoene, Quinte, Oktave), auch wenn der Song
                      dadurch kuerzer wird. Ohne Angabe geschieht das nur, wenn der Speicher reicht.
   --einfach          MOD: keine Zusatzwellen, von Akkorden nur der tiefste Ton
@@ -959,11 +961,12 @@ def aus_mod(pfad, o):
                 h[q] += n
             mitte = sorted(h.elements())[sum(h.values()) // 2]
             hoch_ = 0
-            while 8287 * 2 ** (mitte / 12) / P < 65.4 and hoch_ < 3:
+            tief = 8287 * 2 ** (mitte / 12) / P < 65.4
+            while tief and (hoch_ < int(o.tief) if o.tief != "auto" else 8287 * 2 ** (mitte / 12) / P < 65.4 and hoch_ < 3):
                 P /= 2
                 hoch_ += 1
-            if hoch_:
-                gehoben.append(f"{i} (+{hoch_})")
+            if tief:
+                gehoben.append(f"{i} (+{hoch_})" if hoch_ else str(i))
             sch, nutzen = schichten(x, P, akkord)
             ton[i] = (P, huelle(x), sch, nutzen)
             if o.huelle == "adsr" or (o.huelle == "auto" and M["art"] != "MOD"):
@@ -1262,7 +1265,7 @@ def aus_mod(pfad, o):
                     e = e_ if q < aus else min(e_, e)
                 if neu is not None:
                     heb[c] = 1
-                    while r / P * heb[c] < 54 and heb[c] < 8:
+                    while r / P * heb[c] < (54 if o.tief == "auto" else 27.5) and heb[c] < 8:
                         heb[c] *= 2
                 f = r / P * heb[c]
                 while f > 5000:
@@ -1355,7 +1358,7 @@ def aus_mod(pfad, o):
     if form:
         st.info.append("Huellkurve mit betontem Anschlag: Instrument " + ", ".join(map(str, sorted(form))))
     if gehoben:
-        st.info.append("sehr tiefe Instrumente um Oktaven gehoben: " + ", ".join(gehoben))
+        st.info.append(("sehr tiefe Instrumente, nicht gehoben: " if o.tief == "0" else "sehr tiefe Instrumente um Oktaven gehoben: ") + ", ".join(gehoben))
     return st
 
 
@@ -1506,6 +1509,7 @@ def main():
     p.add_argument("--sekunden", type=float)
     p.add_argument("--von", type=float, default=0)
     p.add_argument("--bis", type=float)
+    p.add_argument("--tief", default="auto", choices=("auto", "0", "1", "2", "3"))
     p.add_argument("--oktave", type=int, default=0, choices=range(-3, 4))
     p.add_argument("--einfach", "--einzeltoene", action="store_true")
     p.add_argument("--voller", "--akkorde", action="store_true")

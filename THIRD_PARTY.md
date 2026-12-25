@@ -92,8 +92,8 @@ Licence of libxmp:
 ## Not part of the generated files
 
 - **Apple DOS 3.3** and the Apple ROMs. `MIDI2ALF.dsk` and `ALFMUSIC.dsk` therefore need your own DOS 3.3 disk, and the tests need
-  your own ROM images. The player disks do not use DOS; they contain their own disk routine. Exception: `ALFMP8.dsk`
-  is bootable and contains **DOS 3.3, copyright Apple Computer, Inc.** It is not covered by the licence of this project
-  and is included only so that the disk starts on historic computers.
+  your own ROM images. The disks `ALFMP8.dsk`, `MP8.dsk` and `MC16SONGS.dsk`, and new disks made with the tools and VMM Studio,
+  are bootable and contain **DOS 3.3, copyright Apple Computer, Inc.** It is not covered by the licence of this project
+  and is included only so that the disks start on historic computers. The player itself does not use DOS while it runs.
 
 Names of products are used only to describe compatibility.

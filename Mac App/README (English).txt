@@ -1,4 +1,4 @@
-VMM Studio 2.2            (2026) VMM - Vintage Micro Music
+VMM Studio 2.3            (2026) VMM - Vintage Micro Music
 ==========
 Earlier name: MC16 Disk Studio.
 Converts MIDI files, modules (MOD, S3M, XM, MED) and ALF songs for the ALF
@@ -62,6 +62,10 @@ Settings for the selected file:
   Part         start and end, for example 0:12.5 to 2:30. "here" takes the
                position that is being played.
   Pitch        moves all square-wave tones by whole octaves
+  Low instruments
+               for modules: very low instruments sound thin as square waves.
+               "Automatic" raises them as far as necessary. You can switch
+               this off or set 1 to 3 octaves.
   Fullness     for modules: "fuller" adds free square-wave voices as a
                fifth, octave or chord tone. This needs memory, long pieces get
                shorter. "Simple" leaves them out. "Automatic" uses as many
@@ -97,6 +101,10 @@ the old version stays next to it as ".dsk.bak".
 ---------------
 - "memory 160 of 182" is the number of memory pages the song needs on the
   Apple II. Songs that are too long are shortened, and the program says so.
+- New disks contain DOS 3.3, a start menu (HELLO), the player as file MP8
+  and your songs. Common programs can copy them. Older disks that start
+  MP8 without DOS are converted with "Edit > Convert to a DOS 3.3 disk";
+  this needs 54 more sectors.
 - The player on a new disk uses the language of the program. You can change
   it above the list of files ("Player language").
 - If the program reports an earlier player, "Update player" changes the disk

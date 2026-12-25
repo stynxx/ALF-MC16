@@ -9,7 +9,15 @@ ZEILEN = 13               ; visible list lines (screen lines 5-17)
 ANFANG JSR LIESDIR
 MENU   LDX #$FF
        TXS
+       LDA LOOP           ; a song has ended and the next one shall follow: move the selection
+       BEQ MEN1
+       LDX WAHL
        INX
+       CPX LN
+       BCC MEN2
+       LDX #0             ; behind the last song comes the first one
+MEN2   STX WAHL
+MEN1   LDX #0
        LDA #$A0
 MCL    STA $0400,X
        STA $0500,X
@@ -121,6 +129,9 @@ MLI    JSR ZEIGL
        LDX #>TLEER
        JSR PRINT
 MSH4   STA $C010
+       LDA LOOP
+       BEQ KEY
+       JMP START1
 KEY    LDA $C000
        BPL KEY
        STA $C010
@@ -150,7 +161,7 @@ KEY2   AND #$DF
        BEQ KSLOT
        CMP #$D0           ; P: swap sides
        BEQ KPAN
-       CMP #$D7           ; W: repeat
+       CMP #$C6           ; F: go on with the next song
        BEQ KWDH
        CMP #$C4           ; D: drive
        BEQ KLAUF
@@ -242,27 +253,6 @@ KC2    STA NCS
 KC4    LDA #0
        STA NLW
        BEQ KLA1
-; Is there a Disk II controller in slot NCS? Z = yes. Its ROM starts with A2 20 A0 00 A2 03; the routine
-; that boot.s uses starts at $5C with 18 08.
-DISK2  LSR A
-       LSR A
-       LSR A
-       LSR A
-       ORA #$C0
-       STA PTR+1
-       LDA #0
-       STA PTR
-       LDX #4
-DK1    LDY DKO,X
-       LDA (PTR),Y
-       CMP DKW,X
-       BNE DK2
-       DEX
-       BPL DK1
-       LDA #0
-DK2    RTS
-DKO    DB 1,3,5,$5C,$5D
-DKW    DB $20,$00,$03,$18,$08
 ; Sides: card X -> 0-2 (L M R)
 KARTE  TXA
        LDY PAN
@@ -390,7 +380,7 @@ S1A    LDA WAHL
        STA DI
        JSR LADEN
        LDA WDH
-       STA LOOP
+       STA LOOP           ; stays set until a key is pressed: MENU then starts the next song
        LDA ART
        BNE S1B
        JSR SPIELE
@@ -404,14 +394,13 @@ S1C    LDA ST
        LDA #<TPLAY
        LDX #>TPLAY
        JSR PRINT
-S1D    JSR ALFSP
+       JSR ALFSP
        JSR INITK
        LDA ATAUS
-       BNE S1E
-       LDA LOOP
-       BNE S1D
-S1E    LDA $C010
-       JMP MENU
+       BEQ S1F
+S1E    LDA #0
+       STA LOOP
+S1F    JMP MENU
 ; Load file DI unless it is already there
 LADEN  LDA DI
        CMP WAS
@@ -516,11 +505,10 @@ SP4
        LDA OFF
        CMP NC
        BNE SP1
-SP3    LDA LOOP
-       BNE SP0
-SPE    JSR INITK
-       LDA $C010
-       RTS
+SP3    JMP INITK
+SPE    LDA #0             ; key pressed
+       STA LOOP
+       BEQ SP3
 ; ---- Read the DOS 3.3 directory: songs first, then samples ----
 LIESDIR LDA #0
        STA DN

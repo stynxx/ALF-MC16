@@ -114,6 +114,7 @@ d.table(
         ["<code>--samples 1,3</code>", "MOD: play these instruments as samples"],
         ["<code>--toene 2,5</code>", "MOD: play these instruments as square waves"],
         ["<code>--ohne-samples</code>", "use square waves only"],
+        ["<code>--tief auto</code>", "MOD: very low instruments (mostly below 65 Hz) sound thin as square waves. <code>auto</code> raises each one by as many octaves as necessary, <code>0</code> leaves them, <code>1</code> to <code>3</code> raises them by exactly so many octaves"],
         ["<code>--oktave N</code>", "move all square waves by N octaves (-3 to 3)"],
         ["<code>--voller</code>, <code>--einfach</code>", "MOD: always use free voices as extra waves, or never"],
         [
@@ -211,7 +212,7 @@ g.arrow((110, 268), (110, 304), (198, 304))
 g.arrow((530, 268), (530, 304), (442, 304))
 d.fig(g, "Conversion of a module.")
 d.p(
-    "The converter finds the pitch of a melodic instrument by autocorrelation: it searches for the shift at which the waveform matches itself best. For a recorded chord this shift belongs to a tone one to three octaves below the chord, which nobody hears. The spectrum therefore decides about the octave: if the found tone is missing in it, the lowest clear partial counts, and the other partials within the next octave are the chord tones. Very low instruments and notes below 54 Hz are raised by octaves, because square waves are thin and unclear there. The loudness curve of the sample is measured in short steps and multiplied by the volume from the pattern. A plucked bass thus still sounds plucked, although it is now a square wave."
+    "The converter finds the pitch of a melodic instrument by autocorrelation: it searches for the shift at which the waveform matches itself best. For a recorded chord this shift belongs to a tone one to three octaves below the chord, which nobody hears. The spectrum therefore decides about the octave: if the found tone is missing in it, the lowest clear partial counts, and the other partials within the next octave are the chord tones. Very low instruments and notes below 54 Hz are raised by octaves, because square waves are thin and unclear there; <code>--tief</code> changes this. The loudness curve of the sample is measured in short steps and multiplied by the volume from the pattern. A plucked bass thus still sounds plucked, although it is now a square wave."
 )
 d.p(
     "<b>Extra waves.</b> A square wave has only odd partials and sounds hollow. Voices that no channel needs can add a second wave: the other tones of a recorded chord, fifth and octave for a power chord, or a quiet octave for sounds with a strong second partial. By default as many voices do this as possible without making the song shorter; <code>--voller</code> always does it, <code>--einfach</code> never. The melodic instruments are also tuned to each other, because small errors of the original samples are more audible with square waves."
@@ -296,14 +297,15 @@ d.table(
         ["MIDI file, 151 s, for 128 KB", "299 sectors", "120 sectors"],
         ["module with 16 channels, 181 s, for 128 KB", "327 sectors", "191 sectors"],
     ],
-    "Space on the disk. An empty player disk has 480 free sectors.",
+    "Space on the disk. A new disk with DOS 3.3 has 426 free sectors.",
     widths=[50, 25, 25],
 )
 d.h2("The tool mc16werkzeug.py")
 d.table(
     ["Command", "Function"],
     [
-        ["<code>neu DISK.dsk [en]</code>", "create an empty, bootable player disk; <code>en</code>: with English texts"],
+        ["<code>neu DISK.dsk [en] [ohne-dos]</code>", "create a bootable disk with DOS 3.3, start menu and player, without songs; <code>en</code>: with English texts; <code>ohne-dos</code>: without DOS, 54 sectors more"],
+        ["<code>dos DISK.dsk [en]</code>", "convert a disk without DOS to one with DOS 3.3 and start menu"],
         ["<code>liste DISK.dsk</code>", "show the directory and the free space"],
         ['<code>hole DISK.dsk "NAME" file</code>', "copy a file from the disk"],
         [
@@ -319,6 +321,9 @@ d.table(
     ],
     None,
     widths=[42, 58],
+)
+d.p(
+    "DOS 3.3 belongs to Apple. The program takes it from the disk <code>ALFMP8.dsk</code>, which it looks for in its own folder and in <code>Binaries</code>."
 )
 d.p(
     "To use your own sound, convert it with <code>sample</code> and store it on the disk under the name <code>SAMPLE &lt;name&gt;</code>. If you use an existing name such as <code>SAMPLE SNARE</code>, all songs on this disk that are not compressed play the new sound. Compressed songs contain their own copy; convert with <code>--getrennt</code> to exchange a sample and compress afterwards with <code>packe</code>."

@@ -1,4 +1,4 @@
-VMM Studio 2.2            (2026) VMM - Vintage Micro Music
+VMM Studio 2.3            (2026) VMM - Vintage Micro Music
 ==========
 Früherer Name: MC16 Disk Studio.
 Wandelt MIDI-Dateien, Module (MOD, S3M, XM, MED) und ALF-Songs für die
@@ -64,6 +64,10 @@ Einstellungen für die gewählte Datei:
   Ausschnitt   Anfang und Ende, zum Beispiel 0:12.5 bis 2:30. "hier" nimmt die
                Stelle, die gerade gespielt wird.
   Tonlage      verschiebt alle Rechtecktöne um ganze Oktaven
+  Tiefe Instrumente
+               bei Modulen: Sehr tiefe Instrumente klingen als Rechteckton
+               dünn. "Automatisch" hebt sie so weit an wie nötig. Du kannst
+               das abschalten oder 1 bis 3 Oktaven fest vorgeben.
   Klangfülle   bei Modulen: "voller" legt freie Rechteckstimmen als
                Quinte, Oktave oder Akkordton dazu. Das braucht Speicher, lange
                Stücke werden kürzer. "Einfach" lässt sie weg. "Automatisch"
@@ -102,6 +106,11 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
 ----------------
 - "Speicher 160 von 182": So viele Speicherseiten braucht der Song auf dem
   Apple II. Zu lange Songs kürzt das Programm und zeigt es an.
+- Neue Disketten enthalten DOS 3.3, ein Startmenü (HELLO), den Player als
+  Datei MP8 und deine Songs. Sie lassen sich mit üblichen Programmen
+  kopieren. Ältere Disketten, die MP8 ohne DOS starten, wandelt
+  "Bearbeiten > In DOS-3.3-Diskette umwandeln" um; das braucht 54 Sektoren
+  mehr.
 - Der Player auf einer neuen Diskette hat die Sprache des Programms. Ändern
   lässt sie sich über der Dateiliste ("Player-Sprache").
 - Meldet das Programm einen älteren Player, bringt "Player erneuern" die

@@ -43,8 +43,12 @@ def build(out):
 
     # 1. The player itself (tracks 0-3). mc16werkzeug.py needs the file for new disks.
     save(os.path.join(TOOLS, "player_system_en.bin"), build_player.system("en")[0])
-    system, _ = build_player.system()
-    save(os.path.join(TOOLS, "player_system.bin"), system)
+    save(os.path.join(TOOLS, "player_system.bin"), build_player.system()[0])
+
+    import build_dos_disk
+
+    for lang in ("de", "en"):  # start menu of the disks with DOS 3.3
+        save(os.path.join(TOOLS, f"hello_{lang}.bin"), build_dos_disk.hello_mp8(lang))
 
     # 2. Examples
     os.makedirs(path("Examples"))
@@ -53,7 +57,7 @@ def build(out):
     save(path("Examples", "ode example.alf"), ode_to_joy.ode_example())
 
     # 3. Demo disk
-    disk = mw.Diskette.neu(system)
+    disk = mw.neue_diskette()
     for name, content in demo_songs.all_files().items():
         disk.schreibe(name, content)
     ode = ode_to_joy.ode_example()
@@ -61,7 +65,7 @@ def build(out):
     save(path("MP8.dsk"), disk.d)
 
     # 4. Song disk, made with the converter exactly as a user would do it
-    save(path("MC16SONGS.dsk"), mw.Diskette.neu(system).d)
+    save(path("MC16SONGS.dsk"), mw.neue_diskette().d)
     tmp = tempfile.mkdtemp()
     for args in (["ode to joy.mid"], ["sternenflug.mod"], ["ode to joy.mid", "--alf"]):
         run(
@@ -80,8 +84,6 @@ def build(out):
     )
 
     # 6. English disk with menu, converter and player; build_dos_disk.py --dos makes it bootable
-    import build_dos_disk
-
     save(path("ALFMUSIC.dsk"), build_dos_disk.build().d)
     with open(os.path.join(HERE, "..", "Binaries", "ALFMP8.dsk"), "rb") as f:  # the same with the DOS that is on it
         save(path("ALFMP8.dsk"), build_dos_disk.build(f.read()).d)

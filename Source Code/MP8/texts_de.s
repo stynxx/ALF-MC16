@@ -11,9 +11,9 @@ ZDA    = $05D0+26
 ZKANAL = $05D0+16
 ZFEHLT = $05D0+15
 TMENU  DW $0400
-       DB "MP8 V1.4 (2026) VMM                    K",0
+       DB "MP8 V1.5 (2026) VMM                    K",0
        DW $0480
-       DB "KARTEN 3  SLOT 234  DISK S6 D1  WDH NEIN",0
+       DB "KARTEN 3  SLOT 234  DISK S6 D1 FORT NEIN",0
        DW $0500
        DB "O:OPTIONEN   L:DISK LESEN   ESC:NEUSTART",0
        DW $0580
@@ -30,7 +30,7 @@ TOPT   DW $0681
        DW $04A9
        DB "S  SLOTS ..............  ",0
        DW $0529
-       DB "W  WIEDERHOLUNG .......  ",0
+       DB "F  FORTSETZEN .........  ",0
        DW $05A9
        DB "C  CONTROLLER-SLOT ....  ",0
        DW $0629

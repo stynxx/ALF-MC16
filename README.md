@@ -20,11 +20,12 @@ hardware. It also plays original ALF songs and converts MIDI files and tracker m
 ## Quick start
 
 **On the Apple II** (II+ with 48 KB or IIe with 64 or 128 KB, 1 MHz, Disk II, one to three MC16): write
-`Binaries/MP8.dsk` to a floppy disk or a disk emulator and boot it. The player **MP8** (Music Player 8) finds out how
-much memory there is. Arrow keys select a song, RETURN plays it, O shows the options. Put `MC16SONGS.dsk` or a DOS 3.3
+`Binaries/MP8.dsk` to a floppy disk or a disk emulator and boot it. The disk contains DOS 3.3 and a menu; RETURN starts
+the player **MP8** (Music Player 8), which finds out how much memory there is. Arrow keys select a song, RETURN plays it,
+F plays one song after the other, O shows the options. Put `MC16SONGS.dsk` or a DOS 3.3
 disk with ALF songs into drive 2 and press D to switch the drive.
 
-**With DOS 3.3:** `Binaries/ALFMUSIC.dsk` is an English disk with a start menu, the MIDI converter, the player and a
+**With MIDI converter:** `Binaries/ALFMUSIC.dsk` is an English disk with a start menu, the MIDI converter, the player and a
 description. Boot DOS 3.3, insert the disk and type `RUN HELLO`. `build_dos_disk.py --dos` makes a bootable copy.
 
 **On the Mac with a window:** open Terminal, type `bash`, drag `Mac App/build.command` into the window and press
@@ -58,10 +59,10 @@ The sources refer to these documents by number and section.
 
 The player MP8 has been confirmed on a real Apple IIe with 128 KB and three MC16 cards, and on an Apple II+ with 64 KB.
 Converted MOD and S3M songs sound there like the preview on the Mac. VMM Studio has been built and used on an Apple M1 with
-macOS 26 (versions up to 2.0), including the import of XM files. OctaMED files have so far been tested only in the emulator, and so
-has the list of songs in MP8 V1.4. All versions for 48, 64 and 128 KB have also been checked in an emulator that models the
-head of a real disk drive and logs every write to the cards. Not yet tested on real hardware: 48 KB, and starting from a disk
-controller in a slot other than 6. Reports are welcome.
+macOS 26 (versions up to 2.2), including the import of XM files. OctaMED files have so far been tested only in the emulator,
+and so have the function "continue" and the disks with DOS 3.3 of MP8 V1.5. All versions for 48, 64 and 128 KB have also been
+checked in an emulator that models the head of a real disk drive and logs every write to the cards. Not yet tested on real
+hardware: 48 KB, and starting from a disk controller in a slot other than 6. Reports are welcome.
 
 **Older disks:** self-booting player disks from before 24 December 2026 can hang in real disk drives, because the boot
 sector left a magnet of the drive switched on. Use the current images, or renew the player with the Mac app.

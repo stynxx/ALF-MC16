@@ -37,10 +37,31 @@ import modbau
 REM = lambda src: basictok.tokenize(re.sub(r"(?m)^(\d+\s+REM).*$", r"\1", src))  # leave out comment texts
 
 
+HELLO = {
+    "de": dict(
+        titel="  MP8 - MUSIK FUER DIE ALF MC16  ", spielen="MP8 - SONGS ABSPIELEN", karte="(ALF MC16, AB 48K)", inhalt="INHALT DER DISKETTE",
+        basic="ZURUECK ZU BASIC", wahl="AUSWAHL (1-3, RETURN = 1) ?", laden="LADE MP8 ...", taste="TASTE DRUECKEN", ende="ZURUECK ZUM MENUE:  RUN HELLO",
+    ),
+    "en": dict(
+        titel="  MP8 - MUSIC FOR THE ALF MC16  ", spielen="MP8 - PLAY THE SONGS", karte="(ALF MC16, 48K OR MORE)", inhalt="CATALOG",
+        basic="QUIT TO BASIC", wahl="YOUR CHOICE (1-3, RETURN = 1) ?", laden="LOADING MP8 ...", taste="PRESS ANY KEY", ende="TYPE  RUN HELLO  TO RETURN TO THE MENU.",
+    ),
+}  # fmt: skip
+
+
+def hello_mp8(lang):
+    """Start menu of the song disks as program file for PC Tools/hello_xx.bin"""
+    src = open(os.path.join(HERE, "hello_mp8.bas.txt")).read()
+    for k, v in HELLO[lang].items():
+        src = src.replace("{" + k + "}", v.center(40) if k == "titel" else v)
+    b = REM(src)
+    return len(b).to_bytes(2, "little") + b
+
+
 def convert(folder, *args):
     """Run mc16konv.py; returns {disk file name: (type, content)} read back from a temporary player disk"""
     disk = os.path.join(folder, "t.dsk")
-    open(disk, "wb").write(mw.Diskette.neu(mw.player()).d)
+    open(disk, "wb").write(mw.neue_diskette("en", dos=False).d)
     tool = os.path.join(HERE, "..", "..", "PC Tools", "mc16konv.py")
     subprocess.run(
         [sys.executable, tool, *args, "--getrennt", "--disk", disk, "-o", folder], check=True, stdout=subprocess.DEVNULL

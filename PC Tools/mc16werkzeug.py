@@ -11,7 +11,9 @@
 # The text below is the help shown by the program (German).
 """(2026) VMM - Werkzeug fuer die Song- und Sample-Dateien des MC16-Players (nur Python 3, keine Zusatzpakete).
 
-  neu     DISK.dsk [en]                     startfaehige Diskette mit MP8 anlegen, ohne Songs; en = englisch
+  neu     DISK.dsk [en] [ohne-dos]          startfaehige Diskette mit DOS 3.3, Startmenue und MP8 anlegen, ohne Songs;
+                                            en = englisch; ohne-dos = nur MP8 in den ersten vier Spuren, 54 Sektoren mehr frei
+  dos     DISK.dsk [en]                     Diskette ohne DOS in eine mit DOS 3.3 und Startmenue umwandeln
   liste   DISK.dsk                          Inhaltsverzeichnis zeigen
   hole    DISK.dsk "DATEINAME" ziel.bin     Datei aus der Diskette holen
   setze   DISK.dsk "DATEINAME" quelle.bin   Datei auf die Diskette schreiben (ersetzt eine gleichnamige)
@@ -34,6 +36,7 @@ import wave
 
 from dos33 import Diskette, Fehler
 
+HIER = os.path.dirname(os.path.abspath(__file__))
 CPU = 1020484
 TAKTE = 74
 RATE = CPU / TAKTE
@@ -51,27 +54,91 @@ def teiler(f):
 def player(sprache="de"):
     """System tracks 0-3 with German ("de") or English ("en") screen texts"""
     n = f"player_system{'_en' if sprache == 'en' else ''}.bin"
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), n), "rb") as f:
+    with open(os.path.join(HIER, n), "rb") as f:
         return f.read()
+
+
+def system_lesen(d):
+    """Tracks 0-3 in the order of the program: the sectors of a track lie on the disk in reverse order"""
+    return b"".join(d[(16 * a + 15 - i) * 256 :][:256] for a in range(4) for i in range(16))
+
+
+def player_datei(sprache="de"):
+    """The same player as file "MP8" for DOS 3.3 (with address and length): the boot sector lies behind the program"""
+    p = system_lesen(player(sprache))
+    p = p[: 15 * 256] + p[16 * 256 :] + p[15 * 256 : 16 * 256]
+    return struct.pack("<HH", 0x4000, len(p)) + p
+
+
+def hello(sprache="de"):
+    """Start menu, an Applesoft program (Source Code/DOS 3.3 Disk/hello_mp8.bas.txt)"""
+    with open(os.path.join(HIER, f"hello_{sprache}.bin"), "rb") as f:
+        return f.read()
+
+
+def dos_spuren():
+    """Tracks 0-2 with DOS 3.3. It belongs to Apple; in this project it is only on the disk ALFMP8.dsk"""
+    for p in (os.path.join(HIER, "ALFMP8.dsk"), os.path.join(HIER, "..", "Binaries", "ALFMP8.dsk")):
+        if os.path.exists(p):
+            with open(p, "rb") as f:
+                return f.read(3 * 4096)
+    raise Fehler("ALFMP8.dsk fehlt (DOS 3.3): bitte aus dem Ordner Binaries neben die Programme legen")
+
+
+def neue_diskette(sprache="de", dos=True):
+    """Empty bootable disk with the player: with DOS 3.3 and start menu, or only with MP8 in tracks 0-3"""
+    if not dos:
+        return Diskette.neu(player(sprache))
+    D = Diskette.neu(dos_spuren(), ab=3)
+    D.schreibe("HELLO", hello(sprache), 2)
+    D.schreibe("MP8", player_datei(sprache))
+    return D
+
+
+def hat_startplayer(D):
+    """Does a player of its own start from this disk, without DOS?"""
+    return any(x in bytes(b & 127 for b in D.d[:256]) for x in (b"MP8 ", b"MC16-PLAYER"))
+
+
+def zu_dos(D, sprache="de"):
+    """Returns a disk with DOS 3.3, start menu and the same files"""
+    neu = neue_diskette(sprache)
+    for e in D.dateien():
+        b = D.roh(e)
+        song = e[2] & 127 == 4 and D.name(e).startswith(("SONG", "SAMPLE "))
+        neu.schreibe(D.name(e), b, e[2], (SCHRITT_GEPACKT if gepackt(b) else SCHRITT) if song else None)
+    return neu
+
+
+def erneuere(D, sprache="de"):
+    """Put the current player on the disk; the kind of disk stays"""
+    if hat_startplayer(D):
+        p = player(sprache)
+        D.d[: len(p)] = p
+        return
+    D.schreibe("MP8", player_datei(sprache))
+    if any(D.name(e) == "HELLO" and e[2] & 127 == 2 and b"BRUN MP8" in D.roh(e) and b"MIDI2ALF" not in D.roh(e) for e in D.dateien()):
+        D.schreibe("HELLO", hello(sprache), 2)
+
+
+def player_inhalt(D):
+    """Program code of the player on the disk, None if there is none"""
+    if hat_startplayer(D):
+        return system_lesen(bytes(D.d[:16384]))
+    return next((D.inhalt(e) for e in D.dateien() if D.name(e) == "MP8" and e[2] & 127 == 4), None)
 
 
 def kann_gepackt(D):
     """Can the player on this disk load compressed songs (MP8 from version 1.2 on)? Yes if there is no player on it."""
-    d = bytes(D.d[:16384])
-    if not any(x in d[:256] for x in (b"MP8 ", b"MC16-PLAYER")):
+    if player_inhalt(D) is None:
         return True
     return (player_version(D) or (0, 0)) >= (1, 2)
 
 
 def player_version(D):
     """Version of MP8 on this disk, e.g. (1, 4); None if there is none, or an earlier player"""
-    v = re.search(rb"MP8 V(\d+)\.(\d+)", system_lesen(bytes(D.d[:16384])))
+    v = re.search(rb"MP8 V(\d+)\.(\d+)", player_inhalt(D) or b"")
     return (int(v[1]), int(v[2])) if v else None
-
-
-def system_lesen(d):
-    """Tracks 0-3 in the order of the program: the sectors of a track lie on the disk in reverse order"""
-    return b"".join(d[(16 * a + 15 - i) * 256 :][:256] for a in range(4) for i in range(16))
 
 
 # ---------- File formats (Document 2, sections 3 and 4) ----------
@@ -701,11 +768,11 @@ def sample_wav(f, pfad):
 
 def main(a):
     if len(a) > 1 and a[0] == "neu":
-        D = Diskette.neu(player("en" if "en" in a[2:] else "de"))
+        D = neue_diskette("en" if "en" in a[2:] else "de", "ohne-dos" not in a[2:])
         open(a[1], "wb").write(D.d)
         print(a[1], "angelegt,", len(D.freie()), "Sektoren frei")
         return 0
-    if len(a) < 2 or a[0] not in ("liste", "packe", "hole", "setze", "loesche", "text", "song", "sample", "wav"):
+    if len(a) < 2 or a[0] not in ("liste", "packe", "dos", "hole", "setze", "loesche", "text", "song", "sample", "wav"):
         print(__doc__)
         return 1
     lies = lambda p: open(p, "rb").read()
@@ -715,7 +782,7 @@ def main(a):
         print(f"{p}: {len(b)} Bytes")
 
     b = a[0]
-    if b in ("liste", "packe", "hole", "setze", "loesche"):
+    if b in ("liste", "packe", "dos", "hole", "setze", "loesche"):
         D = Diskette(lies(a[1]))
         if b == "liste":
             for e in D.dateien():
@@ -723,6 +790,12 @@ def main(a):
             print(len(D.freie()), "Sektoren frei")
         elif b == "packe":
             print(packe_alle(D), "Songs komprimiert,", len(D.freie()), "Sektoren frei")
+            schreib(a[1], D.d)
+        elif b == "dos":
+            if not hat_startplayer(D):
+                raise Fehler("diese Diskette startet nicht ohne DOS")
+            D = zu_dos(D, "en" if "en" in a[2:] else "de")
+            print(len(D.freie()), "Sektoren frei")
             schreib(a[1], D.d)
         elif b == "hole":
             schreib(a[3], D.lies(a[2]))
