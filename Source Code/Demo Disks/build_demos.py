@@ -185,8 +185,8 @@ def stuecke(H, A, bilder):
 def programm(doppelt, go):
     """The file INTRO for $2000"""
     lies = lambda f: open(f).read()
-    loader, setup = lies(MP8 + "loader.s"), lies(MP8 + "setup.s")
-    _, boot, bs, _ = asm6502.assemble(lies(MP8 + "boot.s"))
+    loader, setup = bp.quelle("loader.s"), bp.quelle("setup.s")
+    _, boot, bs, _ = asm6502.assemble(bp.quelle("boot.s"))
     namen = loader[loader.index("LT     = $F0") : loader.index("; Directory DIR:")]
     q = lambda **k: "".join(f"{a} = {v}\n" for a, v in k.items())
     fest = q(BUF=BUF, RDSEC=bs["RDSEC"], NEUST=bs["NEUST"], GO=go, IOBSL=0xB7E9, STILLE=dk.SIL)
@@ -197,7 +197,7 @@ def programm(doppelt, go):
     )
     _, t2, s2, _ = asm6502.assemble(fest + namen + lies(HD + "intro2.s") + routinen)
     assert len(t2) <= 1024, len(t2)
-    kopf = zwischen(setup, "CP     = $F3", "       ORG $4000") + "PTR = $E0\n" + "       ORG $2000\n"
+    kopf = zwischen(setup, "MEM    = $98", "       ORG $4000") + "PTR = $E0\n" + "       ORG $2000\n"
     start = zwischen(setup, "DOS    SEI", "; ---- How much memory?")
     assert start.count("$7F00") == 1
     pruefung = setup[setup.index("; Write Y to $2000") :]

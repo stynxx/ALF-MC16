@@ -3,6 +3,7 @@
 
     export APPLE2E_ROM=Apple2e.rom DISK2_ROM=DISK2.rom      (your own ROM images)
     python3 check_player.py [DISK.dsk] [48|64|128]     memory of the computer, default 64. For 48K use the ROM of the II+.
+                                                       DISK may also be a ProDOS volume (.po)
 
 Needs numpy and a C compiler. For each song and card configuration the result line shows
   writes      number of writes for square-wave voices, and whether all are as predicted
@@ -29,7 +30,7 @@ import mc16werkzeug as mw
 
 CPU = mw.CPU
 S = tempfile.mkdtemp(prefix="mp8_") + os.sep  # work files
-DISK = os.path.join(HERE, "..", "..", "Binaries", "MP8.dsk")
+DISK = MP8DSK = os.path.join(HERE, "..", "..", "Binaries", "MP8.dsk")
 AB, RET = "\x0a", "\r"  # cursor down, RETURN
 
 
@@ -47,10 +48,14 @@ def emulator():
 
 def lauf(keys, secs, name="p.log", d1=None, d2="-", **env):
     """Run: boot disk d1, type `keys`, stop after `secs`. Returns (array of cycle/port/value, screen text)."""
-    D = mw.Diskette(open(d1 or DISK, "rb").read())
+    D = mw.oeffne(open(d1 or DISK, "rb").read())
     if "INTRO" in [D.name(e) for e in D.dateien()]:  # demo disk: its title starts without a key; one key ends it
         env = {"KEYAT": "14", **env}
         secs += 24
+    elif hasattr(D, "player"):  # ProDOS volume, on a card in slot 7
+        env = {"HDD": d1 or DISK, "HDSLOT": "7", **env}
+        d1 = MP8DSK
+        keys, secs = "\r\x026;" + keys, secs + 10
     elif not mw.hat_startplayer(D) and mw.player_inhalt(D):  # DOS 3.3: the start menu comes first
         keys, secs = "\r\x0212;" + keys, secs + 14
     open(S + "keys", "wb").write(keys.encode() + b"\x01")
@@ -283,12 +288,16 @@ def pruefe(l, f, nc, start, pan, DAT, off=0):
 
 def daten(disk=None):
     """{name: content} of all files on a disk"""
-    D = mw.Diskette(open(disk or DISK, "rb").read())
+    D = mw.oeffne(open(disk or DISK, "rb").read())
+    if hasattr(D, "player"):
+        return {e.name: b"" if e.ist_ordner else D.inhalt(e) for e in D.dateien()}
     return {D.name(e): D.lies(D.name(e)) for e in D.eintraege() if e[0] != 255}
 
 
 def liste(DAT, system=64):
     """Songs in the order of the menu; of several versions of a song the one that the player chooses"""
+    if "MP8.SYSTEM" in DAT:  # ProDOS: everything, directories too
+        return [n for n in DAT if n.startswith(("SONG", "M:")) or not DAT[n]]
     rang = {48: ("SONG48 ", "SONG ", "SONG128 "), 64: ("SONG ", "SONG48 ", "SONG128 "), 128: ("SONG128 ", "SONG ", "SONG48 ")}[system]
     L = []
     for n in DAT:
@@ -310,7 +319,7 @@ if __name__ == "__main__":
     ALLE = DAT
     L = liste(DAT, system)
     for nm in L:
-        if nm[:2] == "M:":
+        if nm[:2] == "M:" or not DAT[nm]:
             continue
         f, S_ = mw.entpacke_datei(ALLE[nm])  # compressed songs bring their own samples
         DAT = {**ALLE, nm: f, **{"SAMPLE " + n: b for n, b in (S_ or {}).items()}}

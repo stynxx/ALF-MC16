@@ -40,6 +40,11 @@ class Diskette:
         s.d = bytearray(daten)
         s.ab = ab
 
+    EINHEIT = 256  # bytes of a sector
+
+    def abbild(s):
+        return bytes(s.d)
+
     @classmethod
     def neu(cls, system=b"", ab=4):
         """Empty disk. The tracks before ab are reserved for the system (player, DOS 3.3 or a message)"""

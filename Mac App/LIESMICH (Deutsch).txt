@@ -1,4 +1,4 @@
-VMM Studio 2.3.1          (2026) VMM - Vintage Micro Music
+VMM Studio 2.4            (2026) VMM - Vintage Micro Music
 ==========
 Früherer Name: MC16 Disk Studio.
 Wandelt MIDI-Dateien, Module (MOD, S3M, XM, MED) und ALF-Songs für die
@@ -119,8 +119,15 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
 - Bei älteren Demo-Disketten mit Titelbild (vor dem 26.12.2026) ist der
   erste Song die Titelmusik. Vor dem Löschen oder Ersetzen kommt eine
   Warnung. Neuere haben den Titel in eigenen Dateien (INTRO).
-- Bearbeitet werden DOS-3.3-Abbilder mit 140 KB (.dsk, .do), keine
-  ProDOS-Abbilder.
+- "Neu" fragt nach der Art der Diskette: DOS 3.3 (140 KB, für Disk II) oder
+  ProDOS (800 KB, für 3,5-Zoll-Laufwerke, Festplatten und Speicherkarten,
+  ab 64K). Öffnen lassen sich .dsk, .do, .po, .hdv und .2mg.
+- ProDOS-Disketten können Ordner haben: "Bearbeiten > Neuer Ordner", ein
+  Doppelklick öffnet ihn, ".." führt zurück. Neue Songs kommen in den Ordner,
+  der gerade offen ist. Songs liegen dort immer komprimiert, und die Namen
+  von ALF-Songs haben höchstens 15 Zeichen.
+- "Bearbeiten > Songs einer anderen Diskette dazulegen" holt alle Songs eines
+  anderen Abbilds, zum Beispiel deiner bisherigen .dsk-Dateien.
 - Die Vorschau ist berechnet. Echte Karten können etwas anders klingen.
 
 Herkunft und Lizenz der Schlagzeug-Samples: THIRD_PARTY.md

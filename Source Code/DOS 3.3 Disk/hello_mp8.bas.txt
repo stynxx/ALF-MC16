@@ -8,7 +8,7 @@
 150  GET A$: IF A$ =  CHR$ (13) THEN A$ = "1"
 160 A =  ASC (A$ + " ") - 48: IF A < 1 OR A > 3 THEN 150
 170  PRINT A$: ON A GOTO 200,300,400
-200  HOME : PRINT "{laden}": PRINT D$;"BRUN MP8"
-300  HOME : PRINT D$;"CATALOG"
+200  HOME : PRINT "{laden}": PRINT D$;"{mp8}"
+300  HOME : PRINT D$;"{katalog}"
 310  VTAB 23: HTAB 1: INVERSE : PRINT " {taste} ";: NORMAL : GET A$: PRINT : GOTO 100
 400  TEXT : HOME : PRINT "{ende}": END

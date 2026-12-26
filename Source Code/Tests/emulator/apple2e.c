@@ -9,6 +9,7 @@
  *
  * ROM: Apple IIe ROM image (16 KB) or Apple II+ (12 KB). Environment P5: ROM of the Disk II controller (256
  * bytes). CSLOT=n puts DISK2 on a second controller in slot n instead of drive 2 of slot 6. Neither is included in this repository; they are copyrighted by Apple.
+ * HDD=image1[,image2] adds a card with two drives of 512-byte blocks in slot HDSLOT (5).
  * Keys are typed when the program waits for them. In KEYFILE, ^A prints the text screen, ^Bn; waits n seconds.
  * KEYAT=seconds presses a key at that time (to test stopping; KEYCODE=its ASCII code, default 32). TICKPC=hex logs each visit to an address.
  *
@@ -32,7 +33,7 @@ static size_t kp, kn;
 static unsigned long long nextkey;
 static u8 kbd;
 static int wrd;
-static u8 AX[65536], CX[4096];
+static u8 AX[65536], CX[4096], LCX[2][4096], LCHX[8192];
 static int e2 = 0, ramrd = 0, ramwrt = 0, altzp = 0, st80 = 0, pg2 = 0, hires = 0, intcx = 0, c3 = 0, aux = 0;
 static long polled = 0;
 static int iosw(u16 a, int w) {
@@ -185,6 +186,63 @@ static u8 dsk(u16 a) {
     }
     return 0;
 }
+/* Zero page, stack and language card of the auxiliary memory: exchange them with those of the main memory */
+static void swap(u8 *a, u8 *b, int n) {
+    while (n--) {
+        u8 x = a[n];
+        a[n] = b[n];
+        b[n] = x;
+    }
+}
+static void zpbank(int n) {
+    if (aux && n != altzp) {
+        swap(M, AX, 512);
+        swap(LC[0], LCX[0], 8192);
+        swap(LCH, LCHX, 8192);
+    }
+    altzp = n;
+}
+/* Card with two drives of 512-byte blocks (HDD=image or image1,image2; HDSLOT=slot, default 5). Its ROM has only the
+ * signature; the start and the driver for ProDOS are done here. It changes all registers and
+ * complains if a program has changed its screen holes. */
+static u8 HR[256], *HD[2], hole[8];
+static long HN[2], blocks;
+static int hslot = 0;
+static u8 rd(u16 a);
+static void wr(u16 a, u8 v);
+static int blockdev(void) {
+    int u = M[0x43] >> 7, n = M[0x46] | M[0x47] << 8, b = M[0x44] | M[0x45] << 8, e = 0;
+    for (int i = 0; i < 8; i++) {
+        u8 *h = M + 0x478 + 128 * i + hslot;
+        if (blocks && *h != hole[i])
+            fprintf(stderr, "BRK screen hole %04x changed\n", 0x478 + 128 * i + hslot);
+        hole[i] = *h = rand();
+    }
+    if ((M[0x43] >> 4 & 7) != hslot || ramrd || ramwrt)
+        fprintf(stderr, "BRK block driver called wrongly: unit %02x ramrd %d ramwrt %d\n", M[0x43], ramrd, ramwrt);
+    blocks++;
+    if (!HD[u])
+        e = 0x28;
+    else if (M[0x42] == 0) {
+        X = HN[u];
+        Y = HN[u] >> 8;
+    } else if (n >= HN[u])
+        e = 0x27;
+    else if (M[0x42] == 1)
+        for (int i = 0; i < 512; i++)
+            wr(b + i, HD[u][n * 512 + i]);
+    else if (M[0x42] == 2)
+        for (int i = 0; i < 512; i++)
+            HD[u][n * 512 + i] = rd(b + i);
+    if (M[0x42]) {
+        X = rand();
+        Y = rand();
+    }
+    T += 25000;
+    A = e;
+    P = P & ~1 | (e != 0);
+    return e;
+}
 static double KEYAT = -1;
 static u8 KEYV = 0x20;
 static u8 io(u16 a, int w, u8 v) {
@@ -223,10 +281,10 @@ static u8 io(u16 a, int w, u8 v) {
             intcx = 1;
             return 0;
         case 0xc008:
-            altzp = 0;
+            zpbank(0);
             return 0;
         case 0xc009:
-            altzp = 1;
+            zpbank(1);
             return 0;
         case 0xc00a:
             c3 = 0;
@@ -298,6 +356,8 @@ static u8 rd(u16 a) {
         return CX[a & 0xfff];
     if ((a >= 0xc600 && a < 0xc700) || (cslot && a >> 8 == 0xc0 + cslot))
         return SL[a & 255];
+    if (hslot && a >> 8 == 0xc0 + hslot)
+        return HR[a & 255];
     if (a < 0xd000)
         return 0xff;
     if (!lr || nolc)
@@ -535,6 +595,26 @@ int main(int c, char **v) {
         KEYV = atoi(getenv("KEYCODE"));
     if (getenv("CSLOT"))
         cslot = atoi(getenv("CSLOT"));
+    if (getenv("HDD")) {
+        char *q = strdup(getenv("HDD")), *k = strchr(q, ',');
+        u8 sig[] = {0xa2, 0x20, 0xa0, 0x00, 0xa2, 0x03, 0xa9, 0x3c};
+        if (k)
+            *k++ = 0;
+        for (int i = 0; i < 2; i++, q = k)
+            if (q) {
+                f = fopen(q, "rb");
+                fseek(f, 0, 2);
+                HN[i] = ftell(f) / 512;
+                rewind(f);
+                HD[i] = malloc(HN[i] * 512);
+                fread(HD[i], 512, HN[i], f);
+                fclose(f);
+            }
+        hslot = getenv("HDSLOT") ? atoi(getenv("HDSLOT")) : 5;
+        memcpy(HR, sig, 8);
+        HR[0xfe] = 0xd7;
+        HR[0xff] = 0x20;
+    }
     if (getenv("HS"))
         qpos[0] = 2 * atoi(getenv("HS"));
     u8 bt[] = {0xa2, 0x20, 0xa0, 0x00, 0xa2, 0x03, 0x86, 0x3c, 0xa9, 0,    0x85, 0x26, 0x85, 0x3d,
@@ -596,6 +676,21 @@ int main(int c, char **v) {
             PC = (M[0x100 + (u8)(S + 1)] | M[0x100 + (u8)(S + 2)] << 8) + 1;
             S += 2;
             continue;
+        }
+        if (hslot && !(e2 && intcx)) {
+            if (PC == 0xc008 + 256 * hslot) { /* start: block 0 to $0800 */
+                memset(M + 0x42, 0, 6);
+                M[0x42] = 1;
+                M[0x43] = hslot << 4;
+                M[0x45] = 8;
+                blockdev();
+                X = hslot << 4;
+                PC = 0x801;
+            } else if (PC == 0xc020 + 256 * hslot) { /* driver */
+                blockdev();
+                PC = (M[0x100 + (u8)(S + 1)] | M[0x100 + (u8)(S + 2)] << 8) + 1;
+                S += 2;
+            }
         }
         u8 o = rd(PC);
         u16 a = 0;
@@ -945,6 +1040,7 @@ int main(int c, char **v) {
     end:;
         if (L)
             fclose(L);
+    printf("blocks %ld ", blocks);
     printf("motor %d steps %ld half track %d reads %ld zp26 %02x%02x 3d %02x 40 %02x 41 %02x X %02x; N0 "
            "%d: ",
            on, steps, hs, dreads, M[0x27], M[0x26], M[0x3d], M[0x40], M[0x41], X, NL[0]);

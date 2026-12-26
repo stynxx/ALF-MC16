@@ -10,6 +10,7 @@ Binaries/MIDI2ALF.dsk       MIDI converter for the Apple II (no DOS)  Document 5
 Binaries/ALFMUSIC.dsk       English menu, MIDI2ALF, MP8 (no DOS)  Document 5, section 10
 Binaries/ALFMP8.dsk         the same with DOS 3.3, bootable           Document 5, section 10
 PC Tools/player_system*.bin the player for new disks                  Document 4
+Binaries/MP8.po             ProDOS volume of 800 KB with MP8 and songs  Document 4, section 7
 Demos/                      demo disks with title picture and music   Document 4, section 7
 Binaries/Examples/          MIDI, MOD and ALF files to try
 """
@@ -45,11 +46,14 @@ def build(out):
     # 1. The player itself (tracks 0-3). mc16werkzeug.py needs the file for new disks.
     save(os.path.join(TOOLS, "player_system_en.bin"), build_player.system("en")[0])
     save(os.path.join(TOOLS, "player_system.bin"), build_player.system()[0])
+    save(os.path.join(TOOLS, "player_prodos_en.bin"), build_player.prodos_file("en"))
+    save(os.path.join(TOOLS, "player_prodos.bin"), build_player.prodos_file("de"))
 
     import build_dos_disk
 
     for lang in ("de", "en"):  # start menu of the disks with DOS 3.3
         save(os.path.join(TOOLS, f"hello_{lang}.bin"), build_dos_disk.hello_mp8(lang))
+        save(os.path.join(TOOLS, f"startup_{lang}.bin"), build_dos_disk.hello_mp8(lang, "PRODOS"))
 
     # 2. Examples
     os.makedirs(path("Examples"))
@@ -88,6 +92,24 @@ def build(out):
     save(path("ALFMUSIC.dsk"), build_dos_disk.build().d)
     with open(os.path.join(HERE, "..", "Binaries", "ALFMP8.dsk"), "rb") as f:  # the same with the DOS that is on it
         save(path("ALFMP8.dsk"), build_dos_disk.build(f.read()).d)
+
+    # 7. ProDOS volume of 800 KB with the songs of all disks; ProDOS itself is taken from the volume that is there
+    import prodisk
+
+    P = prodisk.neue_diskette("en")
+    songs = lambda D: [(D.name(e), D.lies(D.name(e))) for e in D.dateien() if D.name(e).startswith(("SONG", "M:"))]
+    for quelle in (disk, mw.Diskette(open(path("MC16SONGS.dsk"), "rb").read())):
+        for name, inhalt in songs(quelle):
+            if not name.startswith("M:") and not mw.gepackt(inhalt):
+                S = {n: quelle.lies("SAMPLE " + n) for n in mw.song_lesen(inhalt)["samples"]}
+                inhalt = mw.packe_datei(inhalt, S)
+            P.schreibe(name, inhalt)
+    P.neuer_ordner("ALF.SONGS")
+    with open(os.path.join(HERE, "..", "Demos", "STERNENPLUS.DSK"), "rb") as f:
+        for name, inhalt in songs(mw.Diskette(f.read())):
+            if name.startswith("M:"):
+                P.schreibe("ALF.SONGS/" + name, inhalt)
+    save(path("MP8.po"), P.abbild())
 
 
 

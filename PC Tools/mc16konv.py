@@ -19,6 +19,7 @@
 
 QUELLE: .mid, .mod, .s3m, .xm, .med (auch .8med, .mmd0 bis .mmd3), .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --song auswaehlen)
   --disk ZIEL.dsk    Songs und Samples gleich auf diese Diskette schreiben (Kopie der Player-Diskette oder leere DOS-3.3-Diskette)
+                     Auch ProDOS-Disketten (.po, .hdv, .2mg), auf Wunsch in einen Ordner: --in-ordner NAME
   --getrennt         Song und Samples als einzelne, nicht komprimierte Dateien auf die Diskette schreiben (fuer Player vor
                      MP8 1.2, oder um Samples auszutauschen). Sonst kommt beides komprimiert in eine Datei.
   --alf              ALF-Format statt des neuen Formats: MIDI wird in ALF umgewandelt, ALF-Songs werden unveraendert
@@ -1498,6 +1499,7 @@ def main():
     p.add_argument("quelle", nargs="+")
     p.add_argument("-o", "--ordner", default=".")
     p.add_argument("--disk")
+    p.add_argument("--in-ordner", default="")
     p.add_argument("--alf", action="store_true")
     p.add_argument("--wav", action="store_true")
     p.add_argument("--song")
@@ -1567,9 +1569,14 @@ def main():
     D = None
     if o.disk:
         try:
-            D = mw.Diskette(open(o.disk, "rb").read())
+            D = mw.oeffne(open(o.disk, "rb").read())
         except (OSError, Fehler) as x:
             sys.exit(f"Fehler: {o.disk}: {x}")
+    if o.in_ordner:
+        if not hasattr(D, "player"):
+            sys.exit("Fehler: --in-ordner geht nur mit einer ProDOS-Diskette")
+        D.neuer_ordner(o.in_ordner)
+        D.ordner = D.finde(o.in_ordner).eintrag.pfad
     if D is not None and not o.getrennt and not mw.kann_gepackt(D):
         print("Aelterer Player auf der Diskette: Songs und Samples werden als einzelne Dateien geschrieben")
         o.getrennt = True
@@ -1649,8 +1656,8 @@ def main():
             print(f"Fehler bei {nm}: {x}")
             fehler = 1
     if D is not None:
-        open(o.disk, "wb").write(D.d)
-        print(f"{o.disk}: {len(D.freie())} Sektoren frei")
+        open(o.disk, "wb").write(D.abbild())
+        print(f"{o.disk}: {mw.frei_text(D)}")
     return fehler
 
 

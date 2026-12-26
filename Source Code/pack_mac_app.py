@@ -28,7 +28,8 @@ def main():
     app, tools = os.path.join(ROOT, "Mac App"), os.path.join(ROOT, "PC Tools")
     L = [(p, os.path.relpath(p, app)) for p in files(app)]
     L += [(p, os.path.join("programm", "tools", os.path.relpath(p, tools))) for p in files(tools)]
-    L.append((os.path.join(ROOT, "Binaries", "ALFMP8.dsk"), os.path.join("programm", "tools", "ALFMP8.dsk")))  # DOS 3.3 for new disks
+    for n in ("ALFMP8.dsk", "MP8.po"):  # DOS 3.3 and ProDOS for new disks
+        L.append((os.path.join(ROOT, "Binaries", n), os.path.join("programm", "tools", n)))
     L += [(os.path.join(ROOT, n), n) for n in ("LICENSE", "THIRD_PARTY.md")]
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
         for p, n in L:

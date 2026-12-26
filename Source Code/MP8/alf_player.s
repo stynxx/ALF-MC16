@@ -237,6 +237,10 @@ STORE  LDA AT1
        LDA AT2
        STA CURH,X
        LDA #256-12        ; credit of the original for a step of the envelope
+;#IF PRODOS
+       NOP                ; lies differently in the pages than the version for DOS 3.3 and is a little faster
+       NOP
+;#END
        LDY #WRAMP
        BNE SEND
 CLAMP  LDA DESL,X

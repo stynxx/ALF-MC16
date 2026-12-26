@@ -259,7 +259,7 @@ d.p(
 )
 d.pre("""python3 mc16konv.py songs.1.po --song toccata --disk MYDISK.dsk         with samples
 python3 mc16konv.py songs.1.po --song toccata --alf --disk MYDISK.dsk   unchanged copy""")
-d.p("The second form also moves songs from ProDOS images to a disk that MP8 can read.")
+d.p("The second form copies a song without any change, for example from a ProDOS image to a DOS 3.3 disk.")
 d.h2("Fitting into memory")
 d.p(
     "Song and samples share 182 pages of 256 bytes (45 KB) in a computer with 64 KB, 120 pages (30 KB) with 48 KB and 329 pages (82 KB) with 128 KB. In the last case the samples need their space twice, except for 33 pages. ALF songs are small because the player calculates the envelopes. In the new format every change of volume is a stored event, so songs are larger: 1.7 times for “BIGCITY”, more than ten times for “Peter Piper”. If a song does not fit, the converter tries these measures in turn and stops at the first success:"
@@ -305,6 +305,9 @@ d.table(
     ["Command", "Function"],
     [
         ["<code>neu DISK.dsk [en] [ohne-dos]</code>", "create a bootable disk with DOS 3.3, start menu and player, without songs; <code>en</code>: with English texts; <code>ohne-dos</code>: without DOS, 54 sectors more"],
+        ["<code>neu DISK.po [en] [1600]</code>", "the same with ProDOS; the number of blocks is optional (1600 = 800 KB). Also <code>.hdv</code>"],
+        ['<code>ordner DISK.po "NAME"</code>', "ProDOS: create a directory"],
+        ["<code>uebernimm DISK SOURCE [DIRECTORY]</code>", "add all songs of another disk, compressed. Both may be DOS 3.3 or ProDOS disks; a directory only with ProDOS"],
         ["<code>dos DISK.dsk [en]</code>", "convert a disk without DOS to one with DOS 3.3 and start menu"],
         ["<code>liste DISK.dsk</code>", "show the directory and the free space"],
         ['<code>hole DISK.dsk "NAME" file</code>', "copy a file from the disk"],
@@ -323,7 +326,10 @@ d.table(
     widths=[42, 58],
 )
 d.p(
-    "DOS 3.3 belongs to Apple. The program takes it from the disk <code>ALFMP8.dsk</code>, which it looks for in its own folder and in <code>Binaries</code>."
+    "DOS 3.3 and ProDOS belong to Apple. The program takes them from the disks <code>ALFMP8.dsk</code> and <code>MP8.po</code>, which it looks for in its own folder and in <code>Binaries</code>."
+)
+d.p(
+    "<b>ProDOS volumes</b> (<code>.po</code>, <code>.hdv</code>, <code>.2mg</code>) work with <code>liste</code>, <code>hole</code>, <code>setze</code> and <code>loesche</code> and with <code>--disk</code> of the converter. Songs have the same names as on a DOS 3.3 disk, if necessary with the directory in front, for example <code>ALF/M:SAINTS</code>. The converter writes into a directory with <code>--in-ordner NAME</code>. Names of ALF songs are cut to 15 characters, and only compressed songs are possible."
 )
 d.p(
     "To use your own sound, convert it with <code>sample</code> and store it on the disk under the name <code>SAMPLE &lt;name&gt;</code>. If you use an existing name such as <code>SAMPLE SNARE</code>, all songs on this disk that are not compressed play the new sound. Compressed songs contain their own copy; convert with <code>--getrennt</code> to exchange a sample and compress afterwards with <code>packe</code>."

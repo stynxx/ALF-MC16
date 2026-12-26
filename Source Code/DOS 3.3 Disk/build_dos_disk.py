@@ -49,13 +49,20 @@ HELLO = {
 }  # fmt: skip
 
 
-def hello_mp8(lang):
-    """Start menu of the song disks as program file for PC Tools/hello_xx.bin"""
+SYSTEME = {"DOS": dict(mp8="BRUN MP8", katalog="CATALOG"), "PRODOS": dict(mp8="-MP8.SYSTEM", katalog="CAT")}
+
+
+def hello_mp8(lang, system="DOS"):
+    """Start menu of the song disks as program file for PC Tools/hello_xx.bin (DOS 3.3) and startup_xx.bin (ProDOS)"""
     src = open(os.path.join(HERE, "hello_mp8.bas.txt")).read()
-    for k, v in HELLO[lang].items():
+    texte = {**HELLO[lang], **SYSTEME[system]}
+    if system == "PRODOS":
+        texte["karte"] = texte["karte"].replace("48K", "64K")
+        texte["ende"] = texte["ende"].replace("RUN HELLO", "RUN STARTUP")
+    for k, v in texte.items():
         src = src.replace("{" + k + "}", v.center(40) if k == "titel" else v)
     b = REM(src)
-    return len(b).to_bytes(2, "little") + b
+    return b if system == "PRODOS" else len(b).to_bytes(2, "little") + b
 
 
 def hello_demo(gross):

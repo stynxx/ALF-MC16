@@ -25,6 +25,10 @@ the player **MP8** (Music Player 8), which finds out how much memory there is. A
 F plays one song after the other, O shows the options. Put `MC16SONGS.dsk` or a DOS 3.3
 disk with ALF songs into drive 2 and press D to switch the drive.
 
+**With ProDOS** (64 KB or more, 3.5-inch drive, hard disk or memory card): `Binaries/MP8.po` is a bootable volume of 800 KB with
+ProDOS, menu, player and songs. RETURN opens a folder, `..` leads back. The file `MP8.SYSTEM` and song folders can also be
+copied to a hard disk. Disk II drives need the disks with DOS 3.3.
+
 **With MIDI converter:** `Binaries/ALFMUSIC.dsk` is an English disk with a start menu, the MIDI converter, the player and a
 description. Boot DOS 3.3, insert the disk and type `RUN HELLO`. `build_dos_disk.py --dos` makes a bootable copy.
 
@@ -39,6 +43,9 @@ python3 mc16werkzeug.py neu MYDISK.dsk en
 python3 mc16konv.py song.mid --disk MYDISK.dsk
 python3 mc16konv.py song.mod --disk MYDISK.dsk
 python3 mc16konv.py song.xm --disk MYDISK.dsk
+
+python3 mc16werkzeug.py neu MYDISK.po en                    800 KB with ProDOS
+python3 mc16werkzeug.py uebernimm MYDISK.po MYDISK.dsk      add all songs of another disk
 ```
 
 `--ziel 48,64,128` makes versions for computers with 48, 64 or 128 KB. The player selects the best one.
@@ -62,7 +69,7 @@ version 1.5 this includes the start menu of the disks with DOS 3.3, "continue", 
 and to BASIC, and copying with FID and COPYA.
 Converted MOD and S3M songs sound there like the preview on the Mac. VMM Studio has been built and used on an Apple M1 with
 macOS 26 (versions up to 2.3), including the import of XM files and the conversion of older disks. OctaMED files have so far
-been tested only in the emulator, and so have the new disks in `Demos`. All versions for 48, 64 and 128 KB have also been
+been tested only in the emulator, and so have the new disks in `Demos` and the version for ProDOS. All versions for 48, 64 and 128 KB have also been
 checked in an emulator that models the head of a real disk drive and logs every write to the cards. Not yet tested on real
 hardware: 48 KB, and starting from a disk controller in a slot other than 6. Reports are welcome.
 

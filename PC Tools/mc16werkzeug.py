@@ -13,6 +13,9 @@
 
   neu     DISK.dsk [en] [ohne-dos]          startfaehige Diskette mit DOS 3.3, Startmenue und MP8 anlegen, ohne Songs;
                                             en = englisch; ohne-dos = nur MP8 in den ersten vier Spuren, 54 Sektoren mehr frei
+  neu     DISK.po [en] [1600]               dasselbe mit ProDOS, Zahl der Bloecke (1600 = 800 KB); laeuft ab 64K
+  ordner  DISK.po "NAME"                    ProDOS: Ordner anlegen
+  uebernimm DISK QUELLE [ORDNER]            alle Songs einer anderen Diskette dazulegen, komprimiert; ORDNER nur bei ProDOS
   dos     DISK.dsk [en]                     Diskette ohne DOS in eine mit DOS 3.3 und Startmenue umwandeln
   liste   DISK.dsk                          Inhaltsverzeichnis zeigen
   hole    DISK.dsk "DATEINAME" ziel.bin     Datei aus der Diskette holen
@@ -25,7 +28,8 @@
   wav     sample.bin klang.wav              Sample-Datei in WAV wandeln
 
 Dateinamen auf der Diskette: Songs "SONG <Titel>" (64K), "SONG48 <Titel>", "SONG128 <Titel>",
-Samples "SAMPLE <Name>", originale ALF-Songs "M:<Name>" (Typ I).
+Samples "SAMPLE <Name>", originale ALF-Songs "M:<Name>" (Typ I). Auf ProDOS-Disketten (.po, .hdv, .2mg) gelten dieselben Namen,
+auf Wunsch mit Ordner davor: "ALF/M:SAINTS". Songs muessen dort komprimiert sein.
 """
 
 import os
@@ -85,6 +89,15 @@ def dos_spuren():
     raise Fehler("ALFMP8.dsk fehlt (DOS 3.3): bitte aus dem Ordner Binaries neben die Programme legen")
 
 
+def oeffne(d):
+    """Disk image -> Diskette (DOS 3.3) or ProDiskette (ProDOS volume)"""
+    import prodisk
+
+    if len(d) != 143360 or prodisk.ist_prodos(d):
+        return prodisk.ProDiskette(d)
+    return Diskette(d)
+
+
 def neue_diskette(sprache="de", dos=True):
     """Empty bootable disk with the player: with DOS 3.3 and start menu, or only with MP8 in tracks 0-3"""
     if not dos:
@@ -97,6 +110,8 @@ def neue_diskette(sprache="de", dos=True):
 
 def hat_startplayer(D):
     """Does a player of its own start from this disk, without DOS?"""
+    if hasattr(D, "player"):  # ProDOS
+        return False
     return any(x in bytes(b & 127 for b in D.d[:256]) for x in (b"MP8 ", b"MC16-PLAYER"))
 
 
@@ -112,6 +127,8 @@ def zu_dos(D, sprache="de"):
 
 def erneuere(D, sprache="de"):
     """Put the current player on the disk; the kind of disk stays"""
+    if hasattr(D, "player"):
+        return D.erneuere(sprache)
     if hat_startplayer(D):
         p = player(sprache)
         D.d[: len(p)] = p
@@ -124,6 +141,8 @@ def erneuere(D, sprache="de"):
 
 def player_inhalt(D):
     """Program code of the player on the disk, None if there is none"""
+    if hasattr(D, "player"):
+        return D.player()
     if hat_startplayer(D):
         return system_lesen(bytes(D.d[:16384]))
     return next((D.inhalt(e) for e in D.dateien() if D.name(e) == "MP8" and e[2] & 127 == 4), None)
@@ -484,6 +503,31 @@ def packe_alle(D):
     return len(songs)
 
 
+def musik_von(Q, ordner=""):
+    """Songs and ALF songs of a disk in all directories: (name on the disk, content), songs compressed"""
+    for e in Q.dateien(ordner) if hasattr(Q, "player") else Q.dateien():
+        n = Q.name(e)
+        if getattr(e, "ist_ordner", False):
+            yield from musik_von(Q, e.eintrag.pfad)
+        elif n.startswith(("SONG ", "SONG48 ", "SONG128 ", "M:")):
+            f = Q.inhalt(e)
+            if n[:2] != "M:" and not gepackt(f):
+                f = packe_datei(f, {x: Q.lies("SAMPLE " + x) for x in song_lesen(f)["samples"]})
+            yield n, f
+
+
+def uebernimm(D, Q):
+    """Copy all music of disk Q to disk D, on a ProDOS volume to its current directory. Songs that are already there with the
+    same name are replaced. Returns their names"""
+    if not kann_gepackt(D):
+        raise Fehler("Der Player auf dieser Diskette ist zu alt fuer komprimierte Songs")
+    namen = []
+    for n, f in musik_von(Q):
+        D.schreibe(n, f, 1 if n[:2] == "M:" else 4, schritt=None if n[:2] == "M:" else SCHRITT_GEPACKT)
+        namen.append(n)
+    return namen
+
+
 def gepackt(f):
     return f[4:12] == b"MC16SONG" and f[12:13] in (b"5", b"6")
 
@@ -767,13 +811,38 @@ def sample_wav(f, pfad):
     schreibe_wav(pfad, 1, RATE, b"".join(struct.pack("<h", int((-1 if v & 1 else 1) * PEGEL[v] / PEGEL[255] * 32000)) for v in b))
 
 
+def liste(D, ordner="", tief=0):
+    """Show the files of a disk, on a ProDOS volume with all directories"""
+    if not hasattr(D, "player"):
+        for e in D.dateien():
+            print("%3d Sektoren  %s" % (e[33] | e[34] << 8, D.name(e)))
+        return
+    for e in D.dateien(ordner):
+        print("%4d Bloecke  %s%s%s" % (e.bloecke, "   " * tief, e.name, "/" if e.ist_ordner else ""))
+        if e.ist_ordner:
+            liste(D, e.eintrag.pfad, tief + 1)
+
+
+def frei_text(D):
+    return f"{len(D.freie())} {'Bloecke' if hasattr(D, 'player') else 'Sektoren'} frei"
+
+
 def main(a):
     if len(a) > 1 and a[0] == "neu":
-        D = neue_diskette("en" if "en" in a[2:] else "de", "ohne-dos" not in a[2:])
-        open(a[1], "wb").write(D.d)
-        print(a[1], "angelegt,", len(D.freie()), "Sektoren frei")
+        sprache = "en" if "en" in a[2:] else "de"
+        if a[1].lower().endswith((".po", ".hdv", ".2mg")):
+            import prodisk
+
+            zahl = next((int(x) for x in a[2:] if x.isdigit()), 1600)
+            if not 280 <= zahl <= 65535 or a[1].lower().endswith(".2mg"):
+                raise Fehler("neues ProDOS-Volume: .po oder .hdv mit 280 bis 65535 Bloecken")
+            D = prodisk.neue_diskette(sprache, os.path.splitext(os.path.basename(a[1]))[0], zahl)
+        else:
+            D = neue_diskette(sprache, "ohne-dos" not in a[2:])
+        open(a[1], "wb").write(D.abbild())
+        print(a[1], "angelegt,", frei_text(D))
         return 0
-    if len(a) < 2 or a[0] not in ("liste", "packe", "dos", "hole", "setze", "loesche", "text", "song", "sample", "wav"):
+    if len(a) < 2 or a[0] not in ("liste", "packe", "dos", "hole", "setze", "loesche", "ordner", "uebernimm", "text", "song", "sample", "wav"):
         print(__doc__)
         return 1
     lies = lambda p: open(p, "rb").read()
@@ -783,12 +852,24 @@ def main(a):
         print(f"{p}: {len(b)} Bytes")
 
     b = a[0]
-    if b in ("liste", "packe", "dos", "hole", "setze", "loesche"):
-        D = Diskette(lies(a[1]))
+    if b in ("liste", "packe", "dos", "hole", "setze", "loesche", "ordner", "uebernimm"):
+        D = oeffne(lies(a[1]))
+        if b in ("packe", "dos") and hasattr(D, "player") or b == "ordner" and not hasattr(D, "player"):
+            raise Fehler(f'"{b}" gibt es fuer diese Art von Diskette nicht')
         if b == "liste":
-            for e in D.dateien():
-                print("%3d Sektoren  %s" % (e[33] | e[34] << 8, D.name(e)))
-            print(len(D.freie()), "Sektoren frei")
+            liste(D)
+            print(frei_text(D))
+        elif b == "uebernimm":
+            if len(a) > 3:
+                if not hasattr(D, "player"):
+                    raise Fehler("Ordner gibt es nur auf ProDOS-Disketten")
+                D.neuer_ordner(a[3])
+                D.ordner = D.finde(a[3]).eintrag.pfad
+            print(len(uebernimm(D, oeffne(lies(a[2])))), "Songs uebernommen,", frei_text(D))
+            schreib(a[1], D.abbild())
+        elif b == "ordner":
+            D.neuer_ordner(a[2])
+            schreib(a[1], D.abbild())
         elif b == "packe":
             print(packe_alle(D), "Songs komprimiert,", len(D.freie()), "Sektoren frei")
             schreib(a[1], D.d)
@@ -806,7 +887,7 @@ def main(a):
                 if b == "setze"
                 else D.loesche(a[2])
             )
-            schreib(a[1], D.d)
+            schreib(a[1], D.abbild())
     elif b == "text":
         schreib(a[2], song_text(lies(a[1])).encode())
     elif b == "song":

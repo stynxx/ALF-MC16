@@ -1,4 +1,4 @@
-VMM Studio 2.3.1          (2026) VMM - Vintage Micro Music
+VMM Studio 2.4            (2026) VMM - Vintage Micro Music
 ==========
 Earlier name: MC16 Disk Studio.
 Converts MIDI files, modules (MOD, S3M, XM, MED) and ALF songs for the ALF
@@ -113,7 +113,14 @@ the old version stays next to it as ".dsk.bak".
 - On older demo disks with a title picture (before 26 December 2026) the
   first song is the title music. The program warns you before it is deleted
   or replaced. Newer ones have the title in files of its own (INTRO).
-- DOS 3.3 images of 140 KB (.dsk, .do) can be edited, ProDOS images cannot.
+- "New" asks for the kind of disk: DOS 3.3 (140 KB, for the Disk II) or
+  ProDOS (800 KB, for 3.5-inch drives, hard disks and memory cards, 64K or
+  more). The program opens .dsk, .do, .po, .hdv and .2mg.
+- ProDOS disks can have folders: "Edit > New folder", a double click opens
+  one, ".." leads back. New songs go into the folder that is open. Songs are
+  always compressed there, and names of ALF songs have at most 15 characters.
+- "Edit > Add the songs of another disk" copies all songs of another image,
+  for example of your .dsk files.
 - The preview is calculated. Real cards can sound slightly different.
 
 Origin and licence of the drum samples: THIRD_PARTY.md
