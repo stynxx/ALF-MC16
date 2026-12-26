@@ -9,10 +9,9 @@ ZGROSS = $05D0+13
 ZBED   = $05D0+7
 ZDA    = $05D0+20
 ZKANAL = $05D0+18
-ZFEHLT = $05D0+17
 TMENU  DW $0400
 ;#IF MP8
-       DB "MP8.MC V1.7 (2026) VMM                 K",0
+       DB "MP8.MC V2.0 (2026) VMM                 K",0
 ;#ELSE
        DB "AMP V1.1 (2026) VMM                    K",0
 ;#END
@@ -64,20 +63,16 @@ TDIR   DW $05D0
 TLADE  DW $05D0
        DB " LOADING FROM DISK ...",0
        DW 0
+;#IF AMP
 TPLAY  DW $05D0
        DB " PLAYING - PRESS ANY KEY TO STOP",0
        DW 0
+;#END
 TUHR   DW $05D0
        DB " PLAYING 0:00 / 0:00  ANY KEY STOPS",0
        DW 0
-TSLOT  DW $05D0
-       DB "  SLOT    PLAYING - ANY KEY STOPS",0
-       DW 0
 TTEST  DW $05D0
        DB "  SLOT    CHANNEL",0
-       DW 0
-TFEHLT DW $05D0
-       DB " SAMPLE MISSING:",0
        DW 0
 TGROSS DW $05D0
        DB " TOO BIG FOR  64K - PRESS A KEY",0

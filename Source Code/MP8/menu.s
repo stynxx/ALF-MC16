@@ -215,8 +215,6 @@ KSC2   STA WAHL
 KPAN   LDA PAN
        EOR #1
        STA PAN
-KNEU   LDA #$FF           ; different assignment: song must be loaded again
-       STA WAS
 KM     JMP MENU
 KWDH   LDA WDH
        EOR #1
@@ -241,9 +239,9 @@ KK1    STX NC
        SEC
        SBC NC
        CMP ST
-       BCS KNEU
+       BCS KM
        STA ST
-       BCC KNEU
+       BCC KM
 KLAUF  LDA LW             ; other drive, read the directory
        EOR #1
 ;#IF PRODOS
@@ -359,23 +357,18 @@ ZL1    LDA (PTR),Y
        JSR ZIFFER
        LDY #2
        LDA (PTR),Y
-       LDX #10
-       ASL A              ; bit 7: compressed
-       BCS ZG4B
-;#IF PRODOS
-       LDX #15
-       AND #4             ; kind 2: directory
-       BNE ZG4B
-       LDA (PTR),Y
-       ASL A
-;#END
        LDX #0
-       AND #2             ; kind 1: ALF song
+;#IF PRODOS
+       AND #2             ; kind 2: directory
+       BNE ZG4A
+       LDA (PTR),Y
+;#END
+       AND #1             ; kind 1: ALF song
        BEQ ZG4B
-       LDX #5
+ZG4A   LDX #5
 ZG4B   STX KRT
        LDY #4
-ZG5    LDX KRT            ; "MP8S ", "ALF  " or "MP8C "
+ZG5    LDX KRT            ; "MP8  ", "ALF  " or "DIR  "
        LDA TART,X
        ORA #$80
        INY
@@ -532,97 +525,31 @@ LAD1   PHA
        STA WAS
        RTS
 ;#IF MP8
-; Play the loaded song with samples. EINZELKARTE: on each card in turn.
-SPIELE LDA #<TPLAY
-       LDX #>TPLAY
-       JSR PRINT
-       LDX #5             ; clock: where the engine writes the digits
-SPU1   LDA UADL,X
-       STA SCR
-       LDA UADH,X
-       STA SCR+1
-       LDA STUFE
-       BEQ SPU2
-       LDA UZL,X
-SPU2   BNE SPU3
-       LDA #$F8           ; no clock: unused memory
-SPU3   LDY #1
-       STA (SCR),Y
-       INY
-       LDA STUFE
-       BEQ SPU4
-       LDA #>ZUHR
-       BNE SPU5
-SPU4   LDA #2
-SPU5   STA (SCR),Y
-       DEX
-       BPL SPU1
-       LDA #>UBUF
-       STA UEA+2
-       STA UEB+2
-       LDA STUFE
-       BEQ SP0
-       LDA #<TUHR
+; Play the loaded song with samples
+SPIELE LDA #<TUHR
        LDX #>TUHR
        JSR PRINT
        LDX #3
-SPU6   LDA GESAMT,X
+SP1    LDA GESAMT,X
+       ORA #$80
        STA ZGES,X
        DEX
-       BPL SPU6
-       JSR UHRTAB
-SP0    LDA #0
-       STA OFF
-SP1    LDA ST
-       CLC
-       ADC OFF
+       BPL SP1
+       LDA ST
        STA EST
-       LDX EK
-       BEQ SP2
-       JSR SLOTAD
-       STA KRT
-       LDA #<TSLOT
-       LDX #>TSLOT
-       JSR PRINT
-       JSR ZEIGE
-SP2    JSR EINST
-       JSR VERSCH
        JSR INITK
-       LDA SEITEN
-       STA GMA+1
-       STA GMB+1
-       LDA BTB
-       STA GBA+2
-       STA GBB+2
-       CMP #STILLE
-       BEQ SP4
-       STA $C001          ; 80STORE: the screen memory stays that of the main memory
-       LDA #2             ; table of the clock
-       LDX #3
-       JSR KOPB
-       LDA #9             ; 128K: program, tables and samples also to the auxiliary memory
-       LDX #STROM
-       JSR KOPB
-       LDA BTB
-       LDX MP
-       JSR KOPB
-SP4
+       JSR KONF           ; assign cards, channels and DACs
+       JSR EINST
+       JSR NULL
        JSR SPIELS
        LDA $C000
-       BMI SPE
-       LDA EK
-       BEQ SP3
-       INC OFF
-       LDA OFF
-       CMP NC
-       BNE SP1
-SP3    JMP INITK
-SPE    LDA #0             ; key pressed
+       BPL SP3
+       LDA #0             ; key pressed
        STA LOOP
-       BEQ SP3
+SP3    JMP INITK
 ;#END
 ;#IF DOS
-; ---- Read the DOS 3.3 directory: songs first, then samples ----
+; ---- Read the DOS 3.3 directory ----
 LIESDIR LDA #0
        STA DN
        STA LN
@@ -641,42 +568,11 @@ LIESDIR LDA #0
        JSR BEREIT
        BCC LD0A
        JMP MOTAUS
-LD0A   LDA #0
-       STA ART            ; pass 0: songs, 1: samples and test song
-       JSR LDURCH
+LD0A   JSR LDURCH
        LDA DN
        STA LN
-;#IF MP8
-       JSR KENNG
-       INC ART
-       JSR LDURCH
-;#END
        JMP MOTAUS
-;#IF MP8
-; Which songs are compressed? Their first line is MC16SONG5 or 6; bit 7 of the kind is set.
-KENNG  LDA #0
-       STA DI
-KE1    LDA DI
-       CMP LN
-       BEQ KE9
-       JSR EINTR
-       LDY #2
-       LDA (PTR),Y
-       AND #$0F
-       BNE KE2            ; ALF song
-       JSR OEFFNE         ; first sector to BUF, keeps PTR
-       LDA BUF+12
-       CMP #$35
-       BCC KE2
-       LDY #2
-       LDA (PTR),Y
-       ORA #$80
-       STA (PTR),Y
-KE2    INC DI
-       BNE KE1
-KE9    RTS
-;#END
-; One pass through the directory (track 17)
+; Go through the directory (track 17)
 LDURCH LDA #17
        STA LT
        LDA #0
@@ -735,15 +631,12 @@ LD3    INY
 LD3A   STA (PTR),Y
        CPY #23
        BNE LD3
-       LDA ART
-       BNE LD3B           ; samples are not in the list
        LDX IDX
        LDA BUF+33,X
        STA TMP
        LDA BUF+34,X
        STA KRT
        JSR GROESS
-LD3B
 ;#IF MP8
        JSR FASSNG
 ;#ELSE
@@ -803,22 +696,14 @@ FA3    INC CNT2
 FA9    INC DN
        RTS
 CNT2   DB 0
-; Rank of kind A (0 = 64K, $10 = 48K, $20 = 128K) on this computer
-RANG   LSR A
-       LSR A
-       LSR A
-       LSR A
-       STA RA1+1
-       LDA MEM
-       ASL A
-       ADC MEM
-RA1    ADC #0
-       TAX
-       LDA RTAB,X
+; Rank of kind A (0 = 64K, $10 = 48K) on this computer
+RANG   LDX MEM
+       BNE RA1
+       EOR #$10           ; 48K: the other way round
+RA1    EOR #$10
        RTS
-RTAB   DB 2,3,1, 3,2,1, 2,1,3
 ;#END
-; Entry BUF+X: KN = kind, KRT = length of the prefix; carry = not wanted in this pass
+; Entry BUF+X: KN = kind, KRT = length of the prefix; carry = not a song
 ;#IF AMP
 ARTVON LDA BUF+3,X
        CMP #$CD           ; M:
@@ -833,62 +718,27 @@ ARTVON LDA BUF+3,X
        CLC
        RTS
 ;#ELSE
-ARTVON
-AR1    LDA BUF+7,X
-       CMP #$B4           ; SONG48_
-       BNE AR1A
-       LDA BUF+9,X
-       LDY #$17
-       BNE AR1B
-AR1A   CMP #$B1           ; SONG128_
-       BNE AR1C
-       LDA BUF+10,X
-       LDY #$28
-AR1B   CMP #$A0
+ARTVON LDA BUF+3,X
+       CMP #$D3           ; SONG
        BNE ARN
        LDA BUF+4,X
        CMP #$CF
        BNE ARN
-       TYA
-       AND #$F0
-       STA KN
-       TYA
-       AND #$0F
-       STA KRT
-       LDA ART
-       BNE ARN
-       CLC
-       RTS
-AR1C   CMP #$A0
-       BNE AR3
-       LDA BUF+4,X
-       CMP #$CF           ; SONG_
-       BNE AR2
+       LDY #5
        LDA #0
-       LDY #5
-ARS    STA KN
-       STY KRT
-       LDA ART
-       BNE ARN
-       CLC
-       RTS
-AR2    CMP #$C5           ; TEST_
-       BNE ARN
-       LDA #3
-       LDY #5
-       BNE ARX
-AR3    LDA BUF+4,X
-       CMP #$C1           ; SAMPLE_
+       STA KN
+       LDA BUF+7,X
+       CMP #$A0           ; SONG_
+       BEQ AR1
+       CMP #$B4           ; SONG48_
        BNE ARN
        LDA BUF+9,X
        CMP #$A0
        BNE ARN
-       LDA #2
+       LDA #$10
+       STA KN
        LDY #7
-ARX    STA KN
-       STY KRT
-       LDA ART
-       BEQ ARN
+AR1    STY KRT
        CLC
        RTS
 ;#END
@@ -954,28 +804,6 @@ TK4    LDA KAN
        STA KRT
        DEC KN
        BNE TK1
-;#IF MP8
-;#IF DOS
-       LDA LN             ; test song with samples, if on the disk
-       STA DI
-TE1    LDA DI
-       CMP DN
-       BEQ TKE
-       JSR EINTR
-       LDY #2
-       LDA (PTR),Y
-       CMP #3
-       BEQ TE2
-       INC DI
-       BNE TE1
-TE2    STA ART
-       JSR LADEN
-       LDA #0
-       STA LOOP
-       JSR SPIELE
-       JMP MENU
-;#END
-;#END
 TKE    JSR INITK
        LDA $C010
        JMP MENU
@@ -1043,16 +871,12 @@ PRE    RTS
 DLO    DB <4050,<3214,<2703
 DHI    DB >4050,>3214,>2703
 TLMR   DB $CC,$CD,$D2
-TART   DB "MP8S ALF  MP8C "
 ;#IF PRODOS
-       DB "DIR  "
+TART   DB "MP8  DIR  "
+;#ELSE
+TART   DB "MP8  ALF  "
 ;#END
-TKB    DB 3,0,6           ; places of 64, 48 and 128 in KBZ
-;#IF MP8
-UADL   DB <ZA1A,<ZA2A,<ZA3A,<ZA1B,<ZA2B,<ZA3B
-UADH   DB >ZA1A,>ZA2A,>ZA3A,>ZA1B,>ZA2B,>ZA3B
-UZL    DB <ZUHR+3,<ZUHR+2,<ZUHR,<ZUHR+3,<ZUHR+2,<ZUHR
-;#END
+TKB    DB 3,0             ; places of 64 and 48 in KBZ
 ; Places of the values: cards, 3 slots, controller, drive, 4 characters for repeat; first for line 1
 WPL    DB <ZKART,<ZSLOTS,<ZSLOTS+1,<ZSLOTS+2,<ZCONT,<ZLAUF,<ZWDH,<ZWDH+1,<ZWDH+2,<ZWDH+3
 WPL2   DB $28+OPX,$A8+OPX,$AA+OPX,$AC+OPX,$A8+OPX,$28+OPX,$28+OPX,$29+OPX,$2A+OPX,$2B+OPX

@@ -10,8 +10,8 @@ mc16werkzeug.py and prodisk.py copy them to the disks. Needs only Python 3.
 Documentation: "4 MP8 Manual and Internals.pdf", sections 6 (memory) and 7 (disk);
                "3 Playing Samples on the MC16.pdf", section 5 (engine)
 All versions come from the same sources, see quelle(). Order: sample_engine.py generates the engine; its addresses are passed
-as symbols to loader.s, menu.s, alf_player.s and clock.s, which are assembled as one source, once for computers with language
-card and once for 48K; the differences become a list that setup.s applies. boot.s is the boot sector; with DOS 3.3 only its disk
+as symbols to loader.s, menu.s, alf_player.s and controller.s, which are assembled as one source, once for computers with language
+card and once for 48K; the differences become a list that setup.s applies. All of this is compressed; setup.s unpacks it. boot.s is the boot sector; with DOS 3.3 only its disk
 routine is used."""
 
 import sys
@@ -22,21 +22,25 @@ TOOLS = HD + "../../PC Tools/"
 sys.path[:0] = [HD, TOOLS, HD + "../Common"]
 import sample_engine as dk
 import asm6502
+import mp8song
 
-N, K, B = 74, 3, 3  # 74 cycles per value, 3 sample DACs, 3 slots per register write (Document 2, section 5)
-STROM = 0x26  # first page of the event stream
+N = 74  # cycles per sample value (Document 2, section 6)
+ALF = 0x2500  # AMP: address of the ALF song
+UHR = (0x5DC, 0x5DB, 0x5D9)  # places of the clock on the screen: seconds, tens, minutes (ZUHR in menu.s)
+HOCH = 0x8000  # setup.s unpacks the parts for the language card to this address
 ZEIT = dict(WRAMP=6, WCLAMP=11, WNOTE=14)  # time compensation of the ALF player (Document 4, section 3)
 
 
-def sprungtabelle(sym):
-    """Page TAB of the engine: one JMP per state and pointer set, used to return after a pointer change"""
-    tab = [0] * 256
-    assert 3 * len(dk.STATES) <= 128
-    for h, cp in ((0, "A"), (128, "B")):
+def tabellen(sym):
+    """Pages TAB and MAP of the engine: a JMP per state and pointer set for the return after a pointer change, and the table that turns
+    level + loudness into a volume byte. The pages behind them are filled by setup.s and by the loader"""
+    tab = bytearray(512)
+    for h, cp in ((0, "A"), (256, "B")):
         for j, s in enumerate(dk.STATES):
             a = sym[s + cp]
             tab[h + 3 * j : h + 3 * j + 3] = [0x4C, a & 255, a >> 8]
-    return bytes(tab)
+    assert dk.MAP == dk.TAB + 2
+    return bytes(tab) + mp8song.lautstaerken()
 
 
 def quelle(name, system="DOS", player="MP8"):
@@ -61,7 +65,7 @@ def quelle(name, system="DOS", player="MP8"):
 
 def engine_fuer_mp8():
     """The engine for the MC16 with default addresses: (first address, code, symbols, table for the returns)"""
-    code, kreuz = dk.lege(dk.engine(N, K, B, STROM, 0x60, (), [(0xC090, 0), (0xC0A0, 1), (0xC0B0, 2)]), 0x965)
+    code, kreuz = dk.lege(dk.engine(N, [(0xC090, 0), (0xC0A0, 1), (0xC0B0, 2)], UHR), 0x965)
     org, c, sym, lst = asm6502.assemble("\n".join(code))
     m = [z.split()[0] for z in code if z[:1].isalpha() and "=" not in z]
     assert len(m) == len(set(m)), ("label defined twice", {x for x in m if m.count(x) > 1})
@@ -77,7 +81,7 @@ def engine_fuer_mp8():
         else:
             i += 1
     assert n == sum(" STX $C0" in l for l in code)
-    return org, c, sym, sprungtabelle(sym)
+    return org, c, sym, tabellen(sym)
 
 
 def aenderungen(x, y):
@@ -101,10 +105,10 @@ def assemble(lang, system="DOS", player="MP8"):
     (songs with samples) or AMP (original ALF songs). Returns (page $0800 for the disk, program for $4000 on in whole pages,
     page that moves it there under ProDOS, symbols of the 64K form, symbols of the 48K form)"""
     zeile = lambda d: "".join(f"{a} = {x}\n" for a, x in d.items())
-    q = zeile(dict(STROM=STROM, STILLE=dk.SIL, NXT=dk.NXP * 256, ORD=dk.NXP * 256 + 256, CT0=dk.CTP * 256, TABX=dk.TAB * 256, **ZEIT))
+    q = zeile(dict(DATEN=dk.SONG * 256, STILLE=dk.SIL, NXT=dk.NXP * 256, ORD=ALF, CT0=dk.CTP * 256, TABX=dk.TAB * 256, **ZEIT))
     if player == "MP8":
         org, c, sym, tab = engine_fuer_mp8()
-        namen = ("GO", "GMA", "GMB", "GBA", "GBB", "UEA", "UEB", "TZA", "TZB", "TMA", "TMB", *(f"ZA{i}{x}" for i in (1, 2, 3) for x in "AB"))
+        namen = ("GO", "QNA", "QNB", "EVA", "EVB", "HFA", "HFB", "HZA", "HZB", *(f"PV{v}" for v in range(9)))
         q += zeile(dict(ENG0=org, **{n: sym[n] for n in namen}))
     else:
         org, c, tab = 0x900, b"", b""
@@ -120,7 +124,7 @@ def assemble(lang, system="DOS", player="MP8"):
     lies = lambda x: quelle(x, system, player) + "\n"
     # the ALF player comes first: its speed depends on its place in the page, which is now the same everywhere
     teil2 = ([] if player == "MP8" else ["alf_player.s"]) + ["menu.s", f"texts_{lang}.s"]
-    text = lies("loader.s") + "       ORG TEIL2\n" + "".join(map(lies, teil2)) + "ENDEB = *\n" + lies("clock.s")
+    text = lies("loader.s") + "       ORG TEIL2\n" + "".join(map(lies, teil2)) + "ENDEB = *\n" + lies("controller.s")
     m = [z.split()[0] for z in text.split("\n") if z[:1].isalpha()]
     assert len(m) == len(set(m)), ("label defined twice", {x for x in m if m.count(x) > 1})
 
@@ -133,8 +137,8 @@ def assemble(lang, system="DOS", player="MP8"):
         return [x.ljust(-(-len(x) // 256) * 256, b"\0") for x in t], s, m[l2:]
 
     t3 = org + len(c)
-    lage = dict(PROG=0xF100, TEIL2=0xD000, BNKA=0xC08B, BNKB=0xC083, LCANF=0xD0, BUF=0xFE00, UBUF=0xFE00, DIR=0xBA00, DIRG=0xBB, TEIL3=t3)
-    if system != "DOS":  # a block of 512 bytes; UBUF is only the table of the clock
+    lage = dict(PROG=0xF100, TEIL2=0xD000, BNKA=0xC08B, BNKB=0xC083, LCANF=0xD0, BUF=0xFE00, DIR=0xBA00, DIRG=0xBB, TEIL3=t3)
+    if system != "DOS":  # a block of 512 bytes
         lage["BUF"] = 0x0200
     t64, s, uhr = teile(**lage)
     n1, n2 = (len(x) // 256 for x in t64)
@@ -145,20 +149,22 @@ def assemble(lang, system="DOS", player="MP8"):
         # 48K: directory (6 pages), disk buffer, part 1, part 2 up to $BFFF. BNKA/BNKB: a harmless address
         o = 0xC0 - n1 - n2
         t48, s48, uhr48 = teile(
-            PROG=o * 256, TEIL2=(o + n1) * 256, BNKA=0x100, BNKB=0x100, LCANF=0xF2, BUF=(o - 1) * 256, UBUF=(o - 1) * 256, DIR=(o - 7) * 256, DIRG=o - 6, TEIL3=t3
+            PROG=o * 256, TEIL2=(o + n1) * 256, BNKA=0x100, BNKB=0x100, LCANF=0xF2, BUF=(o - 1) * 256, DIR=(o - 7) * 256, DIRG=o - 6, TEIL3=t3
         )
         assert uhr == uhr48
         liste, p = aenderungen(x, b"".join(t48))
     unten = bytes(c.rjust(len(c) + org - 0x900, b"\0") + uhr)  # for $0900 on: engine and part 3
     if tab:
         assert t3 + len(uhr) <= dk.TAB * 256, (len(uhr), hex(t3))
-        unten = unten.ljust(dk.TAB * 256 - 0x900, b"\0") + bytes(tab)
+        unten = unten.ljust(dk.TAB * 256 - 0x900, b"\0") + tab
     unten = unten.ljust(-(-len(unten) // 256) * 256, b"\0")
-    ns = 2  # pages for setup.s
-    n = ns + (len(unten) + len(x) + len(liste) + 255) // 256
-    bild = 0x4000 + ns * 256
-    k = dict(P64=0xF100, P48=o * 256, N1=n1, N2=n2, ENT=bs.get("ENT", 0), IMAGE=bild, LASTB=bild + len(unten) + p, LIST=bild + len(unten) + len(x))
-    k.update(ENGE=9 + len(unten) // 256, BOOTQ=0x4000 + n * 256, ANZ=n + 1)
+    # Both parts are compressed. setup.s unpacks the first one to its place, the second one to HOCH, from where it is copied
+    ns = 3  # pages for setup.s
+    p1, p2 = mp8song.druecke(b"", unten), mp8song.druecke(b"", x + liste)
+    n = ns + (len(p1) + len(p2) + 255) // 256
+    k = dict(P64=0xF100, P48=o * 256, N1=n1, N2=n2, ENT=bs.get("ENT", 0), IMAGE=HOCH, LASTB=HOCH + p, LIST=HOCH + len(x))
+    k.update(STILLE=dk.SIL, PACK=0x4000 + ns * 256, ENDE1=0x900 + len(unten), ENDE2=HOCH + len(x) + len(liste), BOOTQ=0x4000 + n * 256, ANZ=n + 1)
+    assert HOCH + len(x) + len(liste) <= o * 256 and 0x4000 + n * 256 + 256 <= HOCH and len(unten) <= 0x4000 - 0x900
     _, st, ss, _ = asm6502.assemble(zeile(k) + quelle("setup.s", system))
     umzug = b""
     if system != "DOS":
@@ -166,11 +172,13 @@ def assemble(lang, system="DOS", player="MP8"):
         umzug, st = st[:u].ljust(256, b"\0"), st[u:]
     assert len(st) <= ns * 256, len(st)
     print(
-        "%s %s: %d pages, part 1 %d of %d bytes, part 2 %d of 4096, list %d, 48K: %d pages for songs"
-        % (player, system, n + 1, s["ENDEH"] - 0xF100, n1 * 256, s["ENDEB"] - 0xD000, len(liste), o - 7 - 0x25)
+        "%s %s: %d pages, part 1 %d of %d bytes, part 2 %d of 4096, list %d, %d pages for songs with 48K, %d with 64K"
+        % (player, system, n + 1, s["ENDEH"] - 0xF100, n1 * 256, s["ENDEB"] - 0xD000, len(liste), o - 7 - dk.SONG, 0xBA - dk.SONG + 0x21)
     )
     assert n <= 63
-    return b.ljust(256, b"\0"), (st.ljust(ns * 256, b"\0") + unten + x + liste).ljust(n * 256, b"\0"), umzug, s, s48
+    if player == "MP8":
+        assert mp8song.SPEICHER == {48: (o - 7 - dk.SONG if system == "DOS" else mp8song.SPEICHER[48][0], 0), 64: (0xBA - dk.SONG, 33)}
+    return b.ljust(256, b"\0"), (st.ljust(ns * 256, b"\0") + p1 + p2).ljust(n * 256, b"\0"), umzug, s, s48
 
 
 def dos_file(lang="en", player="MP8"):

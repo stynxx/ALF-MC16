@@ -1,9 +1,8 @@
 ; (2026) VMM - Vintage Micro Music
 ; INTRO, part 2 - runs at $0400-$07FF, the text page, which is not visible behind the picture.
 ; Reads the file INTRO DATA: pieces of memory that build_demos.py has prepared (picture, sample engine, tables, samples,
-; event stream for three cards in slots 2, 3 and 4). In front of each piece: first page (0 = end), number of pages, kind
-; (0 main memory, 1 auxiliary memory, 2 copy these pages from main to auxiliary memory). The pieces are compressed as in
-; Document 2, section 4; build_demos.py adds the routines for reading, unpacking and finding files (FINDE) from ../MP8.
+; note lists for three cards in slots 2, 3 and 4). In front of each piece: first page (0 = end), number of pages, kind
+; (0 main memory, 2 copy these pages from main to auxiliary memory). The pieces are compressed as in Document 2, section 3; build_demos.py adds the routines for reading, unpacking and finding files (FINDE) from ../MP8.
 MP8AB  = $3FFC            ; the 4 bytes in front of the program, address and length, lie before $4000
        ORG $0400
 TITEL  LDX #NDATEN-NAMEN
@@ -21,18 +20,17 @@ TI1    LDA $C000
        JSR GETB
        STA LEN+1
        JSR GETB
-       STA BNK
-       PLA
-       LDX BNK
-       CPX #2
+       CMP #2
        BEQ TI2
+       PLA
        STA ZIEL+1
        LDA #0
        STA ZIEL
        STA LEN
        JSR ENTP
        JMP TI1
-TI2    PHA                ; A = first page, X = page behind the last one
+TI2    PLA                ; A = first page, X = page behind the last one
+       PHA
        CLC
        ADC LEN+1
        TAX
@@ -41,9 +39,16 @@ TI2    PHA                ; A = first page, X = page behind the last one
        JMP TI1
 SPIEL  LDX $2B            ; motor off
        LDA $C088,X
-       JSR GO             ; until the end or a key; this program lies in both banks, too
-       STA $C002
-       STA $C004
+       LDX #89            ; pointers and counters of the tracks
+SP1    LDA ZPB*256,X
+       STA ORDL,X
+       DEX
+       BPL SP1
+       LDA #$B0           ; the clock is not shown, but it runs
+       STA ZT1
+       STA ZT2
+       STA ZT3
+       JSR GO             ; until the end or a key
 ; The player: black hi-res page 1, then load MP8 to $4000 and start it like DOS does
 WEG    LDA $C010          ; the key that ended the title is not meant for the player
        LDA #$20
@@ -101,6 +106,22 @@ EN1    STA $0400,X
        JMP $4000
 ENDS   = *
 FFORM  JMP NEUST          ; damaged disk or no player: restart
+; Copy the pages A to X-1 from main to auxiliary memory, same addresses
+KOPB   STA PTR+1
+       STX TMP
+       LDY #0
+       STY PTR
+       STA $C005
+KB1    LDA (PTR),Y
+       STA (PTR),Y
+       INY
+       BNE KB1
+       INC PTR+1
+       LDA PTR+1
+       CMP TMP
+       BNE KB1
+       STA $C004
+       RTS
 ; First sector of the file whose list is at LT/LS to BUF
 ANFG   JSR LTSL
        LDA #0

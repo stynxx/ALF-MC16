@@ -12,7 +12,7 @@ import sys
 
 sys.dont_write_bytecode = True
 import check_player as cp
-import mc16werkzeug as mw
+import mp8song as m8
 
 sys.path.insert(0, os.path.join(cp.HERE, "..", "Demo Disks"))
 import build_demos
@@ -33,10 +33,9 @@ def main():
     os.environ["A2ARGS"] = {48: "48k", 64: "", 128: "aux"}[system]
     D = cp.daten(disk)
     titel = next(n for n in D if n.startswith("SONG"))
-    f, S = mw.entpacke_datei(D[titel])
-    D.update({titel: f}, **{"SAMPLE " + n: b for n, b in S.items()})
+    s = m8.lies(D[titel])
     gross = titel.endswith("(MOD)")  # the disk for 128K
-    dauer = list(mw.ablauf(mw.song_lesen(f)))[-1][0] / mw.RATE
+    dauer = s.ende * m8.TICK
     if gross and system < 128:
         _, o = cp.lauf("", 20, d1=disk, KEYAT="999")
         print("without 128K the player starts at once:", cp.schirm(o), sep="\n")
@@ -45,7 +44,7 @@ def main():
     print(bild(gross), "| first sound", round(l[0][0] / cp.CPU, 1), "s after switching on")
     l, o = cp.lauf("", 40 + dauer, d1=disk, KEYAT="999")
     ende = next(i for i in range(1, len(l)) if i == len(l) - 1 or l[i + 1][0] - l[i][0] > cp.CPU / 2)
-    print(titel, "|", cp.pruefe(l[: ende - 8], f, 3, 2, 0, D)[0])  # without the 9 writes that silence the cards
+    print(titel, "|", cp.pruefe(l[: ende - 8], s, 3, 2, 0))  # without the 9 writes that silence the cards
     print("after the end:", cp.schirm(o), sep="\n")
     for t in (16, 45):  # while loading, during the music
         _, o = cp.lauf("", t, d1=disk, KEYAT=str(t))

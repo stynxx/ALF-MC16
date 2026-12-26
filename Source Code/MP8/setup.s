@@ -2,12 +2,14 @@
 ; MP8.MC (Music Player 8) and AMP for the ALF MC16 - setup: recognises the memory and puts the player into its place
 ;
 ; Documentation: "4 MP8 Manual and Internals.pdf", sections 6 (memory) and 7 (disk)
-; Runs at $4000. Behind it follow the pages of the player: engine for $0900-$1FFF, part 1, part 2, and the list of
-; changes that moves parts 1 and 2 from the language card to the end of main memory (48K).
+; Runs at $4000. Behind it follow the pages of the player: engine and tables from $0900 on, part 1, part 2, and the list
+; of changes that moves parts 1 and 2 from the language card to the end of main memory (48K), all compressed.
 ; Entries: $4000 from DOS 3.3 or ProDOS, page $0800 follows at BOOTQ; $4003 from the boot sector; $4006 from the other player.
 ; ProDOS starts at $2000 and moves the program first.
 MEM    = $98              ; result: 0 = 48K, 1 = 64K, 2 = 128K
 FROM   = $06
+ANFT   = $8E              ; unpacking: place behind the last byte
+PT1    = $E0
 TO     = $08
 CHG    = $1A
 BLEIB  = $AF              ; see loader.s
@@ -144,14 +146,30 @@ AM1    LDA AUXR,X
        BNE PUT
        INC MEM
 ; ---- Copy the player ----
-PUT    LDA #>IMAGE
+PUT    LDA #<PACK         ; engine: compressed
+       STA FROM
+       LDA #>PACK
        STA FROM+1
-       LDY #$09           ; engine
-       LDX #ENGE
-       JSR COPY
+       LDA #0
+       LDY #$09
+       JSR ZIELAN
+       LDA #<ENDE1
+       LDX #>ENDE1
+       JSR ENTP
+       LDA #0             ; parts 1 and 2 and the list, one after the other from IMAGE on
+       LDY #>IMAGE
+       JSR ZIELAN
+       LDA #<ENDE2
+       LDX #>ENDE2
+       JSR ENTP
+       LDA #0
+       STA FROM
+       STA TO
+       LDA #>IMAGE
+       STA FROM+1
        LDX #0
        TXA
-CLS    STA $2300,X        ; page of silence
+CLS    STA STILLE*256,X        ; page of silence
        INX
        BNE CLS
 ;#IF DOS
@@ -215,6 +233,61 @@ CH5    STA (TO),Y
        JSR COPY
        JMP P48
 ;#END
+ZIELAN STA TO
+       STY TO+1
+       RTS
+; Unpack from (FROM) to (TO) until address XA. The same method as in loader.s, but from memory
+ENTP   STA ANFT
+       STX ANFT+1
+EN1    LDA TO
+       CMP ANFT
+       LDA TO+1
+       SBC ANFT+1
+       BCS EN9
+       JSR HOLB
+       TAX
+       BMI EN3
+       INX                ; X single bytes
+EN2    JSR HOLB
+       JSR LEG
+       DEX
+       BNE EN2
+       BEQ EN1
+EN3    AND #127           ; copy X bytes from TO + negative distance
+       CLC
+       ADC #3
+       TAX
+       JSR HOLB
+       CLC
+       ADC TO
+       STA PT1
+       PHP
+       JSR HOLB
+       PLP
+       ADC TO+1
+       STA PT1+1
+EN4    LDY #0
+       LDA (PT1),Y
+       INC PT1
+       BNE EN5
+       INC PT1+1
+EN5    JSR LEG
+       DEX
+       BNE EN4
+       BEQ EN1
+EN9    RTS
+HOLB   LDY #0
+       LDA (FROM),Y
+       INC FROM
+       BNE HL9
+       INC FROM+1
+HL9    RTS
+LEG    LDY #0
+       STA (TO),Y
+       INC TO
+       BNE LG9
+       INC TO+1
+LG9    RTS
 ; Copy pages Y to X-1 from (FROM)
 COPY   STY TO+1
        STX LAST+1
