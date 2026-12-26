@@ -1,8 +1,9 @@
-VMM Studio 2.4            (2026) VMM - Vintage Micro Music
+VMM Studio 2.5            (2026) VMM - Vintage Micro Music
 ==========
 Früherer Name: MC16 Disk Studio.
 Wandelt MIDI-Dateien, Module (MOD, S3M, XM, MED) und ALF-Songs für die
-ALF MC16 um und bearbeitet Disketten für den Player MP8 (Music Player 8).
+ALF MC16 um und bearbeitet Disketten für die Player MP8.MC (Songs mit
+Samples) und AMP (originale ALF-Songs).
 Deutsch und Englisch, umschaltbar oben rechts.
 
 
@@ -106,15 +107,20 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
 ----------------
 - "Speicher 160 von 182": So viele Speicherseiten braucht der Song auf dem
   Apple II. Zu lange Songs kürzt das Programm und zeigt es an.
-- Neue Disketten enthalten DOS 3.3, ein Startmenü (HELLO), den Player als
-  Datei MP8 und deine Songs. Sie lassen sich mit üblichen Programmen
+- Es gibt zwei Player: MP8.MC spielt Songs mit Samples (MP8S, MP8C), AMP
+  spielt originale ALF-Songs. Auf eine neue Diskette kommen von selbst die,
+  die deine Songs brauchen. Über der Dateiliste kannst du sie an- und
+  abwählen. Fehlt einer, erscheint ein Hinweis. Am Apple wechselst du mit A
+  und M direkt zwischen beiden.
+- Neue Disketten enthalten DOS 3.3, ein Startmenü (HELLO), die Player als
+  Dateien und deine Songs. Sie lassen sich mit üblichen Programmen
   kopieren. Ältere Disketten, die MP8 ohne DOS starten, wandelt
   "Bearbeiten > In DOS-3.3-Diskette umwandeln" um; das braucht 54 Sektoren
   mehr.
 - Der Player auf einer neuen Diskette hat die Sprache des Programms. Ändern
   lässt sie sich über der Dateiliste ("Player-Sprache").
 - Meldet das Programm einen älteren Player, bringt "Player erneuern" die
-  Diskette auf MP8, die Songs bleiben. Komprimierte Songs
+  Diskette auf MP8.MC und AMP, die Songs bleiben. Komprimierte Songs
   und Songs für 48K oder 128K spielt nur der neue Player.
 - Bei älteren Demo-Disketten mit Titelbild (vor dem 26.12.2026) ist der
   erste Song die Titelmusik. Vor dem Löschen oder Ersetzen kommt eine

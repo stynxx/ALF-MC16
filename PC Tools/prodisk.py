@@ -18,8 +18,8 @@ import prodos
 from dos33 import Fehler
 
 HIER = os.path.dirname(os.path.abspath(__file__))
-PLAYER, START = "MP8.SYSTEM", "STARTUP"
-SYSTEM = ("PRODOS", PLAYER, "BASIC.SYSTEM", START)  # the files a volume starts with
+START = "STARTUP"
+SYSTEM = ("PRODOS", "BASIC.SYSTEM", START, *(n + ".SYSTEM" for n in (*mw.SPIELER, mw.ALT)))  # the files a volume starts with
 VORLAGE = "MP8.po"  # the volume in Binaries that ProDOS is taken from
 
 
@@ -161,28 +161,25 @@ class ProDiskette:
     def alf(s, name, roh):
         s.schreibe(name, struct.pack("<H", len(roh)) + roh, 1)
 
+    def alle_dateien(s, ordner=""):
+        """Files and directories of the whole volume"""
+        for e in s.dateien(ordner):
+            yield e
+            if e.ist_ordner:
+                yield from s.alle_dateien(e.eintrag.pfad)
+
     def player(s):
-        """Content of the player on the volume, None if there is none"""
-        return s.v.lies(PLAYER) if s.v.gibt_es(PLAYER) else None
+        """The players on the volume: {name: program}, see mc16werkzeug.player_auf"""
+        return {n: s.v.lies(n + ".SYSTEM") for n in (*mw.SPIELER, mw.ALT) if s.v.gibt_es(n + ".SYSTEM")}
 
-    def erneuere(s, sprache):
+    def setze_player(s, spieler, sprache):
         with s.v.ganz():
-            s.v.schreibe(PLAYER, player_datei(sprache), prodos.SYS, 0x2000)
-            if not s.v.gibt_es(START) or b"MP8.SYSTEM" in s.v.lies(START):
-                s.v.schreibe(START, startmenue(sprache), prodos.BAS, 0x801)
-
-
-def _lies(name):
-    with open(os.path.join(HIER, name), "rb") as f:
-        return f.read()
-
-
-def player_datei(sprache="de"):
-    return _lies(f"player_prodos{'_en' if sprache == 'en' else ''}.bin")
-
-
-def startmenue(sprache="de"):
-    return _lies(f"startup_{sprache}.bin")
+            for n in s.player():
+                s.v.loesche(n + ".SYSTEM")
+            for n in spieler:
+                s.v.schreibe(n + ".SYSTEM", mw.player_datei(n, sprache, "prodos"), prodos.SYS, 0x2000)
+            if not s.v.gibt_es(START) or re.search(rb"-(MP8|AMP)[.A-Z]*SYSTEM", s.v.lies(START)):
+                s.v.schreibe(START, mw.hello(sprache, spieler, "prodos"), prodos.BAS, 0x801)
 
 
 def vorlage():
@@ -194,12 +191,12 @@ def vorlage():
     raise Fehler(f"{VORLAGE} fehlt (ProDOS): bitte aus dem Ordner Binaries neben die Programme legen")
 
 
-def neue_diskette(sprache="de", name="MP8", bloecke=1600, quelle=None):
-    """Empty bootable volume with ProDOS, start menu and player; quelle: volume with ProDOS"""
+def neue_diskette(sprache="de", name="MP8", bloecke=1600, quelle=None, spieler=tuple(mw.SPIELER)):
+    """Empty bootable volume with ProDOS, start menu and these players; quelle: volume with ProDOS"""
     q = quelle or vorlage()
     v = prodos.Volume.neu(prodos.prodos_name(name), bloecke, bytes(q.d[:1024]))
     v.schreibe("PRODOS", q.lies("PRODOS"), prodos.SYS, 0)
     v.schreibe("BASIC.SYSTEM", q.lies("BASIC.SYSTEM"), prodos.SYS, 0)
     D = ProDiskette(v.abbild())
-    D.erneuere(sprache)
+    D.setze_player(spieler, sprache)
     return D

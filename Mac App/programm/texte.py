@@ -141,18 +141,25 @@ T = {
     ),
     "neu_dos": ("DOS 3.3, 140 KB", "DOS 3.3, 140 KB"),
     "neu_prodos": ("ProDOS, 800 KB", "ProDOS, 800 KB"),
-    "start_prodos": ("ProDOS mit MP8 {v}", "ProDOS with MP8 {v}"),
-    "start_prodos_ohne": ("ProDOS, ohne MP8", "ProDOS, without MP8"),
+    "start_prodos": ("ProDOS mit {v}", "ProDOS with {v}"),
+    "start_prodos_ohne": ("ProDOS, ohne Player", "ProDOS, without player"),
     "keine_disk": ("Keine Diskette geöffnet", "No disk open"),
-    "start_mit_dos": ("DOS 3.3 mit MP8 {v}", "DOS 3.3 with MP8 {v}"),
-    "start_version": ("startet mit MP8 {v}", "boots with MP8 {v}"),
-    "start_aktuell": ("startet mit MP8", "boots with MP8"),
+    "start_mit_dos": ("DOS 3.3 mit {v}", "DOS 3.3 with {v}"),
+    "start_version": ("startet mit {v}", "boots with {v}"),
+    "start_aktuell": ("startet mit eigenem Player", "boots with its own player"),
     "start_anders": ("startet mit einer anderen Player-Fassung", "boots with another version of the player"),
     "start_48": ("startet mit Player 8 für 48 KB", "boots with Player 8 for 48K"),
     "start_dos": ("ohne eigenen Player, für Laufwerk 2 geeignet", "no player of its own, usable in drive 2"),
+    "l_player": ("Player:", "Players:"),
+    "t_MP8.MC": ("MP8.MC spielt Songs mit Samples (MP8S, MP8C).", "MP8.MC plays songs with samples (MP8S, MP8C)."),
+    "t_AMP": ("AMP spielt originale ALF-Songs.", "AMP plays original ALF songs."),
+    "player_fehlt": ("Für Songs auf dieser Diskette fehlt der Player: {namen}", "Songs on this disk need a player that is missing: {namen}"),
+    "player_dazu": ("Player dazulegen", "Add player"),
+    "player_ok": ("Player auf der Diskette: {namen}. Bitte noch sichern.", "Players on the disk: {namen}. Please save it."),
+    "player_einer": ("Mindestens ein Player muss auf der Diskette bleiben.", "At least one player must stay on the disk."),
     "alt": (
-        "Diese Diskette hat noch einen älteren Player. Der neue kennt 48K und 128K und lässt den Controller-Slot wählen.",
-        "This disk still has an earlier player. The new one knows 48K and 128K and lets you choose the controller slot.",
+        "Diese Diskette hat noch einen älteren Player. Jetzt gibt es zwei: MP8.MC für Songs mit Samples und AMP für ALF-Songs.",
+        "This disk still has an earlier player. Now there are two: MP8.MC for songs with samples and AMP for ALF songs.",
     ),
     "alt_knopf": ("Player erneuern", "Update player"),
     "zu_dos": ("In DOS-3.3-Diskette umwandeln", "Convert to a DOS 3.3 disk"),
@@ -261,9 +268,9 @@ T = {
     "e_kaputt": ("Das Verzeichnis der Diskette ist beschädigt.", "The catalog of the disk is damaged."),
     "e_unklar": ("Unerwarteter Fehler", "Unexpected error"),
     "ueber_text": (
-        "Wandelt MIDI, Module (MOD, S3M, XM, MED) und ALF-Songs für die ALF MC16 um und bearbeitet Disketten für den Player MP8.\n\n"
+        "Wandelt MIDI, Module (MOD, S3M, XM, MED) und ALF-Songs für die ALF MC16 um und bearbeitet Disketten für die Player MP8.MC und AMP.\n\n"
         "Die Klangvorschau ist berechnet. Auf den echten Karten kann es etwas anders klingen.",
-        "Converts MIDI, modules (MOD, S3M, XM, MED) and ALF songs for the ALF MC16 and edits disks for the player MP8.\n\n"
+        "Converts MIDI, modules (MOD, S3M, XM, MED) and ALF songs for the ALF MC16 and edits disks for the players MP8.MC and AMP.\n\n"
         "The preview is calculated. The real cards can sound slightly different.",
     ),
 }
@@ -320,6 +327,8 @@ M = [
     (r"Songkopf zu lang.*", "song header too long: use shorter names"),
     (r"Sample-Datei fehlt: (.*)", r"sample file missing: \1"),
     (r"Verzeichnis voll", "the catalog is full"),
+    (r"Mindestens ein Player muss auf der Diskette bleiben", "at least one player must stay on the disk"),
+    (r"Diese Diskette hat ein eigenes Startmenue und behaelt ihre Player", "This disk has its own start menu and keeps its players"),
     (r"MP8.po fehlt.*", "MP8.po (ProDOS) is missing: please put it from the folder Binaries next to the programs"),
     (r"Volume voll: (\d+) Bloecke noetig, (\d+) frei", r"The disk is too full: \1 blocks needed, \2 free. Delete something first or use a new disk."),
     (r"Hauptverzeichnis voll.*", "the main directory is full (51 entries): please use folders"),
@@ -328,7 +337,7 @@ M = [
     (r"Endlosschleife ohne Dauer", "endless loop in the song"),
 ]
 UML = [("fuer", "für"), ("zusaetzlich", "zusätzlich"), ("ueber", "über"), ("Schlaege", "Schläge"), ("schlaege", "schläge"), ("Kanaele", "Kanäle"), ("gekuerzt", "gekürzt"), ("kuerzer", "kürzer"), ("waere", "wäre"),
-       ("gross", "groß"), ("Bloecke", "Blöcke"), ("noetig", "nötig"), ("Eintraege", "Einträge"), ("Tonhoehe", "Tonhöhe"), ("hoechstens", "höchstens"), ("Hoechstens", "Höchstens"), ("groeber", "gröber"), ("Huellkurve", "Hüllkurve"), ("Toenen", "Tönen"),
+       ("gross", "groß"), ("Startmenue", "Startmenü"), ("behaelt", "behält"), ("Bloecke", "Blöcke"), ("noetig", "nötig"), ("Eintraege", "Einträge"), ("Tonhoehe", "Tonhöhe"), ("hoechstens", "höchstens"), ("Hoechstens", "Höchstens"), ("groeber", "gröber"), ("Huellkurve", "Hüllkurve"), ("Toenen", "Tönen"),
        ("haelt", "hält"), ("toene", "töne"), ("beschaedigt", "beschädigt"), ("unterstuetzt", "unterstützt"), ("laenge", "länge"), ("kuerzere", "kürzere")]
 
 sprache = "de"

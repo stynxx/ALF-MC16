@@ -10,8 +10,8 @@ disk image of yours. Without it, boot any DOS 3.3 disk, insert this one and type
 
   HELLO        start menu (hello.bas.txt)          README    description (README.TXT)
   MIDI2ALF     converter, Applesoft part           MIDIKERN  converter, 6502 part
-  MP8          player, started with BRUN           *.MID     examples from midi_examples.py
-  SONG/SAMPLE/M: files                             music for the player
+  MP8.MC, AMP  players, started with BRUN          *.MID     examples from midi_examples.py
+  SONG/SAMPLE/M: files                             music for the players
 
 Documentation: "5 Converters and Tools.pdf", section 10; "4 MP8 Manual and Internals.pdf", section 7
 """
@@ -39,17 +39,20 @@ REM = lambda src: basictok.tokenize(re.sub(r"(?m)^(\d+\s+REM).*$", r"\1", src)) 
 
 HELLO = {
     "de": dict(
-        titel="  MP8 - MUSIK FUER DIE ALF MC16  ", spielen="MP8 - SONGS ABSPIELEN", karte="(ALF MC16, AB 48K)", inhalt="INHALT DER DISKETTE",
-        basic="ZURUECK ZU BASIC", wahl="AUSWAHL (1-3, RETURN = 1) ?", laden="LADE MP8 ...", taste="TASTE DRUECKEN", ende="ZURUECK ZUM MENUE:  RUN HELLO",
+        titel="  MUSIK FUER DIE ALF MC16  ", mp8="MP8.MC - SONGS MIT SAMPLES", amp="AMP - ORIGINALE ALF-SONGS", karte="(ALF MC16, AB 48K)", inhalt="INHALT DER DISKETTE",
+        basic="ZURUECK ZU BASIC", wahl="AUSWAHL (1-", wahl2=", RETURN = 1) ?", laden="LADE", taste="TASTE DRUECKEN", ende="ZURUECK ZUM MENUE:  RUN HELLO",
     ),
     "en": dict(
-        titel="  MP8 - MUSIC FOR THE ALF MC16  ", spielen="MP8 - PLAY THE SONGS", karte="(ALF MC16, 48K OR MORE)", inhalt="CATALOG",
-        basic="QUIT TO BASIC", wahl="YOUR CHOICE (1-3, RETURN = 1) ?", laden="LOADING MP8 ...", taste="PRESS ANY KEY", ende="TYPE  RUN HELLO  TO RETURN TO THE MENU.",
+        titel="  MUSIC FOR THE ALF MC16  ", mp8="MP8.MC - SONGS WITH SAMPLES", amp="AMP - ORIGINAL ALF SONGS", karte="(ALF MC16, 48K OR MORE)", inhalt="CATALOG",
+        basic="QUIT TO BASIC", wahl="YOUR CHOICE (1-", wahl2=", RETURN = 1) ?", laden="LOADING", taste="PRESS ANY KEY", ende="TYPE  RUN HELLO  TO RETURN TO THE MENU.",
     ),
 }  # fmt: skip
 
 
-SYSTEME = {"DOS": dict(mp8="BRUN MP8", katalog="CATALOG"), "PRODOS": dict(mp8="-MP8.SYSTEM", katalog="CAT")}
+SYSTEME = {
+    "DOS": dict(start1="BRUN MP8.MC", start2="BRUN AMP", katalog="CATALOG"),
+    "PRODOS": dict(start1="-MP8.MC.SYSTEM", start2="-AMP.SYSTEM", katalog="CAT"),
+}
 
 
 def hello_mp8(lang, system="DOS"):
@@ -75,7 +78,7 @@ def hello_demo(gross):
 def convert(folder, *args):
     """Run mc16konv.py; returns {disk file name: (type, content)} read back from a temporary player disk"""
     disk = os.path.join(folder, "t.dsk")
-    open(disk, "wb").write(mw.neue_diskette("en", dos=False).d)
+    open(disk, "wb").write(mw.neue_diskette("en", dos=False, spieler=("MP8.MC",)).d)
     tool = os.path.join(HERE, "..", "..", "PC Tools", "mc16konv.py")
     subprocess.run(
         [sys.executable, tool, *args, "--getrennt", "--disk", disk, "-o", folder], check=True, stdout=subprocess.DEVNULL
@@ -96,7 +99,8 @@ def build(dos=None):
     assert end in src
     d.basic("MIDI2ALF", REM(src.replace(end, 'HIMEM: 38400: PRINT D$;"RUN HELLO,D1"')))
     d.binaer("MIDIKERN", 0x2500, kern)
-    d.binaer("MP8", *build_player.dos_file("en"))
+    for name, p in (("MP8.MC", "MP8"), ("AMP", "AMP")):
+        d.binaer(name, 0x4000, build_player.dos_file("en", p))
 
     music = {}
     with tempfile.TemporaryDirectory() as tmp:

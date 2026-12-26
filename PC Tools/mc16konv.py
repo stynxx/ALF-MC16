@@ -13,7 +13,7 @@
 # All sources are first turned into the intermediate form Stueck (timelines); packe() then searches the
 # finest resolution that fits, and mc16werkzeug.song_datei() writes the file.
 # The text below is the help shown by the program (German; translated in Document 5, section 3).
-"""(2026) VMM - Wandelt MIDI-, MOD-, S3M-, XM-, MED- und ALF-Dateien in Songs fuer den Player MP8 um (nur Python 3).
+"""(2026) VMM - Wandelt MIDI-, MOD-, S3M-, XM-, MED- und ALF-Dateien in Songs fuer den Player MP8.MC um (nur Python 3).
 
   python3 mc16konv.py QUELLE... [-o ORDNER] [--disk ZIEL.dsk] [--wav]
 
@@ -1658,6 +1658,7 @@ def main():
     if D is not None:
         open(o.disk, "wb").write(D.abbild())
         print(f"{o.disk}: {mw.frei_text(D)}")
+        mw.hinweis(D)
     return fehler
 
 

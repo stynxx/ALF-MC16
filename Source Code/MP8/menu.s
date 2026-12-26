@@ -1,10 +1,9 @@
 ; (2026) VMM - Vintage Micro Music
-; MP8 (Music Player 8) for the ALF MC16 - part 2: menu, directory, card test
+; MP8.MC (Music Player 8) and AMP for the ALF MC16 - part 2: menu, directory, card test
 ;
 ; Documentation: "4 MP8 Manual and Internals.pdf", section 2 (keys, messages) and section 7 (disk)
 ; Runs in bank 1 of the language card at $D000, with 48K in main memory. The screen texts are in texts_de.s and texts_en.s.
 ; ==================== Part 2: menu, directory, card test, ALF player ====================
-       ORG TEIL2
 ZEILEN = 13               ; visible list lines (screen lines 5-17)
 ANFANG JSR LIESDIR
 MENU   LDX #$FF
@@ -182,6 +181,8 @@ KEY2   AND #$DF
        BEQ KCONT
        CMP #$CC           ; L: read directory
        BEQ KLES
+       CMP #TWECHS        ; A or M: the other player
+       BEQ KWECH
        CMP #$D4           ; T: card test
        BEQ KTEST
        CMP #$9B           ; ESC: leave the player
@@ -194,6 +195,7 @@ KOPT   LDA SEITE
        JMP MENU
 SEITE  DB 0               ; 0: songs, 1: options
 KTEST  JMP TEST
+KWECH  JMP WECHSL
 KRET   JMP START1
 KAB    LDA #1
        BNE KSCH
@@ -434,11 +436,12 @@ S1D
        JSR LADEN
        LDA WDH
        STA LOOP           ; stays set until a key is pressed: MENU then starts the next song
-       LDA ART
-       BNE S1B
+;#IF MP8
        JSR SPIELE
        JMP MENU
-S1B    JSR ALFVOR
+;#END
+;#IF AMP
+       JSR ALFVOR
        BCC S1C
        JMP FFORM
 S1C    LDA ST
@@ -454,6 +457,7 @@ S1C    LDA ST
 S1E    LDA #0
        STA LOOP
 S1F    JMP MENU
+;#END
 ; Load file DI unless it is already there
 LADEN  LDA DI
        CMP WAS
@@ -465,15 +469,15 @@ LAD1   PHA
        LDA #<TLADE
        LDX #>TLADE
        JSR PRINT
-       LDA ART
-       CMP #1
-       BEQ LAD2
+;#IF MP8
        JSR HOLEN
-       JMP LAD3
-LAD2   JSR HOLALF
-LAD3   PLA
+;#ELSE
+       JSR HOLALF
+;#END
+       PLA
        STA WAS
        RTS
+;#IF MP8
 ; Play the loaded song with samples. EINZELKARTE: on each card in turn.
 SPIELE LDA #<TPLAY
        LDX #>TPLAY
@@ -562,6 +566,7 @@ SP3    JMP INITK
 SPE    LDA #0             ; key pressed
        STA LOOP
        BEQ SP3
+;#END
 ;#IF DOS
 ; ---- Read the DOS 3.3 directory: songs first, then samples ----
 LIESDIR LDA #0
@@ -579,25 +584,21 @@ LIESDIR LDA #0
        LDA $2B
        STA NCS
        JSR LAUFW
-       JSR DISKDA
-       BCC LD0
+       JSR BEREIT
+       BCC LD0A
        JMP MOTAUS
-LD0    LDA CP             ; drive used for the first time: head to track 0
-       CMP #80
-       BNE LD0A
-       LDA #0
-       STA LT
-       STA LS
-       JSR INBUF
 LD0A   LDA #0
        STA ART            ; pass 0: songs, 1: samples and test song
        JSR LDURCH
        LDA DN
        STA LN
+;#IF MP8
        JSR KENNG
        INC ART
        JSR LDURCH
+;#END
        JMP MOTAUS
+;#IF MP8
 ; Which songs are compressed? Their first line is MC16SONG5 or 6; bit 7 of the kind is set.
 KENNG  LDA #0
        STA DI
@@ -620,6 +621,7 @@ KE1    LDA DI
 KE2    INC DI
        BNE KE1
 KE9    RTS
+;#END
 ; One pass through the directory (track 17)
 LDURCH LDA #17
        STA LT
@@ -679,7 +681,11 @@ LD3    INY
 LD3A   STA (PTR),Y
        CPY #23
        BNE LD3
+;#IF MP8
        JSR FASSNG
+;#ELSE
+       INC DN
+;#END
        LDX IDX
 LD4    TXA
        CLC
@@ -688,6 +694,7 @@ LD4    TXA
        BNE LD2
        JMP LD1
 LDE    RTS
+;#IF MP8
 ; New entry DN at PTR. If the list already has another version of this song, only the one that suits
 ; the memory better stays.
 FASSNG LDA KN
@@ -745,16 +752,23 @@ RA1    ADC #0
        LDA RTAB,X
        RTS
 RTAB   DB 2,3,1, 3,2,1, 2,1,3
+;#END
 ; Entry BUF+X: KN = kind, KRT = length of the prefix; carry = not wanted in this pass
+;#IF AMP
 ARTVON LDA BUF+3,X
        CMP #$CD           ; M:
-       BNE AR1
+       BNE ARN
        LDA BUF+4,X
        CMP #$BA
        BNE ARN
        LDA #1
-       LDY #2
-       BNE ARS
+       STA KN
+       LDA #2
+       STA KRT
+       CLC
+       RTS
+;#ELSE
+ARTVON
 AR1    LDA BUF+7,X
        CMP #$B4           ; SONG48_
        BNE AR1A
@@ -812,11 +826,13 @@ ARX    STA KN
        BEQ ARN
        CLC
        RTS
+;#END
 ARN    SEC
        RTS
 ;#ELSE
 ;#INSERT dir
 ;#END
+;#INSERT wechsel
 ; ---- Card test ----
 TEST   LDA ST
        STA EST
@@ -873,6 +889,7 @@ TK4    LDA KAN
        STA KRT
        DEC KN
        BNE TK1
+;#IF MP8
 ;#IF DOS
        LDA LN             ; test song with samples, if on the disk
        STA DI
@@ -892,6 +909,7 @@ TE2    STA ART
        STA LOOP
        JSR SPIELE
        JMP MENU
+;#END
 ;#END
 TKE    JSR INITK
        LDA $C010
@@ -965,9 +983,11 @@ TART   DB "MP8S ALF  MP8C "
        DB "DIR  "
 ;#END
 TKB    DB 3,0,6           ; places of 64, 48 and 128 in KBZ
+;#IF MP8
 UADL   DB <ZA1A,<ZA2A,<ZA3A,<ZA1B,<ZA2B,<ZA3B
 UADH   DB >ZA1A,>ZA2A,>ZA3A,>ZA1B,>ZA2B,>ZA3B
 UZL    DB <ZUHR+3,<ZUHR+2,<ZUHR,<ZUHR+3,<ZUHR+2,<ZUHR
+;#END
 ; Places of the values: cards, 3 slots, controller, drive, 4 characters for repeat; first for line 1
 WPL    DB <ZKART,<ZSLOTS,<ZSLOTS+1,<ZSLOTS+2,<ZCONT,<ZLAUF,<ZWDH,<ZWDH+1,<ZWDH+2,<ZWDH+3
 WPL2   DB $28+OPX,$A8+OPX,$AA+OPX,$AC+OPX,$A8+OPX,$28+OPX,$28+OPX,$29+OPX,$2A+OPX,$2B+OPX

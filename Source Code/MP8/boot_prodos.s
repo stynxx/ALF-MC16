@@ -1,5 +1,5 @@
 ; (2026) VMM - Vintage Micro Music
-; MP8 (Music Player 8) for the ALF MC16 - ProDOS: reading of blocks and restart
+; MP8.MC (Music Player 8) and AMP for the ALF MC16 - ProDOS: reading of blocks and restart
 ;
 ; Documentation: "4 MP8 Manual and Internals.pdf", section 7
 ; Page $0800, always visible. MP8 needs the memory of ProDOS for itself. It therefore calls the driver that every card for

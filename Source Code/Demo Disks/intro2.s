@@ -3,7 +3,7 @@
 ; Reads the file INTRO DATA: pieces of memory that build_demos.py has prepared (picture, sample engine, tables, samples,
 ; event stream for three cards in slots 2, 3 and 4). In front of each piece: first page (0 = end), number of pages, kind
 ; (0 main memory, 1 auxiliary memory, 2 copy these pages from main to auxiliary memory). The pieces are compressed as in
-; Document 2, section 4; build_demos.py adds the routines for reading and unpacking from ../MP8/loader.s.
+; Document 2, section 4; build_demos.py adds the routines for reading, unpacking and finding files (FINDE) from ../MP8.
 MP8AB  = $3FFC            ; the 4 bytes in front of the program, address and length, lie before $4000
        ORG $0400
 TITEL  LDX #NDATEN-NAMEN
@@ -108,66 +108,11 @@ ANFG   JSR LTSL
        LDA #>BUF
        STA SQ+1
        JMP NSEK
-; Find the file with the name at NAMEN+X: LT/LS = its track/sector list; carry = not there
-FINDE  STX IDX
-       LDA #17
-       STA LT
-       LDA #0
-       STA LS
-FD1    LDA #0
+; Read sector LT/LS to BUF
+INBUF  LDA #0
        STA $26
        LDA #>BUF
        STA $27
-       JSR RDSEC
-       LDA BUF+1          ; next sector of the directory
-       BEQ FD9
-       STA LT
-       LDA BUF+2
-       STA LS
-       LDA #0
-       STA $26
-       JSR RDSEC1
-       LDX #11
-FD2    LDA BUF,X
-       BEQ FD9            ; never used: end
-       CMP #$FF
-       BEQ FD5
-       STX CNT
-       LDY IDX
-FD3    LDA NAMEN,Y
-       BEQ FD6
-       CMP BUF+3,X
-       BNE FD4
-       INX
-       INY
-       BNE FD3
-FD4    LDX CNT
-FD5    TXA
-       CLC
-       ADC #35
-       TAX
-       BCC FD2
-       LDA BUF+1          ; next sector
-       BEQ FD9
-       STA LT
-       LDA BUF+2
-       STA LS
-       LDA #0
-       STA $26
-       JSR RDSEC1
-       LDX #11
-       BNE FD2
-FD6    LDX CNT
-       LDA BUF,X
-       STA LT
-       LDA BUF+1,X
-       STA LS
-       CLC
-       RTS
-FD9    SEC
-       RTS
-RDSEC1 LDA #>BUF
-       STA $27
        JMP RDSEC
-NAMEN  DB $CD,$D0,$B8,$A0,0                                   ; MP8
+NAMEN  DB $CD,$D0,$B8,$AE,$CD,$C3,$A0,0                       ; MP8.MC
 NDATEN DB $C9,$CE,$D4,$D2,$CF,$A0,$C4,$C1,$D4,$C1,$A0,0       ; INTRO DATA

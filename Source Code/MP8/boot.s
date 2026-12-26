@@ -1,5 +1,5 @@
 ; (2026) VMM - Vintage Micro Music
-; MP8 (Music Player 8) for the ALF MC16 - boot sector and disk routine
+; MP8.MC (Music Player 8) and AMP for the ALF MC16 - boot sector and disk routine
 ;
 ; Documentation: "4 MP8 Manual and Internals.pdf", section 7 (the disk) and section 6 (memory)
 ; Track 0, sector 0. The ROM of the Disk II controller loads it to $0800. RDSEC reuses the read

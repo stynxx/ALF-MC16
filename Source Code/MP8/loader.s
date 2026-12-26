@@ -1,5 +1,5 @@
 ; (2026) VMM - Vintage Micro Music
-; MP8 (Music Player 8) for the ALF MC16 - part 1: loader, assignment to the cards, preparation of the event stream
+; MP8.MC (Music Player 8) and AMP for the ALF MC16 - part 1: loader, assignment to the cards, preparation of the event stream
 ;
 ; Documentation: "4 MP8 Manual and Internals.pdf"
 ;   loading a song (HOLEN, SLAD)       section 4, figure 2
@@ -10,7 +10,8 @@
 ; With a language card it runs at $F100-$FDFF, which is always visible; bank 1 holds menu.s and alf_player.s,
 ; bank 2 samples. With 48K all of this lies at the end of main memory. build_player.py assembles both forms and
 ; sets PROG, TEIL2, BNKA, BNKB, LCANF, BUF, DIR and DIRG; setup.s chooses the form at the start.
-; Lines between ;#IF and ;#END are only for the version for DOS 3.3 or for the one for ProDOS (disk_prodos.s, dir_prodos.s).
+; Lines between ;#IF and ;#END are only for one version: DOS or PRODOS (disk_prodos.s, dir_prodos.s), MP8 = player MP8.MC for
+; songs with samples or AMP = player for original ALF songs. ;#INSERT x takes the lines of x_dos.s or x_prodos.s.
 ; KO = number of bytes in front of the content of a song file: 4 with DOS 3.3 (address, length), none with ProDOS.
 ; Songs for 128K (MC16SONG4) lie half in main and half in auxiliary memory, at the same addresses.
 ;
@@ -93,6 +94,7 @@ BTB    = $91              ; page of the bank table for the engine; STILLE = song
 NLW    = $92              ; drive and
 NCS    = $93              ; controller (slot * 16) to change to
 BED    = $94              ; memory class a song needs
+BLEIB  = $AF              ; <>0: started by the other player (set by setup.s)
 MEM    = $98              ; memory class of the computer: 0 = 48K, 1 = 64K, 2 = 128K (set by setup.s)
 NPL    = $95              ; last step of the page order that is used
 STUFE  = $96              ; clock: steps of the page order per entry (1 or 2), 0 = no clock
@@ -130,28 +132,30 @@ DIRMAX = 64
 ; ==================== Part 1 ====================
        ORG PROG
 ; setup.s has copied all parts to their places
-START  LDA #3             ; default settings
+START  LDA BLEIB          ; changed over from the other player: everything stays as it was set there
+       BNE START2
+       LDA #3             ; default settings
        STA NC
        LDA #2
        STA ST
+       LDX #0
+       STX WDH
+       STX PAN
+       STX LW
+;#IF PRODOS
+       JSR BANK1
+       JSR ERSTES
+;#END
+START2 LDA #0
+       STA LOOP
 ;#IF DOS
        LDX #15            ; head position of the other drives is unknown
        LDA #80
 VO1    STA POS,X
        DEX
        BPL VO1
-;#ELSE
-       LDX #255
 ;#END
-       INX                ; 0
-       STX WDH
-       STX LOOP
-       STX PAN
-       STX LW
        JSR BANK1
-;#IF PRODOS
-       JSR ERSTES
-;#END
        JMP ANFANG
 ; Bank 1 of the language card: menu and ALF player
 BANK1  BIT BNKA           ; BIT: A is preserved
@@ -173,11 +177,13 @@ BANK2  BIT BNKB
 ;#END
        BIT BNKB
        RTS
+;#IF MP8
 ; Play a song with samples: the engine needs bank 2 (samples)
 SPIELS JSR BANK2
        JSR GO
        JSR HAUPT          ; the last page may have been in the other bank
        JMP BANK1
+;#END
 PRINTB JSR BANK1          ; Show a message from bank 1, then return to bank 2
        JSR PRINT
        JMP BANK2
@@ -224,6 +230,7 @@ POS    DB 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 ;#ELSE
 MOTAUS RTS
 ;#END
+;#IF MP8
 ; Access to the banks of a IIe with 128K. On other computers these addresses do nothing.
 HAUPT  STA $C002          ; read and write main memory
        STA $C004
@@ -248,6 +255,7 @@ KB1    LDA (PTR),Y
        BNE KB1
        STA $C004
        RTS
+;#END
 ;#IF DOS
 ; Is a readable disk turning? Carry = no
 DISKDA LDX $2B
@@ -294,6 +302,7 @@ EN1    ASL PTR
        ADC #>DIR
        STA PTR+1
        RTS
+;#IF MP8
 ;#IF DOS
 ; Find sample NAM: DI = number; carry = not found
 SUCHE  LDA #0
@@ -332,6 +341,7 @@ FE1    LDA NAM,X
        STA ZFEHLT,X
        DEX
        BPL FE1
+;#END
 FWART  JSR MOTAUS
        LDA #$FF
        STA WAS
@@ -357,6 +367,7 @@ FGROSS LDA #<TGROSS       ; too large for this computer
        STX ZGROSS+1
        STY ZGROSS+2
        JMP FWART
+;#IF MP8
 FKLEIN LDA #<TKLEIN       ; needs class BED
        LDX #>TKLEIN
        JSR PRINTB
@@ -371,6 +382,7 @@ FKLEIN LDA #<TKLEIN       ; needs class BED
        STX ZDA+1
        STY ZDA+2
        JMP FWART
+;#END
 ; Digits of the memory size of class A in A, X, Y
 KBYTE  STA TMP
        ASL A
@@ -444,6 +456,7 @@ LTSL   LDA LT
 ; Copy or unpack LEN bytes from BUF+BO and the following sectors to ZIEL
 LESEN  LDA #0
        STA BNK
+;#IF MP8
        BEQ LES1
 ; The same for A pages to page X of bank Y (songs for 128K)
 LESENB STX ZIEL+1
@@ -454,6 +467,7 @@ LESENB STX ZIEL+1
        STA LEN
 LES1   LDA PACKT
        BNE ENTP
+;#END
 LB1    LDA LEN
        ORA LEN+1
        BEQ LEE
@@ -509,6 +523,7 @@ GETB   JSR FUELL
        LDA BUF,Y
        INC BO
        RTS
+;#IF MP8
 ; Unpack LEN bytes to ZIEL in bank BNK (Document 2, section 4). A byte below 128: so many bytes + 1 follow. Otherwise
 ; copy (byte AND 127) + 3 bytes that are already in memory, from ZIEL + the negative distance that follows (2 bytes).
 ENTP   LDA LEN
@@ -604,6 +619,7 @@ HEX    CMP #58
 HX1    AND #15
        RTS
 GESAMT DB 0,0,0,0         ; length of the song, m:ss
+;#END
 ; Copy A bytes (1-255, 0 = 256) from BUF+BO to ZIEL, advance pointers
 KOPIE  STA CNT
        LDX BO
@@ -631,6 +647,7 @@ KO3    LDA LEN
        BCS LEE
        DEC LEN+1
        RTS
+;#IF MP8
 ; ---- Load song DI: format with samples ----
 HOLEN  JSR BANK2
        JSR OEFFNE
@@ -907,6 +924,7 @@ L43    TYA                ; table of following pages: every page points to itsel
        BNE L41
        RTS
 HOG1   JMP FGROSS
+;#END
 ; Is there room for LEN bytes from page ORD? Sets ZIEL and MP
 PLATZ  LDA #0
        STA ZIEL
@@ -922,6 +940,7 @@ PLATZ  LDA #0
        BCS HOG
        RTS
 HOG    JMP FGROSS
+;#IF MP8
 ; Clear NAM, Y = 0
 NAMEN0 LDY #0
        RTS
@@ -1032,6 +1051,8 @@ SA13   STA (ZIEL),Y
        BNE SA13
 SA14   CLC
        RTS
+;#END
+;#IF AMP
 ; ---- Load ALF song DI ----
 HOLALF JSR BANK2
        JSR OEFFNE
@@ -1058,6 +1079,8 @@ HOLALF JSR BANK2
        JSR LESEN
        JSR MOTAUS
        JMP BANK1
+;#END
+;#IF MP8
 ; ---- Assignment to the cards ----
 ; Card A (0 = left) -> slot, counted from the first slot
 STECK  LDX PAN
@@ -1622,6 +1645,7 @@ EI10   LDA PTR+1
        CMP #>TABX
        BCC EI6
        RTS
+;#END
 ; All selected cards: volume 0, timer outputs constant
 INITK  LDA ST
        JSR SLOTAD
@@ -1671,10 +1695,14 @@ OUT    STX OUT1+1         ; A to $C0xx, without a read access to the card
 OUT1   STA $C0A0
        RTS
 CTL    DB $36,$76,$B6
+;#IF MP8
 KLT    DB 2,0,0,1         ; memory class for the first digit of BEDARF
 KENN   DB "MC16SONG"
 KENS   DB "MC16SMP"
 KSPUR  DB 0,0,0,0,0,1,0,1,2      ; card for each position: tracks, 1/2/3 cards
 KSTIM  DB 0,0,0,0,1,1,0,1,2      ; the same for voices
+;#END
+;#IF PRODOS
 ;#INSERT disk
+;#END
 ENDEH  = *
