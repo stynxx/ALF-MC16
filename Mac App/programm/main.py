@@ -33,7 +33,7 @@ import texte
 import tracker
 from texte import meldung, tr
 
-VERSION = "2.3"
+VERSION = "2.3.1"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")

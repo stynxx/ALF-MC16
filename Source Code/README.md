@@ -6,12 +6,12 @@ that belong to it.
 ## Build
 
 ```
-python3 build_all.py            build everything in ../Binaries
+python3 build_all.py            build everything in ../Binaries and ../Demos
 python3 build_all.py --check    build in a temporary folder and compare
 ```
 
 Python 3 is enough; the 6502 assembler is part of the sources. The build is reproducible: unchanged sources give
-exactly the files in `Binaries`.
+exactly the files in `Binaries` and `Demos`.
 
 `pack_mac_app.py` packs VMM Studio with the tools as a ZIP file that works without the repository.
 
@@ -40,7 +40,8 @@ exactly the files in `Binaries`.
 | `midi2alf.py` | notes from MIDI events, assignment of voices, ALF writer | 5, sections 4 and 9 |
 | `prodos.py` | reads ProDOS disk images | 1, section 1 |
 | **`MIDI2ALF/`** | converter on the Apple II: `midi2alf.bas.txt` (Applesoft), `kern.s` (6502), `diskette.py` (makes disks) | 5, section 10 |
-| **`DOS 3.3 Disk/`** | start menus `hello.bas.txt` and `hello_mp8.bas.txt` (song disks), description `README.TXT`, `build_dos_disk.py` (English disk; `--dos` makes it bootable) | 5, section 10 |
+| **`DOS 3.3 Disk/`** | start menus `hello.bas.txt`, `hello_mp8.bas.txt` (song disks) and `hello_demo.bas.txt` (demo disks), description `README.TXT`, `build_dos_disk.py` (English disk; `--dos` makes it bootable) | 5, section 10 |
+| **`Demo Disks/`** | title of the disks in `../Demos`: `intro.s` and `intro2.s` (start, loading), pictures as PBM files, `build_demos.py` | 4, section 7 |
 | **`Demo Songs/`** | programs that create the demo songs and example files | 2, section 4 |
 | **`Tests/`** | emulator and checks, see the README there | 4, section 8; 5, section 11 |
 | **`Common/`** | `asm6502.py`, the assembler | |

@@ -3,6 +3,7 @@
 | File | Purpose | Needs |
 |---|---|---|
 | `check_player.py` | plays the songs of a disk in the emulator with 3, 2 and 1 cards and compares every write to the cards with an independent model | C compiler, numpy, ROM images |
+| `check_demos.py` | checks picture, music and keys of the title on the disks in `Demos` | the same |
 | `check_alf.py` | compares the player for ALF songs with the model of the original player | the same |
 | `compare_mod.py` | compares the module simulation of the converter with libopenmpt | numpy, FFmpeg with libopenmpt |
 | `emulator/apple2e.c` | Apple IIe emulator that logs all writes to the cards with their processor cycle | C compiler |

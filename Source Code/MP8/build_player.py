@@ -28,6 +28,17 @@ STROM = 0x26  # first page of the event stream
 ZEIT = dict(WRAMP=6, WCLAMP=11, WNOTE=14)  # time compensation of the ALF player (Document 4, section 3)
 
 
+def sprungtabelle(sym):
+    """Page TAB of the engine: one JMP per state and pointer set, used to return after a pointer change"""
+    tab = [0] * 256
+    assert 3 * len(dk.STATES) <= 128
+    for h, cp in ((0, "A"), (128, "B")):
+        for j, s in enumerate(dk.STATES):
+            a = sym[s + cp]
+            tab[h + 3 * j : h + 3 * j + 3] = [0x4C, a & 255, a >> 8]
+    return bytes(tab)
+
+
 def assemble(lang):
     """Assemble all parts with the screen texts of a language ("de" or "en").
     Returns (boot sector, image for $4000-$7EFF, symbols of the 64K form, symbols of the 48K form)"""
@@ -41,13 +52,7 @@ def assemble(lang):
         and kreuz == 0
         and not [l for l in lst if " 03 4C" in l[:14]]
     )
-    # jump table: one JMP per state and pointer set, used to return after a pointer change
-    tab = [0] * 256
-    assert 3 * len(dk.STATES) <= 128
-    for h, cp in ((0, "A"), (128, "B")):
-        for j, s in enumerate(dk.STATES):
-            a = sym[s + cp]
-            tab[h + 3 * j : h + 3 * j + 3] = [0x4C, a & 255, a >> 8]
+    tab = sprungtabelle(sym)
     # the search pattern used by EINST at run time must match exactly the sample output instructions
     i = n = 0
     e = bytes(c)

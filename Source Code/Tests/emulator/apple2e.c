@@ -10,7 +10,7 @@
  * ROM: Apple IIe ROM image (16 KB) or Apple II+ (12 KB). Environment P5: ROM of the Disk II controller (256
  * bytes). CSLOT=n puts DISK2 on a second controller in slot n instead of drive 2 of slot 6. Neither is included in this repository; they are copyrighted by Apple.
  * Keys are typed when the program waits for them. In KEYFILE, ^A prints the text screen, ^Bn; waits n seconds.
- * KEYAT=seconds presses a key at that time (to test stopping). TICKPC=hex logs each visit to an address.
+ * KEYAT=seconds presses a key at that time (to test stopping; KEYCODE=its ASCII code, default 32). TICKPC=hex logs each visit to an address.
  *
  * Documentation: "4 MP8 Manual and Internals.pdf", section 8 (checks)
  */
@@ -142,6 +142,7 @@ static void headrun(void) {
     }
 }
 static int cslot = 0, nodrive = 0;
+static u8 video[16]; /* video switches: 6 = 80 columns ($C00C), 8 = $C050, 9 = $C052, 10 = $C054, 11 = $C056, 15 = $C05E */
 static u8 dsk(u16 a) {
     int r = a & 15;
     headrun();
@@ -256,6 +257,8 @@ static u8 io(u16 a, int w, u8 v) {
         case 0xc012:
             return lr << 7;
         }
+    if (a == 0xc00c || a == 0xc00d ? w : a >= 0xc050 && a < 0xc060)
+        video[(a >= 0xc050 ? 8 : 0) + (a >> 1 & 7)] = a & 1;
     if (a == 0xc054)
         pg2 = 0;
     if (a == 0xc055)
@@ -528,6 +531,8 @@ int main(int c, char **v) {
     nibble(D[0]);
     if (getenv("KEYAT"))
         KEYAT = atof(getenv("KEYAT"));
+    if (getenv("KEYCODE"))
+        KEYV = atoi(getenv("KEYCODE"));
     if (getenv("CSLOT"))
         cslot = atoi(getenv("CSLOT"));
     if (getenv("HS"))
@@ -933,6 +938,7 @@ int main(int c, char **v) {
         FILE *q = fopen("mem.bin", "wb");
         fwrite(M, 1, 65536, q);
         fwrite(AX, 1, 65536, q);
+        fwrite(video, 1, 16, q);
         fclose(q);
     }
     if (0)

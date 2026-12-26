@@ -48,7 +48,10 @@ def emulator():
 def lauf(keys, secs, name="p.log", d1=None, d2="-", **env):
     """Run: boot disk d1, type `keys`, stop after `secs`. Returns (array of cycle/port/value, screen text)."""
     D = mw.Diskette(open(d1 or DISK, "rb").read())
-    if not mw.hat_startplayer(D) and mw.player_inhalt(D):  # DOS 3.3: the start menu comes first
+    if "INTRO" in [D.name(e) for e in D.dateien()]:  # demo disk: its title starts without a key; one key ends it
+        env = {"KEYAT": "14", **env}
+        secs += 24
+    elif not mw.hat_startplayer(D) and mw.player_inhalt(D):  # DOS 3.3: the start menu comes first
         keys, secs = "\r\x0212;" + keys, secs + 14
     open(S + "keys", "wb").write(keys.encode() + b"\x01")
     r = subprocess.run(
