@@ -314,7 +314,7 @@ ZG3    STX IDX
        STA SCR
        LDA ZHI,X
        STA SCR+1
-       LDY #35            ; clear the line
+       LDY #39            ; clear the line
        LDA #$A0
 ZG4    STA (SCR),Y
        DEY
@@ -326,6 +326,37 @@ ZG4    STA (SCR),Y
        BCS ZG8
        PHA
        JSR EINTR
+       LDA #0             ; length: bits 8-0 from the names, see GROESS; doubled as decimal number
+       STA TMP
+       STA CNT
+       LDY #3
+       SED
+ZL1    LDA (PTR),Y
+       EOR #$80
+       ASL A
+       LDA TMP
+       ADC TMP
+       STA TMP
+       LDA CNT
+       ADC CNT
+       STA CNT
+       INY
+       CPY #12
+       BNE ZL1
+       CLD
+       LDX #0
+       LDY #1             ; columns 1-3
+       LDA CNT
+       JSR ZIFFER
+       LDA TMP
+       LSR A
+       LSR A
+       LSR A
+       LSR A
+       JSR ZIFFER
+       LDA TMP
+       AND #15
+       JSR ZIFFER
        LDY #2
        LDA (PTR),Y
        LDX #10
@@ -343,21 +374,22 @@ ZG4    STA (SCR),Y
        BEQ ZG4B
        LDX #5
 ZG4B   STX KRT
-       LDY #0
+       LDY #4
 ZG5    LDX KRT            ; "MP8S ", "ALF  " or "MP8C "
        LDA TART,X
        ORA #$80
        INY
        STA (SCR),Y
        INC KRT
-       CPY #5
+       CPY #9
        BNE ZG5
        LDA SCR
        CLC
-       ADC #5
+       ADC #9
        STA SCR
        LDY #3
 ZG6    LDA (PTR),Y
+       ORA #$80
        STA (SCR),Y
        INY
        CPY #24
@@ -401,7 +433,7 @@ ZG6B
        LDX IDX            ; selected line inverse
        LDA ZLO,X
        STA SCR
-       LDY #35
+       LDY #39
 ZG7    LDA (SCR),Y
        AND #$3F
        STA (SCR),Y
@@ -411,6 +443,28 @@ ZG8    LDX IDX
        INX
        CPX #ZEILEN
        BNE ZG3
+       RTS
+; One digit A of the length to column Y; X = 0: no digit yet, zeros stay blank
+ZIFFER BNE ZI1
+       CPX #0
+       BEQ ZI2
+ZI1    ORA #$B0
+       LDX #1
+       STA (SCR),Y
+ZI2    INY
+       RTS
+; Length of a file in sectors or blocks (TMP, KRT) into entry PTR: its bits 8-0 are the inverted bits 7 of the characters
+; 1-9 of the name. Entries without a length have bit 7 set everywhere, that is 0
+GROESS LDY #11
+GR1    LSR KRT
+       ROR TMP
+       BCC GR2
+       LDA (PTR),Y
+       AND #$7F
+       STA (PTR),Y
+GR2    DEY
+       CPY #2
+       BNE GR1
        RTS
 ; ---- Play the selection ----
 START1 LDA LN
@@ -681,6 +735,15 @@ LD3    INY
 LD3A   STA (PTR),Y
        CPY #23
        BNE LD3
+       LDA ART
+       BNE LD3B           ; samples are not in the list
+       LDX IDX
+       LDA BUF+33,X
+       STA TMP
+       LDA BUF+34,X
+       STA KRT
+       JSR GROESS
+LD3B
 ;#IF MP8
        JSR FASSNG
 ;#ELSE
@@ -715,8 +778,9 @@ FA1    LDA CNT2
        AND #$0F
        BNE FA3
        LDY #23
-FA2    LDA (PTR),Y
-       CMP (SCR),Y
+FA2    LDA (PTR),Y        ; without bit 7, see GROESS
+       EOR (SCR),Y
+       ASL A
        BNE FA3
        DEY
        CPY #2
@@ -728,7 +792,8 @@ FA2    LDA (PTR),Y
        JSR RANG
        CMP TMP
        BCC FA5
-FA4    LDA (SCR),Y        ; Y = 2: track, sector and kind of the better version
+       LDY #23            ; the better version
+FA4    LDA (SCR),Y
        STA (PTR),Y
        DEY
        BPL FA4
@@ -993,7 +1058,7 @@ WPL    DB <ZKART,<ZSLOTS,<ZSLOTS+1,<ZSLOTS+2,<ZCONT,<ZLAUF,<ZWDH,<ZWDH+1,<ZWDH+2
 WPL2   DB $28+OPX,$A8+OPX,$AA+OPX,$AC+OPX,$A8+OPX,$28+OPX,$28+OPX,$29+OPX,$2A+OPX,$2B+OPX
 WPH    DB 4,4,4,4,4,4,4,4,4,4
        DB 4,4,4,4,5,6,5,5,5,5
-ZLO    DB $80+4,$00+4,$80+4,$28+4,$A8+4,$28+4,$A8+4,$28+4,$A8+4,$28+4,$A8+4,$50+4,$D0+4
+ZLO    DB $80,$00,$80,$28,$A8,$28,$A8,$28,$A8,$28,$A8,$50,$D0
 ZHI    DB 6,7,7,4,4,5,5,6,6,7,7,4,4
 ; The screen texts follow in texts_de.s or texts_en.s
 ; ---- places of variable characters on the screen; the others are in texts_de.s and texts_en.s ----

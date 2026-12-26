@@ -181,6 +181,13 @@ EG6    INY
        DEY
        CPY #21
        BNE EG3
+       LDY #19            ; number of blocks
+       LDA (SCR),Y
+       STA TMP
+       INY
+       LDA (SCR),Y
+       STA KRT
+       JSR GROESS
        LDA KN
        LSR A
        BCC EG7

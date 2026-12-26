@@ -33,7 +33,7 @@ import texte
 import tracker
 from texte import meldung, tr
 
-VERSION = "3.0"
+VERSION = "3.1"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
@@ -1444,7 +1444,7 @@ class Fenster(QMainWindow):
         art = d.startart() if d else ""
         P, fehlt = (d.player(), d.fehlt()) if d else ([], ())
         s.warnung.setVisible(art == "alt" or bool(fehlt))
-        s.l_warn.setText(tr("alt") if art == "alt" or not fehlt else tr("player_fehlt", namen=", ".join(fehlt)))
+        s.l_warn.setText(tr("alt" if dk.mw.ALT in P else "alt2") if art == "alt" or not fehlt else tr("player_fehlt", namen=", ".join(fehlt)))
         s.b_warn.setText(tr("alt_knopf") if art == "alt" or not fehlt else tr("player_dazu"))
         s.l_player.setVisible(d is not None)
         for n, b in s.playerknoepfe.items():

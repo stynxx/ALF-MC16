@@ -10,7 +10,7 @@ d = Doc(
     4,
 )
 d.p(
-    "Two programs for the Apple II play the music of this project. <b>MP8.MC</b> (Music Player 8 for the MC16) plays songs with samples in the formats MC16SONG3 to MC16SONG6 (Document 2). <b>AMP</b> (ALF Music Player) plays original ALF songs (Document 1). They look alike and come from the same sources. Below, MP8 stands for MP8.MC, and “the player” for both. The first part of this document is a manual, the second explains how the player works. This text describes MP8.MC 1.6 and AMP 1.0. Up to version 1.5 one program, MP8, played both kinds of songs."
+    "Two programs for the Apple II play the music of this project. <b>MP8.MC</b> (Music Player 8 for the MC16) plays songs with samples in the formats MC16SONG3 to MC16SONG6 (Document 2). <b>AMP</b> (ALF Music Player) plays original ALF songs (Document 1). They look alike and come from the same sources. Below, MP8 stands for MP8.MC, and “the player” for both. The first part of this document is a manual, the second explains how the player works. This text describes MP8.MC 1.7 and AMP 1.1. Up to version 1.5 one program, MP8, played both kinds of songs."
 )
 d.h2("Requirements")
 d.table(
@@ -38,13 +38,13 @@ d.p(
 )
 d.screen(
     [
-        "MP8.MC V1.6 (2026) VMM               64K",
+        "MP8.MC V1.7 (2026) VMM               64K",
         "CARDS 3   SLOT 234  DISK S6 D1 CONT NO",
         "O:OPTIONS  L:READ DISK  A:AMP  ESC:QUIT",
         "-" * 40,
         "",
-        "     MP8S   STERNENFLUG (MOD)       64K",
-        "     MP8S   DREI SAMPLES            64K",
+        " 105 MP8S   STERNENFLUG (MOD)       64K",
+        "  13 MP8S   DREI SAMPLES            64K",
         "",
         "",
         "",
@@ -92,7 +92,7 @@ d.table(
     widths=[16, 24, 60],
 )
 d.p(
-    "In the list, <code>MP8S</code> marks a song for MP8 with separate sample files, <code>MP8C</code> a compressed one that contains its samples, and <code>ALF</code> an original ALF song. On the right is the memory the song was made for. To find this out, the player reads the first sector of every song, which takes about half a second each. The list holds up to 64 entries. Sample files count as entries but are not shown."
+    "The number at the beginning of a line is the length of the file on the disk, as in the directory: sectors of 256 bytes with DOS 3.3, blocks of 512 bytes with ProDOS. For <code>MP8S</code> it does not include the separate samples. <code>MP8S</code> marks a song for MP8 with separate sample files, <code>MP8C</code> a compressed one that contains its samples, and <code>ALF</code> an original ALF song. On the right is the memory the song was made for. To find this out, the player reads the first sector of every song, which takes about half a second each. The list holds up to 64 entries. Sample files count as entries but are not shown."
 )
 d.p(
     "<b>Clock and description.</b> While a song with samples plays, the status line shows the elapsed time and the length. Below it are up to four lines that describe the song, for example its author or instruments. They stay until another song is loaded. Songs made by older converters have neither, but play as before."
@@ -265,7 +265,7 @@ for x, t in COL:
 for c in range(3):
     bar(c, 24, 34, "$0000", "system area, screen", T0)
     bar(c, 58, 44, "$0900", "playback program, tables", T2)
-bar(0, 102, 96, "$2500", ["song and samples", "124 pages"], T3)
+bar(0, 102, 96, "$2500", ["song and samples", "123 pages"], T3)
 bar(0, 198, 34, "$9D00", "directory, disk buffer", T1)
 bar(0, 232, 36, "$A400", "loader, assignment", T2)
 bar(0, 268, 36, "$B000", "menu", T2)
@@ -291,7 +291,7 @@ d.p(
     "<b>64 KB.</b> The language card area from $D000 appears twice. One bank holds samples, the other the menu, in AMP also the playback program. The part above $F100 is always visible and switches between them."
 )
 d.p(
-    "<b>48 KB.</b> Without a language card, the loader and the menu move to the end of main memory. The disk contains the program once, together with a list of the bytes that differ at the new addresses. The start program applies this list. MP8.MC has 124 pages for songs there; the converter uses only 120, so that earlier versions can play the songs, too. AMP loads songs to the same place and has at least as much room."
+    "<b>48 KB.</b> Without a language card, the loader and the menu move to the end of main memory. The disk contains the program once, together with a list of the bytes that differ at the new addresses. The start program applies this list. MP8.MC has 123 pages for songs there; the converter uses only 120, so that earlier versions can play the songs, too. AMP loads songs to the same place and has at least as much room."
 )
 d.p(
     "<b>128 KB.</b> The auxiliary memory of the IIe has the same addresses as the main memory. The pages with events are divided between both halves. The samples outside the language card are stored in both, so they can be played no matter which half is switched on. The playback program switches only when it moves on to another page of events, inside the time slots that this change needs anyway. The spacing of the sample values therefore stays at 74 cycles."
@@ -315,7 +315,7 @@ d.fig(
     g, "A disk without DOS. Its directory is that of a normal DOS 3.3 data disk; the first four tracks contain the player."
 )
 d.p(
-    "New disks contain DOS 3.3, a start menu and the players as files. A disk can also start a player without DOS from the first four tracks, which leaves up to 52 sectors more for music; <code>mc16werkzeug.py neu … ohne-dos</code> creates it."
+    "New disks contain DOS 3.3, a start menu and the players as files. A disk can also start a player without DOS from the first four tracks, which leaves 44 sectors more for music; <code>mc16werkzeug.py neu … ohne-dos</code> creates it."
 )
 d.h3("Disk without DOS")
 d.p(
@@ -323,7 +323,7 @@ d.p(
 )
 d.h3("Disk with DOS 3.3")
 d.p(
-    "Tracks 0 to 2 contain DOS 3.3. The Applesoft program <code>HELLO</code> shows the start menu, and the players are normal binary files, <code>MP8.MC</code> and <code>AMP</code>, started from the menu or with <code>BRUN MP8.MC</code> and <code>BRUN AMP</code>. The menu has a variable for each player that says whether it is on the disk; the PC tools set it. All files can be copied, renamed and deleted with the usual programs, for example FID. An empty disk with both players has 411 free sectors (102 KB); MP8.MC needs 55 sectors and AMP 26. <code>ALFMUSIC.dsk</code> and <code>ALFMP8.dsk</code> use the same players. DOS loads them to $4000, where the program contains the same data as the four tracks. The start program also rebuilds the decoding table that the controller ROM otherwise creates when booting. Then both versions work alike. DOS is overwritten, so ESC boots the disk again, which leads back to the menu."
+    "Tracks 0 to 2 contain DOS 3.3. The Applesoft program <code>HELLO</code> shows the start menu, and the players are normal binary files, <code>MP8.MC</code> and <code>AMP</code>, started from the menu or with <code>BRUN MP8.MC</code> and <code>BRUN AMP</code>. The menu has a variable for each player that says whether it is on the disk; the PC tools set it. All files can be copied, renamed and deleted with the usual programs, for example FID. An empty disk with both players has 409 free sectors (102 KB); MP8.MC needs 56 sectors and AMP 27. <code>ALFMUSIC.dsk</code> and <code>ALFMP8.dsk</code> use the same players. DOS loads them to $4000, where the program contains the same data as the four tracks. The start program also rebuilds the decoding table that the controller ROM otherwise creates when booting. Then both versions work alike. DOS is overwritten, so ESC boots the disk again, which leads back to the menu."
 )
 d.h3("Disk for songs only")
 d.p(
@@ -383,7 +383,7 @@ d.table(
     widths=[56, 44],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4, and an Apple II+ with 64 KB. For version 1.5 this includes the start menu, “continue”, stopping with a key, the way back to the menu and to BASIC, and copying with FID and COPYA. The versions for ProDOS and the demo disks have been confirmed as well. The division into MP8.MC 1.6 and AMP 1.0 has only been tested in the emulator. The start from a controller in a slot other than 6 has not been tested."
+    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4, and an Apple II+ with 64 KB. For version 1.5 this includes the start menu, “continue”, stopping with a key, the way back to the menu and to BASIC, and copying with FID and COPYA. The versions for ProDOS and the demo disks have been confirmed as well. MP8.MC 1.6 and AMP 1.0, the first versions as two programs, have been confirmed, too. The lengths in the list (versions 1.7 and 1.1) have only been tested in the emulator. The start from a controller in a slot other than 6 has not been tested."
 )
 
 d.h2("Files in the repository")

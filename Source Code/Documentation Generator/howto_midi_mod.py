@@ -53,7 +53,7 @@ def make(lang):
     P('The second command must answer with a version number that begins with 3. On Windows, type <code>py</code> instead of <code>python3</code> in all commands.','Der zweite Befehl muss mit einer Versionsnummer antworten, die mit 3 beginnt. Unter Windows schreibt man in allen Befehlen <code>py</code> statt <code>python3</code>.')
     H3('Step 2: Create a disk','Schritt 2: Diskette anlegen')
     cmd('python3 mc16werkzeug.py neu ../Disks/MYSONGS.dsk'+L(' en',''))
-    P('The disk is bootable and already contains DOS 3.3, a start menu and the players MP8.MC and AMP. It has 410 free sectors (102 KB). (<i>neu</i> = new; <code>en</code> selects English screen texts, without it they are German.)','Die Diskette ist startfähig und enthält bereits DOS 3.3, ein Startmenü und die Player MP8.MC und AMP. Frei sind 411 Sektoren (102 KB). Mit <code>en</code> am Ende des Befehls zeigt der Player englische Texte.')
+    P('The disk is bootable and already contains DOS 3.3, a start menu and the players MP8.MC and AMP. It has 408 free sectors (102 KB). (<i>neu</i> = new; <code>en</code> selects English screen texts, without it they are German.)','Die Diskette ist startfähig und enthält bereits DOS 3.3, ein Startmenü und die Player MP8.MC und AMP. Frei sind 409 Sektoren (102 KB). Mit <code>en</code> am Ende des Befehls zeigt der Player englische Texte.')
     H3('Step 3: Convert the MIDI file','Schritt 3: MIDI-Datei umwandeln')
     cmd('python3 mc16konv.py ../Music/AXEL_F.MID --disk ../Disks/MYSONGS.dsk -o ../Files')
     P('The program answers in German (long lines are wrapped here):','Das Programm antwortet (lange Zeilen sind hier umbrochen):')
@@ -64,7 +64,7 @@ def make(lang):
    Text: LEAD SYNTH, LEAD ECHO, MARIMBA, MARIMBA|2, VIBES, SYNTHBASS,
      PERCUSSION, HIHATS
    komprimiert mit Samples: 20404 Bytes
-../Disks/MYSONGS.dsk: '''+L('329','330')+''' Sektoren frei''')
+../Disks/MYSONGS.dsk: '''+L('327','328')+''' Sektoren frei''')
     d.table([L('Output','Ausgabe'),L('Meaning','Bedeutung')],[
      ['<code>6 Stimmen (MMLLRR)</code>',L('six square-wave voices: two in the middle, two left, two right','sechs Rechteckstimmen: zwei in der Mitte, zwei links, zwei rechts')],
      ['<code>3 Sample-Spuren</code>',L('three sample tracks, one per card; here for bass drum, hi-hat and tom','drei Sample-Spuren, eine je Karte; hier für Bassdrum, Hi-Hat und Tom')],
@@ -74,7 +74,7 @@ def make(lang):
      ['<code>64 verdoppelte Noten</code>',L('64 notes were played twice at the same time and are used once','64 Noten waren gleichzeitig doppelt vorhanden und werden einmal gespielt')],
      ['<code>Text: …</code>',L('description that the player shows while the song plays, here the track names of the file; | separates the lines','Beschreibung, die der Player beim Abspielen zeigt, hier die Spurnamen der Datei; | trennt die Zeilen')],
      ['<code>komprimiert … 20404 Bytes</code>',L('song and samples are packed into one file; the player unpacks it while loading','Song und Samples stehen gepackt in einer Datei; der Player entpackt sie beim Laden')],
-     ['<code>'+L('329','330')+' Sektoren frei</code>',L('free sectors on the disk','freie Sektoren auf der Diskette')]],L('How to read the output.','So liest man die Ausgabe.'),widths=[36,64])
+     ['<code>'+L('327','328')+' Sektoren frei</code>',L('free sectors on the disk','freie Sektoren auf der Diskette')]],L('How to read the output.','So liest man die Ausgabe.'),widths=[36,64])
     H3('Step 4: Convert the module','Schritt 4: Modul umwandeln')
     cmd('python3 mc16konv.py ../Music/6BEAT.MOD --disk ../Disks/MYSONGS.dsk -o ../Files')
     d.pre('''SONG 6BEAT: 192 s, 3 Stimmen (RLR), 3 Sample-Spuren, 37792 Bytes,
@@ -88,7 +88,7 @@ def make(lang):
    Text: BY 4-MAT OF ANARCHY|BASSGUITAR, FLEET-SNARE1, HIHAT20,|
      FBASSDRUM, FILTERMAJ, FILTERMIN,|ENSAMBLECHORD1, ENSAMBLECHORD2,
    komprimiert mit Samples: 17321 Bytes
-../Disks/MYSONGS.dsk: '''+L('260','261')+''' Sektoren frei''')
+../Disks/MYSONGS.dsk: '''+L('258','259')+''' Sektoren frei''')
     P('A module brings its own sounds. Modules in the formats S3M, XM and OctaMED (<code>.med</code>) are converted with the same command. The converter looks at each instrument and decides whether it stays a recorded sound (<code>Sample</code>) or becomes a square wave (<code>Ton</code>, tone):','Ein Modul bringt seine Klänge selbst mit. Module der Formate S3M, XM und OctaMED (<code>.med</code>) wandelt derselbe Befehl um. Der Konverter entscheidet für jedes Instrument, ob es ein aufgenommener Klang bleibt (<code>Sample</code>) oder ein Rechteckton wird (<code>Ton</code>):')
     d.table([L('Instrument','Instrument'),L('Name in the module','Name im Modul'),L('Becomes','Wird zu')],[
      ['1','bassguitar',L('square wave','Rechteckton')],['2','fleet-snare1','Sample'],['3','hihat20','Sample'],['4','fbassdrum','Sample'],['5, 6','filtermaj, filtermin',L('square wave','Rechteckton')],['7, 8','ensamblechord1, ensamblechord2',L('square wave','Rechteckton')],['10, 11, 12','artofnoise, panpipe, longsynth',L('square wave','Rechteckton')]],L('Instruments of 6BEAT.MOD. The three drums need four sample files because one is played at two pitches.','Instrumente von 6BEAT.MOD. Die drei Trommeln brauchen vier Sample-Dateien, weil eine in zwei Tonhöhen gespielt wird.'),widths=[20,46,34])
@@ -106,12 +106,12 @@ def make(lang):
     H3('Step 7: Check the disk','Schritt 7: Diskette prüfen')
     cmd('python3 mc16werkzeug.py liste ../Disks/MYSONGS.dsk')
     d.pre('  '+L('5','4')+''' Sektoren  HELLO
- 55 Sektoren  MP8.MC
- 26 Sektoren  AMP
+ 56 Sektoren  MP8.MC
+ 27 Sektoren  AMP
  81 Sektoren  SONG AXEL_F
  69 Sektoren  SONG 6BEAT
  15 Sektoren  M:AXEL_F
-'''+L('245','246')+' Sektoren frei')
+'''+L('243','244')+' Sektoren frei')
     P('<code>HELLO</code> is the start menu. <code>MP8.MC</code> plays the files <code>SONG</code>, <code>AMP</code> the files <code>M:</code>. Every song is one file that contains its samples. (<i>liste</i> = list) Players from before MP8 V1.2 cannot read these files. For them, add <code>--getrennt</code> (separate) in steps 3 and 4: the samples then become files of their own.','<code>HELLO</code> ist das Startmenü. <code>MP8.MC</code> spielt die Dateien <code>SONG</code>, <code>AMP</code> die Dateien <code>M:</code>. Jeder Song ist eine Datei, die ihre Samples enthält. Player vor MP8 V1.2 können diese Dateien nicht lesen. Für sie hängst du in den Schritten 3 und 4 <code>--getrennt</code> an, dann werden die Samples eigene Dateien.')
     # 4
     H('Bring the disk to the Apple','Die Diskette zum Apple bringen')
@@ -129,7 +129,7 @@ def make(lang):
     d.fig(g,L('Arrangement for three cards. If your cables are the other way round, press P in the player.','Anordnung für drei Karten. Sind deine Kabel andersherum angeschlossen, drücke im Player P.'))
     H3('Step 9: Start the player','Schritt 9: Player starten')
     P('Insert the disk in drive 1 and switch the Apple on. A menu appears; RETURN starts MP8.MC. The player finds out how much memory there is and shows the list:','Lege die Diskette in Laufwerk 1 und schalte den Apple ein. Ein Menü erscheint, RETURN startet MP8.MC. Der Player stellt fest, wie viel Speicher da ist, und zeigt die Liste:')
-    scr=['MP8.MC V1.6 (2026) VMM               64K',L('CARDS 3   SLOT 234  DISK S6 D1 CONT NO','KARTEN 3  SLOT 234  DISK S6 D1 FORT NEIN'),L('O:OPTIONS  L:READ DISK  A:AMP  ESC:QUIT','O:OPTIONEN  L:LESEN  A:AMP  ESC:NEUSTART'),'-'*40,'','     MP8C   AXEL_F                  64K','     MP8C   6BEAT                   64K','','','','-'*40,L(' PLAYING 0:15 / 2:30  ANY KEY STOPS',' SPIELT  0:15 / 2:30  JEDE TASTE STOPPT'),'LEAD SYNTH, LEAD ECHO, MARIMBA, MARIMBA','2, VIBES, SYNTHBASS, PERCUSSION, HIHATS']
+    scr=['MP8.MC V1.7 (2026) VMM               64K',L('CARDS 3   SLOT 234  DISK S6 D1 CONT NO','KARTEN 3  SLOT 234  DISK S6 D1 FORT NEIN'),L('O:OPTIONS  L:READ DISK  A:AMP  ESC:QUIT','O:OPTIONEN  L:LESEN  A:AMP  ESC:NEUSTART'),'-'*40,'','  81 MP8C   AXEL_F                  64K','  69 MP8C   6BEAT                   64K','','','','-'*40,L(' PLAYING 0:15 / 2:30  ANY KEY STOPS',' SPIELT  0:15 / 2:30  JEDE TASTE STOPPT'),'LEAD SYNTH, LEAD ECHO, MARIMBA, MARIMBA','2, VIBES, SYNTHBASS, PERCUSSION, HIHATS']
     d.screen(scr,5,L('The player with the new disk while AXEL_F plays (redrawn from the emulator, blank lines shortened).','Der Player mit der neuen Diskette, während AXEL_F spielt (nach dem Emulator gezeichnet, Leerzeilen gekürzt).'))
     P('The settings for three cards in slots 2, 3 and 4 are already correct after starting. Otherwise press <b>K</b> for the number of cards and <b>S</b> for the first slot. <b>O</b> shows all settings on a page of their own.','Die Einstellung für drei Karten in den Slots 2, 3 und 4 ist nach dem Start schon richtig. Sonst wählt <b>K</b> die Anzahl der Karten und <b>S</b> den ersten Slot. <b>O</b> zeigt alle Einstellungen auf einer eigenen Seite.')
     H3('Step 10: Test the cards','Schritt 10: Karten testen')
