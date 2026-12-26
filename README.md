@@ -16,6 +16,7 @@ hardware. It also plays original ALF songs and converts MIDI files and tracker m
 | [`Dokumentation`](Dokumentation) | five PDF documents in English |
 | [`Schematics`](Schematics) | circuit and board of the card |
 | [`ALF Manuals`](ALF%20Manuals) | original manual |
+| [`Archiv`](Archiv) | earlier states of the project as ZIP files |
 
 ## Quick start
 
