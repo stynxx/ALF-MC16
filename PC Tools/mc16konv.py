@@ -133,6 +133,7 @@ class Stueck:
         s.gespart = False  # has sparen() already been used?
         s.anschlag = []
         s.quellen = {}
+        s.sampletitel = {}
         s.raster = []
 
     def ereignisse(s, raster, stufe, anker):
@@ -183,6 +184,7 @@ class Stueck:
         return E
 
 
+SAMPLESEITEN = {48: 45, 64: 75, 128: 85}  # pages for the samples of a module, by computer
 STUFEN = [(0.011, 3), (0.011, 5), (0.016, 6), (0.022, 7), (0.03, 9), (0.04, 12), (0.055, 16), (0.08, 24)]
 
 
@@ -879,6 +881,32 @@ def stimmen_teilen(S, kan, nv, akt, hoch, seite, muster):
     return neu, (weg, kurz, echos, len(N))
 
 
+def teile_seiten(kand, wert, budget, streichen=True):
+    """Distribute `budget` pages to the samples kand, the most valuable pages first. wert: value of every page of a sample.
+    streichen: samples may be left out. Returns {sample: pages}"""
+    while True:
+        n = {k: min(2, len(wert[k])) for k in kand}
+        while sum(n.values()) < budget:
+            m = [k for k in kand if n[k] < len(wert[k])]
+            if not m:
+                break
+            n[max(m, key=lambda k: wert[k][n[k]])] += 1
+        # a sample that would be heard only in part, although it goes on loudly, is worse than none
+        arm = [k for k in kand if n[k] < min(5, len(wert[k])) and sum(wert[k][: n[k]]) < 0.4 * sum(wert[k])]
+        if not arm or len(kand) <= 3 or not streichen:
+            return n
+        kand.remove(min(arm, key=lambda k: sum(wert[k])))
+
+
+def kuerze_sample(ganz, seiten, fein):
+    """The first pages of a sample, faded out at the end"""
+    x = ganz[: 256 * seiten]
+    w = min(len(x) // 2, int(0.05 * RATE)) if len(x) < len(ganz) else min(60, len(x) // 4)
+    if fein and len(x) < 0.7 * len(ganz):  # e.g. a cymbal: let it fade instead of cutting it
+        return [y * (1 - j / len(x)) ** 1.5 for j, y in enumerate(x)]
+    return [y * min(1, (len(x) - j) / w) for j, y in enumerate(x)]
+
+
 def aus_mod(pfad, o):
     M = tracker.lies(open(pfad, "rb").read())
     I = M["ins"]
@@ -994,7 +1022,8 @@ def aus_mod(pfad, o):
                 st.gestimmt = getattr(st, "gestimmt", []) + [f"{i} ({-100*d:+.0f})"]
     # ---- Select and convert samples: frequent ones first, while there is room ----
     kurz = "".join(c for c in st.titel if c.isalnum())[:3].ljust(3, "X")
-    if o.system != 64:  # other samples than the version for 64K
+    voll_ = getattr(o, "ungekuerzt", False)  # for the editor: whole samples, they are shortened when the song is exported
+    if o.system != 64 and not voll_:  # other samples than the version for 64K
         kurz = kurz[:2] + {48: "4", 128: "8"}[o.system]
     fein = M["art"] != "MOD"
     voll = defaultdict(list)  # instrument -> usual volume of the loud strokes
@@ -1042,14 +1071,14 @@ def aus_mod(pfad, o):
     lang = {}
     zischt = set()
     for k in zahl:
-        x = umrechnen(I[k[0]]["pcm"], rate[k], k[2], min(0.8, dauer[k] + 0.02))
+        x = umrechnen(I[k[0]]["pcm"], rate[k], k[2], min(2.6 if voll_ else 0.8, dauer[k] + 0.02))
         while len(x) > 256 and max(map(abs, x[-256:])) < 0.03 * max(map(abs, x)):
             x = x[:-256]  # silence at the end
-        if k[3] and len(x) > 768:  # the quiet version may be shorter
+        if k[3] and len(x) > 768 and not voll_:  # the quiet version may be shorter
             x = x[: max(768, int(0.6 * len(x)) // 256 * 256)]
             x = [y * min(1, 1.6 * (1 - j / len(x))) for j, y in enumerate(x)]
         if fein and rauschen(x):  # cymbals: 0.37 s that fade away have to do
-            n = min(len(x), 5120)
+            n = len(x) if voll_ else min(len(x), 5120)
             x = [y * (1 - j / n) ** 1.2 for j, y in enumerate(x[:n])]
             zischt.add(k)
         if len(x) >= 8 and any(x):
@@ -1070,18 +1099,7 @@ def aus_mod(pfad, o):
                 mehr = [k for k in kand if k not in erste]
                 kand = sorted(erste, key=kand.index) + [k for n, k in enumerate(mehr) if sum(q[0] == k[0] for q in mehr[:n]) < 2]
             kand = kand[: min(12, hoechstens(fein))]
-        while True:
-            n = {k: min(2, len(wert[k])) for k in kand}
-            while sum(n.values()) < budget:
-                m = [k for k in kand if n[k] < len(wert[k])]
-                if not m:
-                    break
-                n[max(m, key=lambda k: wert[k][n[k]])] += 1
-            # a sample that would be heard only in part, although it goes on loudly, is worse than none
-            arm = [k for k in kand if n[k] < min(5, len(wert[k])) and sum(wert[k][: n[k]]) < 0.4 * sum(wert[k])]
-            if not arm or len(kand) <= 3:
-                return n
-            kand.remove(min(arm, key=lambda k: sum(wert[k])))
+        return teile_seiten(kand, wert, budget)
 
     # loudness of the tones: full level of the card for ref, times 0.42
     ref = max([max(h) * max(1, I[i]["vol"]) / 64 for i, (_, h, _, _) in ton.items()] or [1]) or 1
@@ -1092,12 +1110,7 @@ def aus_mod(pfad, o):
         mxs = max(spitze.values(), default=1) or 1
         roh = {}
         for k in n:
-            x = lang[k][: 256 * n[k]]
-            w = min(len(x) // 2, int(0.05 * RATE)) if len(x) < len(lang[k]) else min(60, len(x) // 4)
-            if fein and len(x) < 0.7 * len(lang[k]):  # e.g. a cymbal: let it fade instead of cutting it
-                x = [y * (1 - j / len(x)) ** 1.5 for j, y in enumerate(x)]
-            else:
-                x = [y * min(1, (len(x) - j) / w) for j, y in enumerate(x)]
+            x = kuerze_sample(lang[k], n[k], fein)
             p = min(1, spitze[k] / mxs)
             p = max(0.2, p) if fein else 0.35 + 0.65 * p
             if k in zischt:  # drums may be louder than in the module, but not a noise that goes on
@@ -1105,7 +1118,7 @@ def aus_mod(pfad, o):
             roh[k] = (x, (max(map(abs, x)) or 1) / p)
         return roh
 
-    roh = schneide({48: 45, 64: 75, 128: 85}[o.system])
+    roh = schneide(10**6 if voll_ else SAMPLESEITEN[o.system])
     ersatz = {}
     for k in zahl:
         if k not in roh:
@@ -1150,6 +1163,8 @@ def aus_mod(pfad, o):
         st.info.append(f"{leise} leise Sample-Echos weggelassen")
     st.samples = [f"{kurz}{n+1:02d}" for n in range(len(roh))]
     nr = {k: n for n, k in enumerate(roh)}
+    name = lambda k: "+".join(map(name, k[1:])) if k[0] == "mix" else f"{k[0]} {I[k[0]]['name'].strip()}".strip()
+    st.sampletitel = {st.samples[n]: name(k) for k, n in nr.items()}
     for k, n in nr.items():
         x, g = roh[k]
         st.daten[st.samples[n]] = mw.sample_datei(kodiere(x, g))
@@ -1321,7 +1336,7 @@ def aus_mod(pfad, o):
         ld = ll = None
         for t, d, l, neu, i in S[c]:
             if l and (neu or not ll):
-                st.anschlag.append((t, v, i))
+                st.anschlag.append((t, v, f"{i}+" if isinstance(c, tuple) and c[0] == "x" else i))
             if M["art"] != "MOD" and ld and d and not neu and abs(d / ld - 1) < 0.008:
                 d = ld  # vibrato and slides of less than 14 cents need much memory and are hardly heard
             if d and d != ld and l:
@@ -1507,18 +1522,24 @@ def wav(f, samples, pfad):
 
 
 # ---------------- Command line ----------------
+def mache(f, o, zusatz=4):
+    """Make a piece with f(). zusatz: at most so many free voices play extra waves"""
+    o.zusatz = 0 if o.einfach else zusatz
+    st = f()
+    if o.oktave:  # all square-wave voices, within the range of the card
+        st.ton = [(t, v, max(356, min(63600, round(d / 2**o.oktave)))) for t, v, d in st.ton]
+    if o.titel:
+        st.titel = sauber(o.titel)[:30]
+    if o.text is not None:
+        st.text = [zeile(x)[:40] for x in o.text.split("|")][:4]
+    return st
+
+
 def baue(f, o):
     """Make a piece with f() and fit it into the memory of o.system: (Stueck, result of packe)"""
+
     def bau(zusatz=4):
-        """zusatz: at most so many free voices play extra waves"""
-        o.zusatz = 0 if o.einfach else zusatz
-        st = f()
-        if o.oktave:  # all square-wave voices, within the range of the card
-            st.ton = [(t, v, max(356, min(63600, round(d / 2**o.oktave)))) for t, v, d in st.ton]
-        if o.titel:
-            st.titel = sauber(o.titel)[:30]
-        if o.text is not None:
-            st.text = [zeile(x)[:40] for x in o.text.split("|")][:4]
+        st = mache(f, o, zusatz)
         return st, packe(st, o.system)
 
     st, p = bau()

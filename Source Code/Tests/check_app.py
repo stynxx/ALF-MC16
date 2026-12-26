@@ -51,7 +51,7 @@ def check():
         song, log = os.path.join(tmp, f"{i}.vme"), log + "e"
         o = os.path.join(tmp, "o" + str(i))
         os.makedirs(o)
-        for args in (["vme", log, song, source], ["export", log, song, o, "64", "1"]):  # import and export of the editor
+        for args in (["vme", log, song, source, ",".join(["Instrument"] * 16)], ["export", log, song, o, "64", "1"]):  # import and export of the editor
             r = subprocess.run([exe(NAMES[1]), "--worker", *args], timeout=300).returncode
             with open(log, encoding="utf-8") as f:
                 text = f.read()

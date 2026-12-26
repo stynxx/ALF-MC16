@@ -438,7 +438,13 @@ d.table(
 
 d.h2("The VMM Editor and files .VME")
 d.p(
-    "VMM Editor in the folder <code>Apps</code> shows a song as notes. The converter first makes timelines of tones and volumes for every voice, independent of the memory (section 7). The editor takes them at this point, so that all notes and envelopes are still there. <code>PC Tools/vme.py</code> turns them into notes and back. An unchanged piece gives the same notes as the converter; single volume steps may lie one step of the time grid apart, because the editor counts in whole microseconds."
+    "VMM Editor in the folder <code>Apps</code> shows a song as notes. The converter first makes timelines of tones and volumes for every voice, independent of the memory (section 7). The editor takes them at this point, so that all notes and envelopes are still there. <code>PC Tools/vme.py</code> turns them into notes and back. The import shortens nothing: samples have their full length, and all extra voices are there. Only the export fits the song into the memory of 48, 64 or 128 KB, by the same rules as the converter: shorter samples, no extra voices, coarser fades, and as the last means a shorter song."
+)
+d.p(
+    "<b>Instruments.</b> Every instrument has one envelope. An imported source becomes one instrument; if some of its notes have a clearly different course, they get instruments of their own (B, C). Extra voices are marked with +. The envelope shown is the typical one. As long as nobody edits it, every note keeps its original course, so an unchanged piece gives the same notes as the converter. After an edit the envelope applies to all notes of the instrument."
+)
+d.p(
+    "<b>Loudness.</b> The volume steps of the card are nearly logarithmic; 32 steps are a factor of 2. The editor therefore adds: envelope of the instrument (255 = peak), loudness of the note, and volume curve of the voice (from +32 down to -192, which means silence). The player has no volume for samples. The export calculates the envelope into the sample data, and makes a copy of the sample for every loudness that occurs, in steps of a factor of 2."
 )
 d.p(
     "A file <code>.VME</code> is a ZIP archive with <code>song.json</code> and the samples as WAV files with 16 bits. Times are microseconds from the start of the song."
@@ -446,15 +452,16 @@ d.p(
 d.table(
     ["Entry in song.json", "Meaning"],
     [
-        ["<code>vme</code>", "version of the format, 1"],
+        ["<code>vme</code>", "version of the format, 2; files of version 1 (VMM Editor 1.0) can still be read"],
         ["<code>titel, text</code>", "title and up to four lines of description"],
-        ["<code>karten, system</code>", "number of cards; computer the samples were made for (48, 64 or 128)"],
+        ["<code>karten</code>", "number of cards"],
         ["<code>stereo, spuren</code>", "side (L, M, R) of every voice, the most important one first, and of every sample track"],
         ["<code>ende</code>", "length of the song"],
         ["<code>teile, raster</code>", "places at which the song may be divided into sections, in several choices; grid of the original"],
-        ["<code>quellen</code>", "instruments: number and name (MIDI: channel and number of the program)"],
-        ["<code>noten</code>", "notes: voice, start, length, instrument, accuracy on the grid, tones as [time, divisor], volumes as [time, 0 to 255]; the times count from the start of the note"],
-        ["<code>samples, schlaege</code>", "names of the samples in the order of the WAV files; strokes: track, start, name"],
+        ["<code>instrumente</code>", "number, name, colour, envelope as [time, 0 to 255], fade at the end, sample or null, edited, extra voice, envelope as imported"],
+        ["<code>kennlinien</code>", "volume curves: v (voice) or k (sample track), its number, points as [time, steps]"],
+        ["<code>noten</code>", "notes: voice, start, length, instrument, loudness, accuracy on the grid, tones as [time, divisor], original volumes as [time, 0 to 255] or null; the times count from the start of the note"],
+        ["<code>samples, schlaege</code>", "names of the samples in the order of the WAV files; strokes: track, start, instrument, loudness in steps"],
     ],
     "Content of a file .VME.",
     widths=[26, 74],

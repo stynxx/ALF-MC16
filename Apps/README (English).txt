@@ -1,4 +1,4 @@
-VMM Disk Studio 3.1 and VMM Editor 1.0.1     (2026) VMM - Vintage Micro Music
+VMM Disk Studio 3.1 and VMM Editor 1.1       (2026) VMM - Vintage Micro Music
 ==========
 Earlier names: MC16 Disk Studio, VMM Studio.
 For macOS, Windows and Linux.
@@ -113,15 +113,15 @@ the old version stays next to it as ".dsk.bak".
 -------------
 Open a file or drop it on the window:
   - MIDI, modules (MOD, S3M, XM, MED) and ALF songs (.alf). A dialog asks for
-    the computer, the number of cards and the sound.
+    the number of cards and the sound. Nothing is shortened here.
   - .VME: your work in the format of the editor. Save in this format to
     continue later.
   - .bin: finished songs for MP8 (MP8C, MP8S). The samples of an MP8S song must
     be in the same folder. Such files contain only tones and volumes: notes
     and envelopes are reconstructed. Better use the original music file.
 
-Every voice is a lane, every bar a note. It shows the name of the tone and
-the envelope; "~" means that the tone changes within the note (arpeggio,
+Every voice is a lane, every bar a note. It shows the name of the tone, the
+instrument and the volume; "~" means that the tone changes within the note (arpeggio,
 slide). The sample tracks are below.
   Click          select; with Shift several; from empty space draw a frame
   Drag           move, also to another voice; at the right end: length
@@ -131,17 +131,29 @@ slide). The sample tracks are below.
   Delete, Space  delete; play from the cursor
   Ctrl or Cmd    with the mouse wheel: zoom; with C, X, V, Z, A as usual;
                  with I: select all notes with this instrument
-At the left: side of the voice (dot on the line), M mute, S solo.
-At the right: tone, start, length, loudness and envelope. Drag the points of
-the envelope; a double click adds one, the right mouse button removes one.
-"Envelope applies to" chooses the selected notes, or all notes of the
-instrument or of the voice.
+At the left: side of the voice (L, M, R as a menu), loudspeaker (mute), S (only
+this voice).
+
+Instruments: the list at the top right contains all instruments, tones and
+samples, each with its colour. A double click opens the window of an instrument
+with its envelope, which applies to all of its notes. As long as you do not
+change it, every imported note keeps its exact course. Samples have an envelope
+as well; the export calculates it into the sample. "Assign" gives the selected
+instrument to the selected notes, "New" makes a copy, a new tone or a new
+sample instrument. Instruments with "+" are extra voices for a fuller sound.
+
+Volume curves: the line below each voice changes its volume in the course of the
+song. A click sets a point, drag it to move it, the right mouse button removes
+it. Sample tracks have only steps of half and double loudness, and every step
+needs memory of its own.
 
 A voice plays only one note at a time: a note ends at the latest where the
 next one starts.
 
-"Memory" shows whether the song fits into 48K, 64K and 128K. The value is
-calculated in the background after each change.
+"Memory" shows how many pages the song needs with 48K, 64K and 128K, and which
+computer can play the whole song. The value is calculated in the background
+after each change. Only the export fits the song into the memory: shorter
+samples, no extra voices, coarser fades, and as the last means a shorter song.
 "Export" writes songs for MP8 (MP8C or MP8S). VMM Disk Studio puts them on a
 disk with "Load files".
 
