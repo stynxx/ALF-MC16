@@ -694,7 +694,7 @@ class Fenster(QMainWindow):
 
     def waehle_aus(s, W):
         s.spuren.wahl = set(W)
-        s.spuren.viewport().update()
+        s.spuren.male_neu()
         s.zeige_wahl()
 
     def waehle_gleiche(s):
@@ -932,7 +932,7 @@ class Fenster(QMainWindow):
             return s.aendere(lambda x: (x.stereo if art == "v" else x.spuren).__setitem__(n, neu))
         M = S.stumm if k == "stumm" else S.solo
         M ^= {(art, n)}
-        S.viewport().update()
+        S.male_neu()
         if s.spieler.p:
             s.spiele(True)
 

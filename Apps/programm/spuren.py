@@ -4,7 +4,7 @@ tracks. The view changes nothing by itself: it reports what the user wants, and 
 from bisect import bisect_left, bisect_right
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPolygonF
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import QAbstractScrollArea, QToolTip
 
 import texte
@@ -32,6 +32,7 @@ class Spuren(QAbstractScrollArea):
 
     def __init__(s):
         super().__init__()
+        s.bild = None  # the drawn content
         s.song = None
         s.wahl = set()
         s.massstab = 60.0  # pixels per second
@@ -60,7 +61,7 @@ class Spuren(QAbstractScrollArea):
                 if n.q not in s.farbe:
                     s.farbe[n.q] = QColor(FARBEN[len(s.farbe) % len(FARBEN)])
         s.leisten()
-        s.viewport().update()
+        s.male_neu()
 
     def spuren(s):
         """[(kind, number, y, height)] of all lanes"""
@@ -96,7 +97,7 @@ class Spuren(QAbstractScrollArea):
         s.leisten()
 
     def scrollContentsBy(s, dx, dy):
-        s.viewport().update()
+        s.male_neu()
 
     def zoome(s, faktor, x=None):
         x = s.viewport().width() / 2 if x is None else x
@@ -104,13 +105,13 @@ class Spuren(QAbstractScrollArea):
         s.massstab = min(3000.0, max(4.0, s.massstab * faktor))
         s.leisten()
         s.horizontalScrollBar().setValue(round(KOPF + t * s.massstab / 1e6 - x))
-        s.viewport().update()
+        s.male_neu()
 
     def ganz(s):
         if s.song:
             s.massstab = max(4.0, (s.viewport().width() - KOPF - 20) * 1e6 / s.song.ende)
             s.leisten()
-            s.viewport().update()
+            s.male_neu()
 
     def zeige_zeit(s, t):
         """scroll so that time t is visible"""
@@ -122,7 +123,7 @@ class Spuren(QAbstractScrollArea):
         s.wo = max(0, min(t, s.song.ende if s.song else 0))
         if folge:
             s.zeige_zeit(s.wo)
-        s.viewport().update()
+        s.viewport().update()  # only the cursor has moved
 
     def fange(s, t):
         """time on the grid of the original"""
@@ -138,8 +139,38 @@ class Spuren(QAbstractScrollArea):
         return (art, n) in s.stumm or bool(s.solo) and (art, n) not in s.solo
 
     # ---- drawing ----
+    def male_neu(s):
+        s.bild = None
+        s.viewport().update()
+
+    def changeEvent(s, e):  # colours of the system
+        s.bild = None
+        super().changeEvent(e)
+
     def paintEvent(s, _):
+        """The picture without the cursor is kept, so that the cursor moves smoothly while the song plays"""
+        if s.bild is None or s.bild.deviceIndependentSize().toSize() != s.viewport().size():
+            d = s.viewport().devicePixelRatioF()
+            s.bild = QPixmap(s.viewport().size() * d)
+            s.bild.setDevicePixelRatio(d)
+            s.male()
         p = QPainter(s.viewport())
+        p.drawPixmap(0, 0, s.bild)
+        x = s.x(s.wo)
+        if s.song and x >= KOPF - 6:
+            f = s.palette().highlight()
+            L = s.spuren()
+            unten = L[-1][2] + L[-1][3] - s.verticalScrollBar().value() if L else LINEAL
+            p.setClipRect(QRectF(KOPF, 0, s.viewport().width(), s.viewport().height()))
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.setPen(QPen(f.color(), 2))
+            p.drawLine(QPointF(x, 0), QPointF(x, unten))
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(f)
+            p.drawPolygon(QPolygonF([QPointF(x - 6, 0), QPointF(x + 6, 0), QPointF(x, 10)]))
+
+    def male(s):
+        p = QPainter(s.bild)
         f = s.palette()
         w, h = s.viewport().width(), s.viewport().height()
         p.fillRect(0, 0, w, h, f.base())
@@ -173,8 +204,6 @@ class Spuren(QAbstractScrollArea):
             c.setAlpha(50)
             p.fillRect(r, c)
             p.drawRect(r)
-        p.setPen(QPen(f.highlight().color(), 2))
-        p.drawLine(QPointF(s.x(s.wo), 0), QPointF(s.x(s.wo), unten))
         p.setClipping(False)
         s.male_koepfe(p, L)
         p.resetTransform()
@@ -320,10 +349,6 @@ class Spuren(QAbstractScrollArea):
             p.drawLine(QPointF(x, LINEAL - 6), QPointF(x, LINEAL))
             p.drawText(QPointF(x + 3, LINEAL - 8), zeittext(t) if schritt >= 1 else f"{t // 60000000}:{t / 1e6 % 60:05.2f}")
             i += 1
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(f.highlight())
-        x = s.x(s.wo)
-        p.drawPolygon(QPolygonF([QPointF(x - 6, 0), QPointF(x + 6, 0), QPointF(x, 10)]))
         p.setClipping(False)
 
     def keyPressEvent(s, e):
@@ -386,7 +411,7 @@ class Spuren(QAbstractScrollArea):
                 s.wahl = {n}
             s.zug = ["laenge" if rand else "bewege", pos.x(), z, 0, 0, False, n] if n in s.wahl else None
         s.gewaehlt.emit()
-        s.viewport().update()
+        s.male_neu()
 
     def mouseMoveEvent(s, e):
         if not s.song:
@@ -410,7 +435,7 @@ class Spuren(QAbstractScrollArea):
                 if y + h > r.top() and y < r.bottom():
                     L = s.V[n] if art == "v" else [(x, s.schlagende(x)) for x in s.K[n]]
                     s.wahl |= {x for x, e in L if x.t < b and e > a}
-            return s.viewport().update()
+            return s.male_neu()
         if not z[5] and abs(pos.x() - z[1]) < 4 and s.spur_bei(pos.y()) == z[2]:
             return
         z[5] = True
@@ -424,7 +449,7 @@ class Spuren(QAbstractScrollArea):
             q = s.spur_bei(pos.y())
             if q and q[0] == z[2][0]:
                 z[4] = q[1] - z[2][1]
-        s.viewport().update()
+        s.male_neu()
 
     def mouseReleaseEvent(s, e):
         z, s.zug = s.zug, None
@@ -435,7 +460,7 @@ class Spuren(QAbstractScrollArea):
                 s.laenge.emit(z[3])
         elif z and z[0] == "rahmen" and z[5]:
             s.gewaehlt.emit()
-        s.viewport().update()
+        s.male_neu()
 
     def mouseDoubleClickEvent(s, e):
         if not s.song or e.position().x() < KOPF or e.position().y() < LINEAL:
