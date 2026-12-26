@@ -1,6 +1,7 @@
-VMM Studio 2.5            (2026) VMM - Vintage Micro Music
+VMM Disk Studio 3.0       (2026) VMM - Vintage Micro Music
 ==========
-Earlier name: MC16 Disk Studio.
+Earlier names: MC16 Disk Studio, VMM Studio.
+For macOS, Windows and Linux.
 Converts MIDI files, modules (MOD, S3M, XM, MED) and ALF songs for the ALF
 MC16 and edits disks for the players MP8.MC (songs with samples) and AMP
 (original ALF songs). The language can be
@@ -10,25 +11,32 @@ switched at the top right (Sprache > English).
 1. Build the app (once)
 -----------------------
 You need Python 3.9 to 3.14 and an internet connection.
-If Python is missing: install it from https://www.python.org/downloads/macos/
+If Python is missing: install it from https://www.python.org/downloads/
+Put this folder in a permanent place, for example "Documents". If you
+downloaded the repository, keep all of it: the app needs the folder
+"PC Tools" next to this one.
 
-  a) Put this folder in a permanent place, for example "Documents". If you
-     downloaded the repository, keep all of it: the app needs the folder
-     "PC Tools" next to this one.
-  b) Open the program "Terminal".
-  c) Type bash and a space, drag the file "build.command" into the
-     Terminal window and press Return.
+macOS    a) Open the program "Terminal".
+         b) Type bash and a space, drag the file "build.command" into the
+            Terminal window and press Return.
+         This builds "VMM Disk Studio.app". You can drag it to "Applications"
+         and then delete this folder. The Terminal is needed because macOS
+         blocks downloaded scripts when they are double-clicked.
+
+Windows  Double-click "build.bat". This builds the folder "VMM Disk Studio"
+         with the program "VMM Disk Studio.exe". Keep that folder together;
+         you can move it. If Windows shows a warning about an unknown
+         publisher: "More info", then "Run anyway".
+
+Linux    Run: bash build.command
+         This builds the folder "VMM Disk Studio" with the program in it.
+         For sound one of paplay, pw-play or aplay is needed.
 
 The script loads the libraries it needs (about 150 MB) into the folder
-".umgebung" and then builds "VMM Studio.app". The rest of your system
-is not changed. You can drag the app to "Applications" and then delete this
-folder.
+".umgebung". The rest of your system is not changed.
 
-The Terminal is needed because macOS blocks downloaded scripts when they are
-double-clicked.
-
-If the build fails: use "Ohne Bauen starten.command" in the same way. The
-program then runs directly, without an app.
+If the build fails: use "start.command" (macOS, Linux) or "start.bat"
+(Windows) in the same way. The program then runs directly, without an app.
 
 
 2. Use
@@ -63,10 +71,6 @@ Settings for the selected file:
   Part         start and end, for example 0:12.5 to 2:30. "here" takes the
                position that is being played.
   Pitch        moves all square-wave tones by whole octaves
-  Low instruments
-               for modules: very low instruments sound thin as square waves.
-               "Automatic" raises them as far as necessary. You can switch
-               this off or set 1 to 3 octaves.
   Fullness     for modules: "fuller" adds free square-wave voices as a
                fifth, octave or chord tone. This needs memory, long pieces get
                shorter. "Simple" leaves them out. "Automatic" uses as many
@@ -90,6 +94,10 @@ older players can read as well.
 The list shows the kind of each song as the player does: MP8C compressed, MP8S
 with separate samples, ALF original ALF song, and 48K, 64K or 128K.
 
+"Load files" puts finished files on the disk without a conversion: exported
+songs and samples (.bin) and ALF songs (.alf). You can also drop them on the
+list. Samples of an MP8S song must be in the same folder as the song.
+
 Songs on the disk can be played, renamed, exported and deleted. Deleting a
 song also removes the samples that no other song needs. "Edit > Undo" takes
 changes back.
@@ -105,7 +113,7 @@ the old version stays next to it as ".dsk.bak".
 - There are two players: MP8.MC plays songs with samples (MP8S, MP8C), AMP
   plays original ALF songs. A new disk gets those that your songs need. You
   can select them above the list of files. If one is missing, the program
-  says so. On the Apple, A and M change between them.
+  says so. Without any tick the disk contains only songs. On the Apple, A and M change between them.
 - New disks contain DOS 3.3, a start menu (HELLO), the players as files
   and your songs. Common programs can copy them. Older disks that start
   MP8 without DOS are converted with "Edit > Convert to a DOS 3.3 disk";
@@ -120,9 +128,11 @@ the old version stays next to it as ".dsk.bak".
   or replaced. Newer ones have the title in files of its own (INTRO).
 - "New" asks for the kind of disk: DOS 3.3 (140 KB, for the Disk II) or
   ProDOS (800 KB, for 3.5-inch drives, hard disks and memory cards, 64K or
-  more). The program opens .dsk, .do, .po, .hdv and .2mg.
-- ProDOS disks can have folders: "Edit > New folder", a double click opens
-  one, ".." leads back. New songs go into the folder that is open. Songs are
+  more). Without the tick "With player and start menu" you get a disk for
+  songs only. It has more space but does not boot: put it into drive 2 and
+  press D in the player. The program opens .dsk, .do, .po, .hdv and .2mg.
+- ProDOS disks can have folders: "New folder", a double click opens one,
+  ".." leads back, "Move" puts files and folders into another folder. New songs go into the folder that is open. Songs are
   always compressed there, and names of ALF songs have at most 15 characters.
 - "Edit > Add the songs of another disk" copies all songs of another image,
   for example of your .dsk files.

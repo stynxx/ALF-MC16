@@ -5,7 +5,8 @@ Thumbs.db
 # copyrighted ROM images for the tests
 *.rom
 
-# created by the build script of the Mac app
+# created by the build script of the apps
 .umgebung/
 .bau/
 *.app/
+Apps/VMM Disk Studio/

@@ -53,9 +53,10 @@ def program(p1=0.30, p2=0.007, p3=0.012, lang="de"):
     return code, re.sub(r"\{([A-Z0-9]+<?)\}(\+\d+)?", sub, src)
 
 
-def boot_message():
-    """Boot sector for disks without DOS: prints a message instead of hanging"""
-    _, code, _, _ = asm6502.assemble("""
+def boot_message(lines=("NO DOS ON THIS DISK.", "BOOT DOS 3.3 FIRST. THEN INSERT THIS", "DISK AND TYPE  RUN HELLO"), mark=b""):
+    """Boot sector for disks without DOS: prints a message instead of hanging. mark: last bytes of the sector"""
+    text = ",".join(map(str, "\r".join(lines).encode("ascii") + b"\0"))
+    _, code, _, _ = asm6502.assemble(f"""
         ORG $0800
         DB 1               ; number of sectors loaded by the ROM
         LDX $2B
@@ -69,6 +70,19 @@ LOOP    LDA TEXT,X
         INX
         BNE LOOP
 STOP    JMP STOP
-TEXT    DB "NO DOS ON THIS DISK.",13,"BOOT DOS 3.3 FIRST. THEN INSERT THIS",13,"DISK AND TYPE  RUN HELLO",0
+TEXT    DB {text}
 """)
-    return code.ljust(256, b"\0")
+    assert len(code) + len(mark) <= 256
+    return code.ljust(256 - len(mark), b"\0") + mark
+
+
+SONG_DISK = {  # message of the disks for songs only
+    "de": ("DISKETTE NUR MIT SONGS, OHNE PLAYER.", "", "EINE DISKETTE MIT MP8.MC ODER AMP", "STARTEN, DIESE IN LAUFWERK 2 LEGEN", "UND D DRUECKEN."),
+    "en": ("THIS DISK CONTAINS ONLY SONGS.", "", "BOOT A DISK WITH MP8.MC OR AMP, PUT", "THIS ONE INTO DRIVE 2 AND PRESS D."),
+}
+
+
+def song_disk(lang):
+    from dos33 import NUR_SONGS
+
+    return boot_message(SONG_DISK[lang], NUR_SONGS)

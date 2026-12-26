@@ -93,11 +93,11 @@ Licence of libxmp:
 ## Not part of the generated files
 
 - **Apple DOS 3.3** and the Apple ROMs. `MIDI2ALF.dsk` and `ALFMUSIC.dsk` therefore need your own DOS 3.3 disk, and the tests need
-  your own ROM images. The disks `ALFMP8.dsk`, `MP8.dsk` and `MC16SONGS.dsk`, the disks in `Demos`, and new disks made with the tools and VMM Studio,
+  your own ROM images. The disks `ALFMP8.dsk`, `MP8.dsk` and `MC16SONGS.dsk`, the disks in `Demos`, and new disks made with the tools and VMM Disk Studio,
   are bootable and contain **DOS 3.3, copyright Apple Computer, Inc.** It is not covered by the licence of this project
   and is included only so that the disks start on historic computers. The player itself does not use DOS while it runs.
 
-- **Apple ProDOS 8.** `MP8.po` and new ProDOS volumes made with the tools and VMM Studio are bootable and contain the start
+- **Apple ProDOS 8.** `MP8.po` and new ProDOS volumes made with the tools and VMM Disk Studio are bootable and contain the start
   blocks, `PRODOS` and `BASIC.SYSTEM` of **ProDOS 2.4.3, copyright Apple Computer, Inc.**, continued by John Brooks
   ([ProDOS-8/ProDOS8-Releases](https://github.com/ProDOS-8/ProDOS8-Releases)). The same applies as for DOS 3.3.
 

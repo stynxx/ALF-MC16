@@ -1,6 +1,7 @@
-VMM Studio 2.5            (2026) VMM - Vintage Micro Music
+VMM Disk Studio 3.0       (2026) VMM - Vintage Micro Music
 ==========
-Früherer Name: MC16 Disk Studio.
+Frühere Namen: MC16 Disk Studio, VMM Studio.
+Für macOS, Windows und Linux.
 Wandelt MIDI-Dateien, Module (MOD, S3M, XM, MED) und ALF-Songs für die
 ALF MC16 um und bearbeitet Disketten für die Player MP8.MC (Songs mit
 Samples) und AMP (originale ALF-Songs).
@@ -10,25 +11,34 @@ Deutsch und Englisch, umschaltbar oben rechts.
 1. App bauen (einmalig)
 -----------------------
 Du brauchst Python 3.9 bis 3.14 und eine Internetverbindung.
-Falls Python fehlt: https://www.python.org/downloads/macos/ installieren.
+Falls Python fehlt: von https://www.python.org/downloads/ installieren.
+Lege diesen Ordner an einen festen Platz, zum Beispiel in "Dokumente". Wer
+das Repository geladen hat, behält es ganz: Die App braucht den Ordner
+"PC Tools" neben diesem.
 
-  a) Diesen Ordner an einen festen Platz legen, zum Beispiel in "Dokumente".
-     Wer das Repository geladen hat, behält es ganz: Die App braucht den
-     Ordner "PC Tools" neben diesem.
-  b) Das Programm "Terminal" öffnen.
-  c) bash und ein Leerzeichen tippen, die Datei "build.command" in das
-     Terminalfenster ziehen und Return drücken.
+macOS    a) Das Programm "Terminal" öffnen.
+         b) bash und ein Leerzeichen tippen, die Datei "build.command" in
+            das Terminalfenster ziehen und Return drücken.
+         Das baut "VMM Disk Studio.app". Du kannst sie nach "Programme"
+         ziehen und diesen Ordner danach löschen. Der Weg über das Terminal
+         ist nötig, weil macOS heruntergeladene Skripte beim Doppelklick
+         sperrt.
+
+Windows  "build.bat" doppelklicken. Das baut den Ordner "VMM Disk Studio"
+         mit dem Programm "VMM Disk Studio.exe". Der Ordner muss
+         zusammenbleiben, du kannst ihn aber verschieben. Warnt Windows vor
+         einem unbekannten Herausgeber: "Weitere Informationen", dann
+         "Trotzdem ausführen".
+
+Linux    Eingeben: bash build.command
+         Das baut den Ordner "VMM Disk Studio" mit dem Programm darin.
+         Für den Ton ist paplay, pw-play oder aplay nötig.
 
 Das Skript lädt die nötigen Bibliotheken (etwa 150 MB) in den Ordner
-".umgebung" und baut dann "VMM Studio.app". Dein übriges System wird
-nicht verändert. Die fertige App kannst du nach "Programme" ziehen. Danach
-darfst du diesen Ordner löschen.
+".umgebung". Dein übriges System wird nicht verändert.
 
-Der Weg über das Terminal ist nötig, weil macOS heruntergeladene Skripte
-beim Doppelklick sperrt.
-
-Klappt das Bauen nicht: genauso "Ohne Bauen starten.command" benutzen.
-Das Programm läuft dann direkt, ohne App.
+Klappt das Bauen nicht: genauso "start.command" (macOS, Linux) oder
+"start.bat" (Windows) benutzen. Das Programm läuft dann direkt, ohne App.
 
 
 2. Bedienung
@@ -65,10 +75,6 @@ Einstellungen für die gewählte Datei:
   Ausschnitt   Anfang und Ende, zum Beispiel 0:12.5 bis 2:30. "hier" nimmt die
                Stelle, die gerade gespielt wird.
   Tonlage      verschiebt alle Rechtecktöne um ganze Oktaven
-  Tiefe Instrumente
-               bei Modulen: Sehr tiefe Instrumente klingen als Rechteckton
-               dünn. "Automatisch" hebt sie so weit an wie nötig. Du kannst
-               das abschalten oder 1 bis 3 Oktaven fest vorgeben.
   Klangfülle   bei Modulen: "voller" legt freie Rechteckstimmen als
                Quinte, Oktave oder Akkordton dazu. Das braucht Speicher, lange
                Stücke werden kürzer. "Einfach" lässt sie weg. "Automatisch"
@@ -95,6 +101,11 @@ einzelne Dateien, die auch ältere Player lesen.
 Die Art der Songs steht in der Liste wie im Player: MP8C komprimiert, MP8S mit
 einzelnen Samples, ALF originaler ALF-Song, dazu 48K, 64K oder 128K.
 
+"Dateien laden" legt fertige Dateien ohne Umwandlung auf die Diskette:
+exportierte Songs und Samples (.bin) und ALF-Songs (.alf). Du kannst sie auch
+in die Liste ziehen. Die Samples eines MP8S-Songs müssen im selben Ordner
+liegen wie der Song.
+
 Auf der Diskette kannst du Songs anhören, umbenennen, exportieren und
 löschen. Beim Löschen gehen auch die Samples weg, die kein anderer Song mehr
 braucht. "Bearbeiten > Widerrufen" macht Änderungen rückgängig.
@@ -110,7 +121,8 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
 - Es gibt zwei Player: MP8.MC spielt Songs mit Samples (MP8S, MP8C), AMP
   spielt originale ALF-Songs. Auf eine neue Diskette kommen von selbst die,
   die deine Songs brauchen. Über der Dateiliste kannst du sie an- und
-  abwählen. Fehlt einer, erscheint ein Hinweis. Am Apple wechselst du mit A
+  abwählen. Fehlt einer, erscheint ein Hinweis. Ganz ohne Häkchen enthält
+  die Diskette nur Songs. Am Apple wechselst du mit A
   und M direkt zwischen beiden.
 - Neue Disketten enthalten DOS 3.3, ein Startmenü (HELLO), die Player als
   Dateien und deine Songs. Sie lassen sich mit üblichen Programmen
@@ -127,9 +139,12 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
   Warnung. Neuere haben den Titel in eigenen Dateien (INTRO).
 - "Neu" fragt nach der Art der Diskette: DOS 3.3 (140 KB, für Disk II) oder
   ProDOS (800 KB, für 3,5-Zoll-Laufwerke, Festplatten und Speicherkarten,
-  ab 64K). Öffnen lassen sich .dsk, .do, .po, .hdv und .2mg.
-- ProDOS-Disketten können Ordner haben: "Bearbeiten > Neuer Ordner", ein
-  Doppelklick öffnet ihn, ".." führt zurück. Neue Songs kommen in den Ordner,
+  ab 64K). Ohne das Häkchen "Mit Player und Startmenü" entsteht eine
+  Diskette nur für Songs. Sie hat mehr Platz, startet aber nicht: Lege sie in
+  Laufwerk 2 und drücke im Player D. Öffnen lassen sich .dsk, .do, .po, .hdv und .2mg.
+- ProDOS-Disketten können Ordner haben: "Neuer Ordner", ein Doppelklick
+  öffnet ihn, ".." führt zurück, "Verschieben" legt Dateien und Ordner in
+  einen anderen Ordner. Neue Songs kommen in den Ordner,
   der gerade offen ist. Songs liegen dort immer komprimiert, und die Namen
   von ALF-Songs haben höchstens 15 Zeichen.
 - "Bearbeiten > Songs einer anderen Diskette dazulegen" holt alle Songs eines

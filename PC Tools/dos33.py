@@ -2,12 +2,13 @@
 """Disk images in DOS 3.3 format: 35 tracks, 16 sectors, directory on track 17 (.dsk / .do, 140 KB).
 
 The only place in this project that reads or writes such images. Used by all PC tools, by the build programs of the
-disks and by VMM Studio. Documentation: "5 Converters and Tools.pdf", section 8.
+disks and by VMM Disk Studio. Documentation: "5 Converters and Tools.pdf", section 8.
 """
 
 import struct
 
 GROESSE = 143360  # bytes of an image
+NUR_SONGS = b"VMMSONGS"  # end of the boot sector of a disk without DOS and player: only track 0 is reserved
 VTOC = 17 * 4096  # table of contents: track 17, sector 0
 
 
@@ -38,7 +39,16 @@ class Diskette:
         if len(daten) != GROESSE:
             raise Fehler("Kein 140K-Abbild in DOS-Sektorfolge (.dsk/.do)")
         s.d = bytearray(daten)
-        s.ab = ab
+        s._ab = ab
+
+    @property
+    def nur_songs(s):
+        """Disk for songs only, without DOS and player"""
+        return s.d[256 - len(NUR_SONGS) : 256] == NUR_SONGS
+
+    @property
+    def ab(s):
+        return 1 if s.nur_songs else s._ab
 
     EINHEIT = 256  # bytes of a sector
 

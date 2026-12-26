@@ -65,7 +65,7 @@ d.screen(
     "88%",
 )
 d.p(
-    "The player exists with English and with German screen texts. <code>MP8.dsk</code> is German, the disks with DOS 3.3 are English. The converter and VMM Studio make both kinds (Document 5). The keys are the same."
+    "The player exists with English and with German screen texts. <code>MP8.dsk</code> is German, the disks with DOS 3.3 are English. The converter and VMM Disk Studio make both kinds (Document 5). The keys are the same."
 )
 d.table(
     ["Key", "German text", "Function"],
@@ -324,6 +324,10 @@ d.p(
 d.h3("Disk with DOS 3.3")
 d.p(
     "Tracks 0 to 2 contain DOS 3.3. The Applesoft program <code>HELLO</code> shows the start menu, and the players are normal binary files, <code>MP8.MC</code> and <code>AMP</code>, started from the menu or with <code>BRUN MP8.MC</code> and <code>BRUN AMP</code>. The menu has a variable for each player that says whether it is on the disk; the PC tools set it. All files can be copied, renamed and deleted with the usual programs, for example FID. An empty disk with both players has 411 free sectors (102 KB); MP8.MC needs 55 sectors and AMP 26. <code>ALFMUSIC.dsk</code> and <code>ALFMP8.dsk</code> use the same players. DOS loads them to $4000, where the program contains the same data as the four tracks. The start program also rebuilds the decoding table that the controller ROM otherwise creates when booting. Then both versions work alike. DOS is overwritten, so ESC boots the disk again, which leads back to the menu."
+)
+d.h3("Disk for songs only")
+d.p(
+    "Such a disk has neither DOS nor players and is meant for the second drive; key D changes to it. Only track 0 is reserved: its first sector shows a message when the disk is booted, and ends with the letters <code>VMMSONGS</code>, by which the PC tools recognize it. All other tracks except the directory hold files, 528 sectors (132 KB). An empty ProDOS volume of this kind has 1593 free blocks (796 KB)."
 )
 d.h3("ProDOS")
 d.p(

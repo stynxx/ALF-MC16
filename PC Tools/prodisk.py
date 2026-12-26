@@ -1,6 +1,6 @@
 # (2026) VMM - Vintage Micro Music
 """ProDOS volumes with MP8 songs. ProDiskette behaves like dos33.Diskette, so that the converter, mc16werkzeug.py and
-VMM Studio treat both kinds alike. Documentation: "4 MP8 Manual and Internals.pdf", section 7.
+VMM Disk Studio treat both kinds alike. Documentation: "4 MP8 Manual and Internals.pdf", section 7.
 
 On the volume                                      name here (as on DOS 3.3 disks)
 BIN file that starts with MC16SONG                 SONG, SONG48 or SONG128 and its title (from the line TITEL=)
@@ -128,6 +128,9 @@ class ProDiskette:
             if n != e.eintrag.name:
                 s.v.benenne(e.eintrag.pfad, n)
 
+    def verschiebe(s, name, ordner):
+        s.v.verschiebe(s.finde(name).eintrag.pfad, ordner)
+
     def schreibe(s, name, daten, typ=4, schritt=None, ersetzt=None):
         """daten: as on a DOS disk. A file with the same name is replaced"""
         o, n = s._pfad(name)
@@ -176,10 +179,31 @@ class ProDiskette:
         with s.v.ganz():
             for n in s.player():
                 s.v.loesche(n + ".SYSTEM")
+            menue = not s.v.gibt_es(START) or bool(re.search(rb"-(MP8|AMP)[.A-Z]*SYSTEM", s.v.lies(START)))
+            if not spieler:
+                return s._ohne_start() if menue else None
+            if not s.v.gibt_es("PRODOS"):  # a volume for songs only becomes bootable
+                q = vorlage()
+                s.v.d[:1024] = q.d[:1024]
+                for n in ("PRODOS", "BASIC.SYSTEM"):  # BASIC first: ProDOS starts the first system program
+                    if not s.v.gibt_es(n):
+                        s.v.schreibe(n, q.lies(n), prodos.SYS, 0)
             for n in spieler:
                 s.v.schreibe(n + ".SYSTEM", mw.player_datei(n, sprache, "prodos"), prodos.SYS, 0x2000)
-            if not s.v.gibt_es(START) or re.search(rb"-(MP8|AMP)[.A-Z]*SYSTEM", s.v.lies(START)):
+            if menue:
                 s.v.schreibe(START, mw.hello(sprache, spieler, "prodos"), prodos.BAS, 0x801)
+
+    def _ohne_start(s):
+        """Remove our start menu. ProDOS goes too, if it is the one of new volumes and no other program needs it"""
+        if s.v.gibt_es(START):
+            s.v.loesche(START)
+        start = ("PRODOS", "BASIC.SYSTEM")
+        if any(e.typ in (prodos.SYS, prodos.BAS, prodos.TXT) and e.pfad not in start for e in s.v.alle()):
+            return
+        q = vorlage()
+        if all(s.v.gibt_es(n) and s.v.lies(n) == q.lies(n) for n in start):
+            for n in start:
+                s.v.loesche(n)
 
 
 def vorlage():
@@ -192,9 +216,12 @@ def vorlage():
 
 
 def neue_diskette(sprache="de", name="MP8", bloecke=1600, quelle=None, spieler=tuple(mw.SPIELER)):
-    """Empty bootable volume with ProDOS, start menu and these players; quelle: volume with ProDOS"""
+    """Empty bootable volume with ProDOS, start menu and these players; quelle: volume with ProDOS.
+    Without players only a volume for songs, without ProDOS"""
     q = quelle or vorlage()
     v = prodos.Volume.neu(prodos.prodos_name(name), bloecke, bytes(q.d[:1024]))
+    if not spieler:
+        return ProDiskette(v.abbild())
     v.schreibe("PRODOS", q.lies("PRODOS"), prodos.SYS, 0)
     v.schreibe("BASIC.SYSTEM", q.lies("BASIC.SYSTEM"), prodos.SYS, 0)
     D = ProDiskette(v.abbild())

@@ -48,9 +48,11 @@ def build(out):
         save(os.path.join(TOOLS, name), inhalt)
 
     import build_dos_disk
+    import build_midi2alf
 
     for lang in ("de", "en"):  # start menu of the disks with DOS 3.3
         save(os.path.join(TOOLS, f"hello_{lang}.bin"), build_dos_disk.hello_mp8(lang))
+        save(os.path.join(TOOLS, f"songdisk_{lang}.bin"), build_midi2alf.song_disk(lang))  # boot sector of disks for songs only
         save(os.path.join(TOOLS, f"startup_{lang}.bin"), build_dos_disk.hello_mp8(lang, "PRODOS"))
 
     # 2. Examples
