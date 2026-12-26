@@ -28,10 +28,17 @@ texte.T.update({
     "kennlinie": ("Lautstärke", "Volume"),
     "kennlinien": ("Kennlinien", "Volume curves"),
     "t_kennlinie": (
-        "Lautstärke im Verlauf des Songs, zum An- und Abschwellen. Klick: neuer Punkt, ziehen: verschieben, rechte Maustaste: entfernen. "
-        "Gepunktet: unverändert (100 %). Ganz unten: stumm. Bei Sample-Spuren gibt es nur Stufen von halber und doppelter Lautstärke, und jede Stufe braucht eigenen Speicher.",
-        "Volume in the course of the song, to swell and fade. Click: new point, drag: move, right mouse button: remove. "
-        "Dotted: unchanged (100 %). At the bottom: silent. Sample tracks have only steps of half and double loudness, and every step needs memory of its own.",
+        "Lautstärke der Stimme im Verlauf des Songs, zum An- und Abschwellen. Klick: neuer Punkt, ziehen: verschieben, rechte Maustaste: entfernen. "
+        "Gepunktet: unverändert (100 %), ganz unten: stumm, ganz oben: 150 %.",
+        "Volume of the voice in the course of the song, to swell and fade. Click: new point, drag: move, right mouse button: remove. "
+        "Dotted: unchanged (100 %), at the bottom: silent, at the top: 150 %.",
+    ),
+    "f_genau": ("Lautstärke:", "Volume:"),
+    "genau_nein": ("geglättete Hüllkurven", "smoothed envelopes"),
+    "genau_ja": ("genau wie im Original", "exactly as in the original"),
+    "t_genau": (
+        "Geglättet: jedes Instrument hat eine einfache Hüllkurve, das spart Speicher. Genau: jede Note behält ihren eigenen Verlauf, bis du die Hüllkurve änderst.",
+        "Smoothed: every instrument has one simple envelope, which saves memory. Exact: every note keeps its own course until you change the envelope.",
     ),
     "instrument": ("Instrument", "Instrument"),
     "instrumente": ("Instrumente", "Instruments"),
@@ -119,9 +126,9 @@ texte.T.update({
     "oktave_hoch": ("+ Oktave", "+ octave"),
     "oktave_tief": ("− Oktave", "− octave"),
     "t_huelle_e": (
-        "Punkte ziehen. Doppelklick: neuer Punkt, rechte Maustaste: Punkt entfernen. Eine Linie höher heißt doppelt so laut. "
+        "Punkte ziehen. Doppelklick: neuer Punkt, rechte Maustaste: Punkt entfernen. "
         "Der letzte Wert wird gehalten (gestrichelt), bis die Note endet.",
-        "Drag the points. Double click: new point, right mouse button: remove a point. One line higher means twice as loud. "
+        "Drag the points. Double click: new point, right mouse button: remove a point. "
         "The last value is held (dashed) until the note ends.",
     ),
     "adsr": ("Klassische Hüllkurve", "Classic envelope"),

@@ -21,7 +21,7 @@ from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QCursor, QIcon, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView,
-    QLabel, QLineEdit, QMainWindow, QMenu, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStackedWidget, QTreeWidget,
+    QLabel, QLineEdit, QMainWindow, QMenu, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -36,7 +36,7 @@ from spuren import Spuren, farbe
 from texte import meldung, tr
 from vme import Fehler, Instrument, Note, Schlag
 
-VERSION = "1.1"
+VERSION = "1.2"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 SYSTEME = (48, 64, 128)
 MAX_ALT = 200  # steps of undo
@@ -151,7 +151,7 @@ class Fenster(QMainWindow):
         S.laenge.connect(lambda d: s.ersetze({n: n.kopie(d=max(vme.SCHRITT, s.dauer(n) + d)) for n in s.noten()}))
         S.neu.connect(s.neue_note)
         S.kopf.connect(s.kopf)
-        S.kennlinie.connect(lambda a, n, P: s.aendere(lambda x: x.kenn.pop((a, n), None) if not P else x.kenn.__setitem__((a, n), P)))
+        S.kennlinie.connect(lambda v, P: s.aendere(lambda x: x.kenn.pop(v, None) if not P else x.kenn.__setitem__(v, P)))
         S.doppelt.connect(s.hoere_note)
         s.baue_menues()
 
@@ -211,7 +211,7 @@ class Fenster(QMainWindow):
         s.f_instr = F(f, "f_quelle", QComboBox(minimumContentsLength=14, sizeAdjustPolicy=QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon))
         s.f_instr.activated.connect(lambda i: s.weise_zu(s.f_instr.itemData(i)))
         z = QHBoxLayout()
-        s.f_laut = QSpinBox(maximum=100, suffix=" %", keyboardTracking=False)
+        s.f_laut = QDoubleSpinBox(maximum=100, decimals=1, suffix=" %", keyboardTracking=False)
         s.f_laut.valueChanged.connect(s.laut_gesetzt)
         z.addWidget(s.f_laut)
         z.addWidget(T(K(lambda: s.lauter(-8)), "leiser"))
@@ -229,12 +229,6 @@ class Fenster(QMainWindow):
         s.f_instr2.activated.connect(lambda i: s.weise_zu(s.f_instr2.itemData(i)))
         s.f_start2 = F(f, "f_start", QDoubleSpinBox(decimals=3, maximum=3600, singleStep=0.011, suffix=" s", keyboardTracking=False))
         s.f_start2.valueChanged.connect(s.zeit_gesetzt)
-        z = QHBoxLayout()
-        z.addWidget(T(K(lambda: s.lauter(-32)), "leiser"))
-        z.addWidget(T(K(lambda: s.lauter(32)), "lauter"))
-        s.l_laut2 = QLabel()
-        z.addWidget(s.l_laut2)
-        f.addRow(T(QLabel(), "f_laut"), z)
         f.addRow(T(K(s.hoere_note), "note_hoeren"))
         s.seite.addWidget(w)
         s.seite.addWidget(QWidget())  # several kinds
@@ -506,6 +500,8 @@ class Fenster(QMainWindow):
         if modul:
             mehr.append(wahl("f_fuelle", [(tr("fu_"), []), (tr("fu_voller"), ["--voller"]), (tr("fu_einfach"), ["--einfach"])]))
             mehr.append(wahl("f_huelle", [(tr("hu_" + k), ["--huelle", k]) for k in ("auto", "sample", "adsr")]))
+        mehr.append(wahl("f_genau", [(tr("genau_nein"), []), (tr("genau_ja"), ["--genau"])]))
+        mehr[-1].setToolTip(tr("t_genau"))
         b = QDialogButtonBox()
         b.addButton(tr("imp_ok"), QDialogButtonBox.ButtonRole.AcceptRole).clicked.connect(d.accept)
         b.addButton(tr("abbrechen"), QDialogButtonBox.ButtonRole.RejectRole).clicked.connect(d.reject)
@@ -893,14 +889,13 @@ class Fenster(QMainWindow):
             s.l_gleit.setText(tr("gleitet", n=max(len(x.ton) for x in N)))
             s.f_start.setValue(n.t / 1e6)
             s.f_dauer.setValue(d / 1e6)
-            s.f_laut.setValue(round(n.l / 2.55))
+            s.f_laut.setValue(100 * vme.AMP[n.l])
             s.fuelle_instrumente(s.f_instr, N, False)
         else:
             x = min(K, key=lambda x: x.t)
             s.l_kopf.setText(tr("k_schlag") if len(K) == 1 else tr("k_schlaege", n=len(K)))
             s.seite.setCurrentIndex(2)
             s.fuelle_instrumente(s.f_instr2, K, True)
-            s.l_laut2.setText(f"{100 * 2 ** (x.l / 32):.0f} %")
             s.f_start2.setValue(x.t / 1e6)
         s.zeigt = False
         s.knoepfe()
@@ -987,13 +982,12 @@ class Fenster(QMainWindow):
         s.ersetze({**{n: n.kopie(t=n.t + dt, v=grenze(n.v, len(s.song.stereo))) for n in N}, **{x: x.kopie(t=x.t + dt, k=grenze(x.k, len(s.song.spuren))) for x in K}})
 
     def lauter(s, n):
-        """by n steps; samples have only steps of a factor of 2"""
-        D = {x: x.kopie(l=max(1, min(255, x.l + n))) for x in s.noten()}
-        s.ersetze({**D, **{x: x.kopie(l=max(-160, min(32, x.l + (32 if n > 0 else -32)))) for x in s.schlaege()}})
+        """by n volume steps of the card"""
+        s.ersetze({x: x.kopie(l=max(1, min(255, x.l + n))) for x in s.noten()})
 
     def laut_gesetzt(s, x):
         if not s.zeigt:
-            s.ersetze({n: n.kopie(l=max(1, round(x * 2.55))) for n in s.noten()})
+            s.ersetze({n: n.kopie(l=max(1, vme.stufe(x / 100))) for n in s.noten()})
 
     def neue_note(s, art, n, t):
         """at time t, with the instrument selected in the list, else like the nearest one of the lane"""
@@ -1105,7 +1099,7 @@ class Fenster(QMainWindow):
             y.stereo, y.spuren = [y.stereo[v] for v in V], [y.spuren[k] for k in K]
             y.noten = [n.kopie(v=V.index(n.v)) for n in y.noten]
             y.schlaege = [z.kopie(k=K.index(z.k)) for z in y.schlaege]
-            y.kenn = {(a, (V if a == "v" else K).index(n)): P for (a, n), P in y.kenn.items() if n in (V if a == "v" else K)}
+            y.kenn = {V.index(v): P for v, P in y.kenn.items() if v in V}
 
         s.spuren.stumm, s.spuren.solo = set(), set()
         s.aendere(tu, [])
