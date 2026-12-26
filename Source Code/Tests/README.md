@@ -9,6 +9,9 @@
 | `emulator/apple2e.c` | Apple IIe emulator that logs all writes to the cards with their processor cycle | C compiler |
 | `emulator/mc16.c` | turns such a log into the sound of one card (32-bit float) | C compiler |
 
+`check_player.py` also takes a ProDOS volume (`MP8.po`), and `check_alf.py --prodos` plays the songs from one. The emulator then has a
+card with two block drives in slot 7.
+
 The ROM images of the Apple IIe (16 KB) and of the Disk II controller (256 bytes) are not included because Apple holds the
 copyright. Set two variables to your own copies:
 

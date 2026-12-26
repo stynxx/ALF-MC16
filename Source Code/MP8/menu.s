@@ -19,7 +19,17 @@ MENU   LDX #$FF
 MEN2   STX WAHL
 MEN1   LDX #0
        LDA #$A0
+;#IF PRODOS
+MCL    TAY                ; the last 8 bytes of each half page belong to the cards
+       TXA
+       AND #$7F
+       CMP #$78
+       TYA
+       BCS MCL2
+       STA $0400,X
+;#ELSE
 MCL    STA $0400,X
+;#END
        STA $0500,X
        LDY WAS            ; keep the text of the loaded song (screen lines 20-23)
        INY
@@ -37,6 +47,9 @@ MCL2   INX
        LDA #<TMENU
        LDX #>TMENU
        JSR PRINT
+;#IF PRODOS
+       JSR ORDNAM
+;#END
        LDX #0             ; values in line 1
        JSR WERTE
        LDA MEM
@@ -231,13 +244,25 @@ KK1    STX NC
        BCC KNEU
 KLAUF  LDA LW             ; other drive, read the directory
        EOR #1
+;#IF PRODOS
+KLA0   STA NLW
+;#ELSE
        STA NLW
+;#END
        LDA $2B
        STA NCS
 KLA1   JSR LAUFW
+;#IF DOS
 KLES   JSR LIESDIR
+;#ELSE
+       JSR LIESDIR
+;#END
        JMP MENU
-; Next slot with a Disk II controller, drive 1
+;#IF PRODOS
+KLES   LDA LW
+       JMP KLA0
+;#END
+; Next slot with a disk controller, drive 1
 KCONT  LDA $2B
        STA NCS
 KC1    LDA NCS
@@ -304,6 +329,13 @@ ZG4    STA (SCR),Y
        LDX #10
        ASL A              ; bit 7: compressed
        BCS ZG4B
+;#IF PRODOS
+       LDX #15
+       AND #4             ; kind 2: directory
+       BNE ZG4B
+       LDA (PTR),Y
+       ASL A
+;#END
        LDX #0
        AND #2             ; kind 1: ALF song
        BEQ ZG4B
@@ -331,8 +363,20 @@ ZG6    LDA (PTR),Y
        LDY #2             ; memory the song is made for
        LDA (PTR),Y
        LSR A
+;#IF PRODOS
+       BCC ZG6D
+       LDY #22            ; ALF song: here is the length
+       LDA #$A0
+       STA (SCR),Y
+       INY
+       STA (SCR),Y
+       BNE ZG6B
+ZG6D   LSR A
+       BCS ZG6B           ; directory
+;#ELSE
        BCS ZG6B           ; ALF song: any
        LSR A
+;#END
        LSR A
        LSR A
        AND #3
@@ -374,8 +418,17 @@ S1A    LDA WAHL
        JSR EINTR          ; songs come first in the directory
        LDY #2
        LDA (PTR),Y
+;#IF PRODOS
+       AND #3
+       STA ART
+       CMP #2
+       BNE S1D
+       JMP ORDNER
+S1D
+;#ELSE
        AND #$0F
        STA ART
+;#END
        LDA WAHL
        STA DI
        JSR LADEN
@@ -446,7 +499,7 @@ SPU4   LDA #2
 SPU5   STA (SCR),Y
        DEX
        BPL SPU1
-       LDA #>BUF
+       LDA #>UBUF
        STA UEA+2
        STA UEB+2
        LDA STUFE
@@ -509,6 +562,7 @@ SP3    JMP INITK
 SPE    LDA #0             ; key pressed
        STA LOOP
        BEQ SP3
+;#IF DOS
 ; ---- Read the DOS 3.3 directory: songs first, then samples ----
 LIESDIR LDA #0
        STA DN
@@ -760,6 +814,9 @@ ARX    STA KN
        RTS
 ARN    SEC
        RTS
+;#ELSE
+;#INSERT dir
+;#END
 ; ---- Card test ----
 TEST   LDA ST
        STA EST
@@ -816,6 +873,7 @@ TK4    LDA KAN
        STA KRT
        DEC KN
        BNE TK1
+;#IF DOS
        LDA LN             ; test song with samples, if on the disk
        STA DI
 TE1    LDA DI
@@ -834,6 +892,7 @@ TE2    STA ART
        STA LOOP
        JSR SPIELE
        JMP MENU
+;#END
 TKE    JSR INITK
        LDA $C010
        JMP MENU
@@ -902,6 +961,9 @@ DLO    DB <4050,<3214,<2703
 DHI    DB >4050,>3214,>2703
 TLMR   DB $CC,$CD,$D2
 TART   DB "MP8S ALF  MP8C "
+;#IF PRODOS
+       DB "DIR  "
+;#END
 TKB    DB 3,0,6           ; places of 64, 48 and 128 in KBZ
 UADL   DB <ZA1A,<ZA2A,<ZA3A,<ZA1B,<ZA2B,<ZA3B
 UADH   DB >ZA1A,>ZA2A,>ZA3A,>ZA1B,>ZA2B,>ZA3B

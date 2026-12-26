@@ -12,6 +12,7 @@ Affected files:
 - `PC Tools/Samples/*.bin`
 - `Source Code/Demo Songs/Samples/BASS *.bin` and `KLAVIER *.bin`
 - the same samples on `MP8.dsk`, `MC16SONGS.dsk` and `ALFMUSIC.dsk` in `Binaries`, and in `Binaries/Examples/sternenflug.mod`
+- the same samples on `MP8.po`
 - the copy in the ZIP file of the Mac app (`programm/tools/Samples`), and the drum samples on the disks in `Demos` and on `ALFMP8.dsk`
 
 How they were made: single notes and piano chords rendered with FluidSynth without reverb and chorus, cut to 0.05 to 0.26 s, faded
@@ -25,7 +26,7 @@ Source: **ALF Products Inc.** The company no longer exists. The owner of this re
 rights holder to use, change and distribute the ALF material as long as the source is named. This covers:
 
 - the original software (`Binaries/ALF MC16 Software.woz`) and the manual in `ALF Manuals`
-- the ALF songs on the disks in `Demos`, written or arranged by Craig Crossman. "When the Saints Go Marching In" is
+- the ALF songs on the disks in `Demos` and on `Binaries/MP8.po`, written or arranged by Craig Crossman. "When the Saints Go Marching In" is
   traditional; "William Teller" is based on G. Rossini (public domain)
 
 The player for ALF songs is an independent implementation of the procedure described in the manual.
@@ -95,5 +96,9 @@ Licence of libxmp:
   your own ROM images. The disks `ALFMP8.dsk`, `MP8.dsk` and `MC16SONGS.dsk`, the disks in `Demos`, and new disks made with the tools and VMM Studio,
   are bootable and contain **DOS 3.3, copyright Apple Computer, Inc.** It is not covered by the licence of this project
   and is included only so that the disks start on historic computers. The player itself does not use DOS while it runs.
+
+- **Apple ProDOS 8.** `MP8.po` and new ProDOS volumes made with the tools and VMM Studio are bootable and contain the start
+  blocks, `PRODOS` and `BASIC.SYSTEM` of **ProDOS 2.4.3, copyright Apple Computer, Inc.**, continued by John Brooks
+  ([ProDOS-8/ProDOS8-Releases](https://github.com/ProDOS-8/ProDOS8-Releases)). The same applies as for DOS 3.3.
 
 Names of products are used only to describe compatibility.

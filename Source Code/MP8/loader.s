@@ -10,16 +10,28 @@
 ; With a language card it runs at $F100-$FDFF, which is always visible; bank 1 holds menu.s and alf_player.s,
 ; bank 2 samples. With 48K all of this lies at the end of main memory. build_player.py assembles both forms and
 ; sets PROG, TEIL2, BNKA, BNKB, LCANF, BUF, DIR and DIRG; setup.s chooses the form at the start.
+; Lines between ;#IF and ;#END are only for the version for DOS 3.3 or for the one for ProDOS (disk_prodos.s, dir_prodos.s).
+; KO = number of bytes in front of the content of a song file: 4 with DOS 3.3 (address, length), none with ProDOS.
 ; Songs for 128K (MC16SONG4) lie half in main and half in auxiliary memory, at the same addresses.
 ;
 ; Label names are abbreviated German words. A few that help: HOLEN = fetch, SUCHE = search,
 ; OEFFNE = open, LESEN = read, KARTE = card, STIMME = voice, SPUR = track, LAUT = volume,
 ; TON = tone, BINDE = bind (insert the hardware addresses), VERSCH = shift, EINST = set up.
 ; Zero page and tables, shared by all parts
+;#IF DOS
 LT     = $F0
 LS     = $F1
+;#END
 LW     = $F2              ; current drive 0/1
+;#IF DOS
 CP     = $F3
+;#ELSE
+BLK    = $F0              ; block to read, see boot_prodos.s
+UNIT   = $F3
+HALB   = $F4              ; next half of the block in BUF
+DIRB   = $F5              ; first block of the directory
+SKIP   = $F7              ; entries of the directory in front of the list
+;#END
 PTR    = $E0
 SCR    = $E2
 NC     = $E4              ; number of cards selected, 1-3
@@ -105,7 +117,12 @@ MXB    = $094A
 MXS    = $094F
 VNEU   = $0954            ; per voice: note has just started
 VPT    = TPOS-VPOS
+;#IF DOS
 TSL    = $0200
+;#ELSE
+TSL    = $FE00            ; blocks of the open file, low and high bytes
+TSLH   = $FF00
+;#END
 HDR    = $2300            ; song header while loading, afterwards silence again
 DIRMAX = 64
 ; Directory DIR: track, sector, kind, 21 characters. Kinds: 0 song, $10 song for 48K, $20 song for 128K,
@@ -117,24 +134,43 @@ START  LDA #3             ; default settings
        STA NC
        LDA #2
        STA ST
+;#IF DOS
        LDX #15            ; head position of the other drives is unknown
        LDA #80
 VO1    STA POS,X
        DEX
        BPL VO1
+;#ELSE
+       LDX #255
+;#END
        INX                ; 0
        STX WDH
        STX LOOP
        STX PAN
        STX LW
        JSR BANK1
+;#IF PRODOS
+       JSR ERSTES
+;#END
        JMP ANFANG
 ; Bank 1 of the language card: menu and ALF player
 BANK1  BIT BNKA           ; BIT: A is preserved
+;#IF PRODOS
+       PHA
+       LDA #8
+       STA BNKN
+       PLA
+;#END
        BIT BNKA
        RTS
 ; Bank 2 of the language card: samples
 BANK2  BIT BNKB
+;#IF PRODOS
+       PHA
+       LDA #0
+       STA BNKN
+       PLA
+;#END
        BIT BNKB
        RTS
 ; Play a song with samples: the engine needs bank 2 (samples)
@@ -145,6 +181,7 @@ SPIELS JSR BANK2
 PRINTB JSR BANK1          ; Show a message from bank 1, then return to bank 2
        JSR PRINT
        JMP BANK2
+;#IF DOS
 ; Drive motor off
 MOTAUS LDX $2B
        LDA $C088,X
@@ -184,6 +221,9 @@ POSX   LDA $2B
        TAX
        RTS
 POS    DB 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+;#ELSE
+MOTAUS RTS
+;#END
 ; Access to the banks of a IIe with 128K. On other computers these addresses do nothing.
 HAUPT  STA $C002          ; read and write main memory
        STA $C004
@@ -208,6 +248,7 @@ KB1    LDA (PTR),Y
        BNE KB1
        STA $C004
        RTS
+;#IF DOS
 ; Is a readable disk turning? Carry = no
 DISKDA LDX $2B
        LDA $C089,X
@@ -235,6 +276,7 @@ DD5    LDA $C08C,X
        RTS
 DDX    SEC
        RTS
+;#END
 ; PTR = directory entry A (24 bytes per entry)
 EINTR  LDX #0
        STX PTR+1
@@ -252,6 +294,7 @@ EN1    ASL PTR
        ADC #>DIR
        STA PTR+1
        RTS
+;#IF DOS
 ; Find sample NAM: DI = number; carry = not found
 SUCHE  LDA #0
        STA DI
@@ -276,6 +319,11 @@ FI3    INC DI
        BNE FI1
 FI4    SEC
        RTS
+;#ELSE
+; Samples of their own exist only on disks for DOS 3.3
+SUCHE  SEC
+       RTS
+;#END
 FEHLT  LDA #<TFEHLT
        LDX #>TFEHLT
        JSR PRINTB
@@ -343,6 +391,7 @@ FFORM  LDA #<TFORM
        LDX #>TFORM
 FMELD  JSR PRINTB
        JMP FWART
+;#IF DOS
 ; Open file DI, first sector to BUF
 OEFFNE LDA DI
        JSR EINTR
@@ -391,6 +440,7 @@ LTSL   LDA LT
        LDA #12
        STA TI
        RTS
+;#END
 ; Copy or unpack LEN bytes from BUF+BO and the following sectors to ZIEL
 LESEN  LDA #0
        STA BNK
@@ -585,12 +635,12 @@ KO3    LDA LEN
 HOLEN  JSR BANK2
        JSR OEFFNE
        LDX #7             ; check the format name
-HO1    LDA BUF+4,X
+HO1    LDA BUF+KO,X
        CMP KENN,X
        BNE HOF
        DEX
        BPL HO1
-       LDA BUF+12         ; version 3, or 4 for 128K; 5 and 6: the same, compressed
+       LDA BUF+KO+8       ; version 3, or 4 for 128K; 5 and 6: the same, compressed
        SEC
        SBC #51
        CMP #4
@@ -618,7 +668,7 @@ HO2    LDA BUF,X
        STA HDR,X
        INX
        BNE HO2
-       LDX #4             ; interpret the header lines
+       LDX #KO            ; interpret the header lines
 HO3    LDY #0
        LDA BUF,X
        CMP #69            ; E = EINZELKARTE (single card)
@@ -717,7 +767,7 @@ HO8    LDA MEM
        CLC
        ADC #3
        STA BO
-       LDA BUF+12
+       LDA BUF+KO+8
        LSR A
        BCC HO13
        JSR PLATZ
@@ -877,7 +927,7 @@ NAMEN0 LDY #0
        RTS
 ; Append the name of sample number A at NAM+Y; carry = does not exist
 NAMEDZ STA CNT
-       LDX #4
+       LDX #KO
 NA2    LDA HDR,X
        CMP #68            ; DATEN: finished
        BEQ NA6
@@ -915,6 +965,7 @@ NA7    CPY #21
        BNE NA7
 NA8    RTS
 ; Load sample DI as number SN; carry = no room
+;#IF DOS
 SLAD   JSR OEFFNE
        LDX #6
 SA8    LDA BUF+4,X
@@ -925,6 +976,9 @@ SA8A   DEX
        BPL SA8
        LDA #14
        STA BO
+;#ELSE
+SLAD   = FFORM
+;#END
 SLADP  JSR GETB           ; length
        STA LEN
        JSR GETB
@@ -981,12 +1035,25 @@ SA14   CLC
 ; ---- Load ALF song DI ----
 HOLALF JSR BANK2
        JSR OEFFNE
+;#IF DOS
        LDA BUF
        STA LEN
        LDA BUF+1
        STA LEN+1
        LDA #2
        STA BO
+;#ELSE
+       LDY #22            ; length from the directory, see dir_prodos.s
+       LDA (PTR),Y
+       STA LEN
+       INY
+       LDA (PTR),Y
+       STA LEN+1
+       LDA #0             ; BO = 0 means an empty buffer: start again at the beginning of the file
+       STA BO
+       STA TI
+       STA HALB
+;#END
        JSR PLATZ
        JSR LESEN
        JSR MOTAUS
@@ -1609,4 +1676,5 @@ KENN   DB "MC16SONG"
 KENS   DB "MC16SMP"
 KSPUR  DB 0,0,0,0,0,1,0,1,2      ; card for each position: tracks, 1/2/3 cards
 KSTIM  DB 0,0,0,0,1,1,0,1,2      ; the same for voices
+;#INSERT disk
 ENDEH  = *

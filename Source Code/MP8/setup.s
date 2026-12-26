@@ -5,14 +5,37 @@
 ; Runs at $4000. Behind it follow the pages of the player: engine for $0900-$1FFF, part 1, part 2, and the list of
 ; changes that moves parts 1 and 2 from the language card to the end of main memory (48K).
 ; $4000 start from DOS 3.3 (BRUN MP8), where the boot sector follows at $7F00; $4003 start from the boot sector.
-CP     = $F3              ; head position, as in boot.s
-JV     = $F6
+; ProDOS: start at $2000; at $7F00 follows boot_prodos.s.
 MEM    = $98              ; result: 0 = 48K, 1 = 64K, 2 = 128K
 FROM   = $06
 TO     = $08
 CHG    = $1A
+;#IF DOS
+CP     = $F3              ; head position, as in boot.s
+JV     = $F6
 IOBSL  = $B7E9            ; slot * 16 of the last disk access (parameter list of DOS 3.3)
+;#ELSE
+DEVNUM = $BF30            ; ProDOS: drive * $80 + slot * 16 of the last disk access
+NLW    = $92
+; Start as SYSTEM file at $2000: move everything behind this page to $4000-$7FFF, from the end on
+       ORG $2000
+       SEI
+       CLD
+       LDX #$40
+       LDY #0
+VS1    LDA $6000,Y
+VS2    STA $7F00,Y
+       INY
+       BNE VS1
+       DEC VS1+2
+       DEC VS2+2
+       DEX
+       BNE VS1
+       JMP $4000
+UMZE   = *
+;#END
        ORG $4000
+;#IF DOS
        JMP DOS
        SEI
        CLD
@@ -21,12 +44,26 @@ DOS    SEI
        CLD
        LDA IOBSL
        STA $2B
+;#ELSE
+       LDA #0
+       LDY DEVNUM
+       BPL DOS1
+       LDA #1
+DOS1   STA NLW
+       TYA
+       AND #$70
+       STA $2B
+       STA $C000          ; 80STORE off, 40 columns
+       STA $C00C
+       STA $C00E
+;#END
        LDX #0
        STX $03F4          ; RESET reboots
 CP1    LDA $7F00,X        ; boot sector: disk routine
        STA $0800,X
        INX
        BNE CP1
+;#IF DOS
        LDA #$60           ; the ROM read routine returns with RTS, see boot.s
        STA ENT
 ; Table for decoding disk bytes, X = 3-127. Normally the controller ROM creates it when booting,
@@ -63,6 +100,7 @@ DT3    INX
        STA CP
        LDX $2B
        LDA $C08A,X        ; drive 1
+;#END
        LDA $C051          ; text, page 1
        LDA $C054
 ; ---- How much memory? ----
@@ -108,8 +146,10 @@ PUT    LDA #>IMAGE
 CLS    STA $2300,X        ; page of silence
        INX
        BNE CLS
+;#IF DOS
        LDA MEM
        BEQ PUT48
+;#END
        LDA $C083          ; part 1: always visible part of the language card
        LDA $C083
        LDY #>P64
@@ -121,6 +161,7 @@ CLS    STA $2300,X        ; page of silence
        LDX #$D0+N2
        JSR COPY
        JMP P64
+;#IF DOS
 ; 48K: first apply the changes. List: number of bytes to skip (255: skip 254, no change), new value
 PUT48  LDA $C082
        LDA #<LIST
@@ -165,6 +206,7 @@ CH5    STA (TO),Y
        LDX #$C0
        JSR COPY
        JMP P48
+;#END
 ; Copy pages Y to X-1 from (FROM)
 COPY   STY TO+1
        STX LAST+1

@@ -26,8 +26,9 @@ exactly the files in `Binaries` and `Demos`.
 | `clock.s` | table of times for the clock while a song plays, search for disk controllers | 4, section 2 |
 | `menu.s`, `texts_de.s`, `texts_en.s` | menu, directory, card test; screen texts | 4, section 2 |
 | `setup.s` | start: tests the memory (48, 64, 128 KB), puts the player into its place; also the start from DOS 3.3 | 4, sections 6 and 7 |
+| `boot_prodos.s`, `disk_prodos.s`, `dir_prodos.s` | version for ProDOS: blocks, files, directories | 4, section 7 |
 | `alf_player.s` | player for original ALF songs | 1, sections 3 to 8; 4, section 3 |
-| `build_player.py` | assembles the player into `PC Tools/player_system.bin` and `player_system_en.bin` | 4, sections 6 and 7 |
+| `build_player.py` | assembles the player into `PC Tools/player_system*.bin` (DOS 3.3) and `player_prodos*.bin` | 4, sections 6 and 7 |
 | **`../PC Tools/`** | **the only copy of the programs for the PC**, also used by the Mac app, the tests and the build scripts | |
 | `mc16konv.py` | converter: MIDI, tracker modules (MOD, S3M, XM, OctaMED), ALF to songs with samples | 5, sections 3 to 7 |
 | `mc16werkzeug.py` | song and sample format, text form of songs, commands for disks | 2, sections 3 and 4; 5, section 8 |
@@ -38,7 +39,8 @@ exactly the files in `Binaries` and `Demos`.
 | `alf.py` | ALF format, model of the original player, card simulation | 1 |
 | `alfdrums.py` | rules for drums in both directions | 5, sections 6 and 9 |
 | `midi2alf.py` | notes from MIDI events, assignment of voices, ALF writer | 5, sections 4 and 9 |
-| `prodos.py` | reads ProDOS disk images | 1, section 1 |
+| `prodos.py` | reads and writes ProDOS volumes | 5, section 8; 1, section 1 |
+| `prodisk.py` | ProDOS volumes with songs, used like DOS 3.3 disks; new volumes | 4, section 7 |
 | **`MIDI2ALF/`** | converter on the Apple II: `midi2alf.bas.txt` (Applesoft), `kern.s` (6502), `diskette.py` (makes disks) | 5, section 10 |
 | **`DOS 3.3 Disk/`** | start menus `hello.bas.txt`, `hello_mp8.bas.txt` (song disks) and `hello_demo.bas.txt` (demo disks), description `README.TXT`, `build_dos_disk.py` (English disk; `--dos` makes it bootable) | 5, section 10 |
 | **`Demo Disks/`** | title of the disks in `../Demos`: `intro.s` and `intro2.s` (start, loading), pictures as PBM files, `build_demos.py` | 4, section 7 |

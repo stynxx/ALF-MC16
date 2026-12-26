@@ -16,10 +16,10 @@ d.h2("Requirements")
 d.table(
     ["Item", "Requirement"],
     [
-        ["Computer", "Apple II+ with 48 KB, or with a language card (64 KB); Apple IIe with 64 or 128 KB; 1 MHz, accelerators switched off"],
+        ["Computer", "Apple II+ with 48 KB, or with a language card (64 KB); Apple IIe with 64 or 128 KB; the version for ProDOS needs 64 KB; 1 MHz, accelerators switched off"],
         ["Sound", "1, 2 or 3 ALF MC16 cards in neighbouring slots"],
-        ["Disk", "Disk II controller, normally in slot 6, with one or two drives; song disks can also be read through a second controller in another slot"],
-        ["Song disks", "DOS 3.3, 16 sectors, 35 tracks; original ALF disks work directly"],
+        ["Disk", "Disk II controller, normally in slot 6, with one or two drives; song disks can also be read through a second controller in another slot. ProDOS: 3.5-inch drive, hard disk or memory card with a ProDOS driver in its ROM"],
+        ["Song disks", "DOS 3.3, 16 sectors, 35 tracks; original ALF disks work directly. Version for ProDOS: volumes of any size, for example 800 KB"],
     ],
     widths=[20, 80],
 )
@@ -27,11 +27,14 @@ d.p(
     "The same disk works on all these computers. The player finds out how much memory there is and uses all of it, which allows longer songs and more samples."
 )
 d.p(
-    "MP8 does not support the MC1 and does not read ProDOS disks. The PC converter can transfer songs from ProDOS images to a DOS 3.3 disk (Document 5)."
+    "MP8 does not support the MC1. There are two versions with the same functions: one for DOS 3.3 disks and one for ProDOS (section 7). Each reads only its own kind of disk. The PC tools transfer songs between both (Document 5)."
 )
 d.h2("Operation")
 d.p(
     "Boot <code>MP8.dsk</code> in drive 1. DOS 3.3 starts and shows a menu: <b>1</b> or RETURN starts MP8, <b>2</b> shows the directory, <b>3</b> leads to BASIC (<code>RUN HELLO</code> returns to the menu). The player reads the directory and shows the list. The first line shows the memory it has found, the second line the settings. The disk may then be replaced by any other song disk. The first demo song needs 64 KB; <code>MC16SONGS.dsk</code> has a version of it for 48 KB."
+)
+d.p(
+    "<b>ProDOS.</b> <code>MP8.po</code> starts in the same way. In the list, <code>DIR</code> marks a directory; RETURN opens it, and the entry <code>..</code> leads back. The line above the list shows its name. A directory with more than 60 entries is shown in parts: <code>&gt;&gt;&gt;</code> at the end leads to the next part, <code>..</code> to the one before; up to about 300 entries are possible. D changes to the second drive of the card, C to the next card with drives, L reads the main directory again. ESC boots from the card that MP8 was started from."
 )
 d.screen(
     [
@@ -318,6 +321,16 @@ d.h3("Disk with DOS 3.3")
 d.p(
     "Tracks 0 to 2 contain DOS 3.3. The Applesoft program <code>HELLO</code> shows the start menu, and the player is a normal binary file, <code>MP8</code>, started from the menu or with <code>BRUN MP8</code>. All files can be copied, renamed and deleted with the usual programs, for example FID. An empty disk has 426 free sectors (106 KB). <code>ALFMUSIC.dsk</code> and <code>ALFMP8.dsk</code> use the same player. DOS loads it to $4000, where it contains the same data as the four tracks. The start program also rebuilds the decoding table that the controller ROM otherwise creates when booting. Then both versions work alike. DOS is overwritten, so ESC boots the disk again, which leads back to the menu."
 )
+d.h3("ProDOS")
+d.p(
+    "MP8 needs the language card and the whole main memory, so ProDOS cannot stay. It starts the player (<code>MP8.SYSTEM</code>, type SYS, loaded to $2000), and from then on the player reads the volume itself. For the blocks of 512 bytes it calls the driver that every card for 3.5-inch drives, hard disks or memory cards has in its ROM (<code>boot_prodos.s</code>, in page $0800): command, drive, buffer and block number in $42–$47, address from the last byte of the ROM. The screen holes, eight bytes at the end of each half page of the text screen, belong to these cards and are not touched. Buffer for the block: $0200–$03FF. List of the blocks of the open file: $FE00–$FFEF, enough for 120 KB."
+)
+d.p(
+    "A song file has the type BIN and starts directly with <code>MC16SONG</code>, without the four bytes that DOS 3.3 puts in front. Only compressed songs are possible. The list shows the title from the line <code>TITEL=</code>, so it may be longer than a ProDOS name. ALF songs have the type INT, as on the ProDOS disks of the time; the list shows their names with spaces instead of periods. All other files are ignored."
+)
+d.p(
+    "The source files are the same for both versions. Lines between <code>;#IF DOS</code> or <code>;#IF PRODOS</code> and <code>;#END</code> belong to one of them, and the parts for disks and directories are in <code>disk_prodos.s</code> and <code>dir_prodos.s</code>."
+)
 d.h3("Demo disks with a title")
 d.p(
     "The disks in the folder <code>Demos</code> contain two more files. The menu starts <code>INTRO</code>, which moves itself to the text page ($0400–$07FF), hidden behind the picture, and reads the file <code>INTRO DATA</code> through the directory with the disk routine of the player. This file holds pieces of memory that <code>build_demos.py</code> has prepared: the picture for the second hi-res page, the program for the samples, tables, samples, and the event stream with the addresses for three cards in slots 2, 3 and 4. The pieces are compressed like songs (Document 2, section 4). In front of each stand its first page, the number of pages and the kind: main memory, auxiliary memory, or copy from main to auxiliary memory. At the end of the music, or with any key, <code>INTRO</code> loads the file <code>MP8</code> and starts it as DOS does. The title of the disk for the IIe needs 128 KB; with less memory the player starts at once."
@@ -344,6 +357,8 @@ d.table(
         ],
         ["Start from the player disk and from DOS 3.3 with 48, 64 and 128 KB; song disk at a second controller", "works"],
         ["Title of the demo disks with 48 and 128 KB: picture, music, end and keys", "picture identical, all writes as predicted"],
+        ["ProDOS 2.4.3 on an 800 KB volume, 64 and 128 KB: start, directories, second drive, songs on 3, 2 and 1 cards", "all writes as predicted, sample spacing always 74 cycles"],
+        ["16 ALF songs from ProDOS and from DOS 3.3", "the same notes, tempo equal within 0.2 %"],
         ["Clock compared with the processor cycles", "differs by 1 to 3 seconds at most"],
         ["39 ALF songs, most of them selected at random", "all pitches correct (divisor ±1)"],
         [
@@ -359,7 +374,7 @@ d.table(
     widths=[56, 44],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4, and an Apple II+ with 64 KB. For version 1.5 this includes the start menu, “continue”, stopping with a key, the way back to the menu and to BASIC, and copying with FID and COPYA. The present title programs of the demo disks have only been tested in the emulator. The start from a controller in a slot other than 6 has not been tested."
+    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4, and an Apple II+ with 64 KB. For version 1.5 this includes the start menu, “continue”, stopping with a key, the way back to the menu and to BASIC, and copying with FID and COPYA. The present title programs of the demo disks and the version for ProDOS have only been tested in the emulator. The start from a controller in a slot other than 6 has not been tested."
 )
 
 d.h2("Files in the repository")
@@ -367,6 +382,7 @@ d.table(
     ["File", "Content"],
     [
         ["<code>Binaries/MP8.dsk</code>", "bootable disk with DOS 3.3, player and demo songs"],
+        ["<code>Binaries/MP8.po</code>", "bootable volume of 800 KB with ProDOS, player and songs"],
         ["<code>Binaries/MC16SONGS.dsk</code>", "further songs, made with the converter"],
         ["<code>Source Code/MP8/boot.s</code>", "boot sector and disk routine (section 7)"],
         ["<code>…/loader.s</code>", "loading and unpacking, assignment to the cards, event stream (sections 4 and 5)"],
@@ -376,6 +392,7 @@ d.table(
             "menu, directory, card test; German and English texts (section 2)",
         ],
         ["<code>…/setup.s</code>", "start: tests the memory, puts the player into its place (sections 6 and 7)"],
+        ["<code>…/boot_prodos.s, disk_prodos.s, dir_prodos.s</code>", "reading of ProDOS volumes (section 7)"],
         ["<code>…/alf_player.s</code>", "player for ALF songs (section 3)"],
         ["<code>…/sample_engine.py</code>", "generates the program for samples and voices (Document 3)"],
         ["<code>…/build_player.py</code>", "assembles the player"],

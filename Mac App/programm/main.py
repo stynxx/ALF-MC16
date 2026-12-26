@@ -33,11 +33,11 @@ import texte
 import tracker
 from texte import meldung, tr
 
-VERSION = "2.3.1"
+VERSION = "2.4"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
-ABBILD = (".dsk", ".do", ".po")
+ABBILD = (".dsk", ".do", ".po", ".hdv", ".2mg")
 
 
 def zeit(s):
@@ -686,7 +686,7 @@ class Fenster(QMainWindow):
         for i in (1, 2, 3):
             s.inhalt.header().setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
         s.inhalt.itemSelectionChanged.connect(s.knoepfe)
-        s.inhalt.itemDoubleClicked.connect(lambda *_: s.hoere_datei())
+        s.inhalt.itemDoubleClicked.connect(lambda i, _: s.oeffne_eintrag(i))
         s.ablage2 = Ablage(s.inhalt)
         s.ablage2.dateien.connect(s.nimm_disk)
         s.alles = QCheckBox()
@@ -761,6 +761,8 @@ class Fenster(QMainWindow):
             (1, None, None, None, None),
             (1, "widerruf", s.widerrufe, S.Undo, R.NoRole),
             (1, "umbenennen", s.benenne, None, R.NoRole),
+            (1, "neuer_ordner", s.neuer_ordner, None, R.NoRole),
+            (1, "uebernimm", s.uebernimm, None, R.NoRole),
             (1, "zu_dos", s.zu_dos, None, R.NoRole),
             (1, "loeschen", s.loesche, "Ctrl+Backspace", R.NoRole),
             (3, "ueber", lambda: frage(s, tr("titel") + " " + VERSION + "  (2026) VMM", [tr("ok")], tr("ueber_text")), None, R.AboutRole),
@@ -820,7 +822,7 @@ class Fenster(QMainWindow):
         s.b_alle.setToolTip(tr("t_alle_wandeln"))
         s.f_text.setPlaceholderText(tr("text_leer"))
         s.liste.setHeaderLabels([tr("sp_titel"), tr("sp_art"), tr("sp_ergebnis")])
-        s.inhalt.setHeaderLabels([tr("sp_titel"), tr("sp_art"), tr("sp_sektoren"), tr("sp_hinweis")])
+        s.inhalt.setHeaderLabels([tr("sp_titel"), tr("sp_art"), tr("sp_bloecke" if s.disk and s.disk.prodos else "sp_sektoren"), tr("sp_hinweis")])
         for m, k in zip(s.menues, ("m_datei", "m_bearb", "sprache", "m_hilfe")):
             m.setTitle(tr(k))
         for a, k in s.aktionen:
@@ -842,7 +844,7 @@ class Fenster(QMainWindow):
         return o if o and os.path.isdir(o) else os.path.expanduser("~")
 
     def waehle_musik(s):
-        L, _ = QFileDialog.getOpenFileNames(s, tr("waehlen"), s.ordner(), f"{tr('filter_musik')} (*.mid *.midi *.mod mod.* *.s3m *.xm *.med *.8med med.* *.mmd? mmd?.* *.alf *.dsk *.do *.po)")
+        L, _ = QFileDialog.getOpenFileNames(s, tr("waehlen"), s.ordner(), f"{tr('filter_musik')} (*.mid *.midi *.mod mod.* *.s3m *.xm *.med *.8med med.* *.mmd? mmd?.* *.alf *.dsk *.do *.po *.hdv *.2mg)")
         if L:
             s.merk.setValue("ordner", os.path.dirname(L[0]))
             s.nimm_musik(L)
@@ -1229,11 +1231,18 @@ class Fenster(QMainWindow):
         return s.sichere() if w == 0 else w == 1
 
     def neu(s):
-        if s.darf_weg():
-            s.setze_disk(dk.Disk.neu(texte.sprache))
+        if not s.darf_weg():
+            return
+        w = frage(s, tr("f_neu"), [tr("neu_dos"), tr("neu_prodos"), tr("abbrechen")], tr("f_neu_text"))
+        if w == 2:
+            return
+        try:
+            s.setze_disk((dk.DiskP if w else dk.Disk).neu(texte.sprache))
+        except dk.Fehler as e:
+            s.hinweis(meldung(str(e)))
 
     def waehle_disk(s):
-        p, _ = QFileDialog.getOpenFileName(s, tr("oeffnen"), s.ordner("diskordner"), f"{tr('filter_disk')} (*.dsk *.do)")
+        p, _ = QFileDialog.getOpenFileName(s, tr("oeffnen"), s.ordner("diskordner"), f"{tr('filter_disk')} (*.dsk *.do *.po *.hdv *.2mg)")
         if p:
             s.oeffne(p)
 
@@ -1263,12 +1272,13 @@ class Fenster(QMainWindow):
     def sichere_als(s):
         if not s.disk:
             return False
-        v = s.disk.pfad or os.path.join(s.ordner("diskordner"), "MC16.dsk")
-        p, _ = QFileDialog.getSaveFileName(s, tr("sichern_als"), v, f"{tr('filter_disk')} (*.dsk)")
+        E = (".po", ".hdv", ".2mg") if s.disk.prodos else (".dsk", ".do")
+        v = s.disk.pfad or os.path.join(s.ordner("diskordner"), "MC16" + E[0])
+        p, _ = QFileDialog.getSaveFileName(s, tr("sichern_als"), v, f"{tr('filter_disk')} (*{' *'.join(E)})")
         if not p:
             return False
         s.merk.setValue("diskordner", os.path.dirname(p))
-        return s.schreibe(p if p.lower().endswith((".dsk", ".do")) else p + ".dsk")
+        return s.schreibe(p if p.lower().endswith(E) else p + E[0])
 
     def schreibe(s, p):
         try:
@@ -1311,8 +1321,42 @@ class Fenster(QMainWindow):
             s.disk.widerrufe()
             s.zeige_disk()
 
+    def oeffne_eintrag(s, i):
+        """double click: open a folder, play a song"""
+        if i.data(1, Qt.ItemDataRole.UserRole) != "ordner":
+            return s.hoere_datei()
+        s.disk.oeffne_ordner(i.data(0, Qt.ItemDataRole.UserRole))
+        s.zeige_disk()
+
+    def neuer_ordner(s):
+        if not s.disk or not s.disk.prodos:
+            return
+        t, ok = QInputDialog.getText(s, tr("neuer_ordner"), tr("f_ordner"))
+        if not ok or not t.strip():
+            return
+        try:
+            s.disk.neuer_ordner(t.strip())
+        except dk.Fehler as e:
+            s.hinweis(meldung(str(e)))
+        s.zeige_disk()
+
+    def uebernimm(s):
+        """menu: all songs of another disk"""
+        if not s.disk:
+            return
+        p, _ = QFileDialog.getOpenFileName(s, tr("uebernimm"), s.ordner("diskordner"), f"{tr('filter_disk')} (*.dsk *.do *.po *.hdv *.2mg)")
+        if not p:
+            return
+        try:
+            N = s.disk.uebernimm(p)
+        except (dk.Fehler, OSError, ValueError, IndexError, KeyError, struct.error) as e:
+            return s.hinweis(meldung(str(e)))
+        s.zeige_disk()
+        s.melde(tr("uebernommen", n=len(N)))
+
     def zeige_disk(s, *_):
         d = s.disk
+        s.inhalt.headerItem().setText(2, tr("sp_bloecke" if d and d.prodos else "sp_sektoren"))
         gewaehlt = {i.data(0, Qt.ItemDataRole.UserRole) for i in s.inhalt.selectedItems()}
         s.inhalt.blockSignals(True)
         s.inhalt.clear()
@@ -1324,11 +1368,17 @@ class Fenster(QMainWindow):
         if art == "aktuell":
             s.f_psprache.setCurrentIndex(d.sprache() == "en")
         s.alles.setEnabled(d is not None)
+        s.f_packen.setEnabled(not (d and d.prodos))  # there always compressed
         if d:
             F = d.dateien()
             da = {f.titel for f in F if f.art == "sample"}
+            if d.prodos and d.ordner:
+                i = QTreeWidgetItem(["..", tr("a_ordner"), "", "/" + d.ordner])
+                i.setData(0, Qt.ItemDataRole.UserRole, "..")
+                i.setData(1, Qt.ItemDataRole.UserRole, "ordner")
+                s.inhalt.addTopLevelItem(i)
             for f in F:
-                if not s.alles.isChecked() and f.art not in ("song", "alf", "test"):
+                if not s.alles.isChecked() and f.art not in ("song", "alf", "test", "ordner"):
                     continue
                 h = [tr("gesperrt")] if f.gesperrt else []
                 marke, hilfe = "" if f.art == "song" else tr("a_" + f.art), ""
@@ -1349,10 +1399,13 @@ class Fenster(QMainWindow):
                 i.setSelected(f.name in gewaehlt)
             s.l_disk.setText(d.name + (f"  —  {tr('geaendert')}" if d.geaendert else ""))
             v = d.version() if art in ("aktuell", "alt", "anders") else ""
-            s.l_start.setText(tr("start_mit_dos" if d.mit_dos() else "start_version", v=v) if v else tr({"aktuell": "start_aktuell", "alt": "start_anders", "anders": "start_anders", "48": "start_48", "dos": "start_dos"}[art]))
+            if d.prodos:
+                s.l_start.setText(tr("start_prodos", v=v) if v else tr("start_prodos_ohne"))
+            else:
+                s.l_start.setText(tr("start_mit_dos" if d.mit_dos() else "start_version", v=v) if v else tr({"aktuell": "start_aktuell", "alt": "start_anders", "anders": "start_anders", "48": "start_48", "dos": "start_dos"}[art]))
             s.platz.setMaximum(max(1, d.alle()))
             s.platz.setValue(d.alle() - d.frei())
-            s.l_platz.setText(tr("frei", frei=d.frei(), alle=d.alle()))
+            s.l_platz.setText(tr("frei_p" if d.prodos else "frei", frei=d.frei(), alle=d.alle(), kb=d.frei() // 2))
         else:
             s.l_disk.setText(tr("keine_disk"))
             s.l_start.clear()
@@ -1364,7 +1417,7 @@ class Fenster(QMainWindow):
 
     def markiert(s):
         U = Qt.ItemDataRole.UserRole
-        return [(i.data(0, U), i.data(1, U)) for i in s.inhalt.selectedItems()]
+        return [(i.data(0, U), i.data(1, U)) for i in s.inhalt.selectedItems() if i.data(0, U) != ".."]
 
     def knoepfe(s):
         A, B = s.auswahl(), s.markiert()
@@ -1383,10 +1436,11 @@ class Fenster(QMainWindow):
         for b, ja in (
             (s.b_sichern, bool(d and (d.geaendert or not d.pfad))), (s.b_als, bool(d)),
             (s.b_hoer2, len(B) == 1 and B[0][1] in ("song", "alf", "sample", "test")),
-            (s.b_name, len(B) == 1 and B[0][1] in ("song", "alf")), (s.b_export, bool(B)), (s.b_loesch, bool(B)),
+            (s.b_name, len(B) == 1 and B[0][1] in ("song", "alf", "ordner") and B[0][0] != ".."), (s.b_export, bool(B) and all(a != "ordner" for _, a in B)),
+            (s.b_loesch, bool(B)),
         ):
             b.setEnabled(ja)
-        z = dict(wandeln=s.b_wandel.isEnabled(), sichern=s.b_sichern.isEnabled(), sichern_als=bool(d), umbenennen=s.b_name.isEnabled(), zu_dos=bool(d and not d.mit_dos() and not d.hat_bild()), loeschen=bool(B))
+        z = dict(wandeln=s.b_wandel.isEnabled(), sichern=s.b_sichern.isEnabled(), sichern_als=bool(d), umbenennen=s.b_name.isEnabled(), zu_dos=bool(d and not d.mit_dos() and not d.hat_bild()), loeschen=bool(B), neuer_ordner=bool(d and d.prodos), uebernimm=bool(d))
         for a, k in s.aktionen:
             if k in z:
                 a.setEnabled(z[k])
@@ -1443,8 +1497,8 @@ class Fenster(QMainWindow):
         if not s.b_name.isEnabled():
             return
         name, art = s.markiert()[0]
-        vor = VOR.match(name)[0]
-        n = 21 if art == "song" else 25
+        vor = "" if art == "ordner" else VOR.match(name)[0]
+        n = 21 if art == "song" else 15 if s.disk.prodos else 25
         t, ok = QInputDialog.getText(s, tr("umbenennen"), tr("f_neuername", n=n), text=name[len(vor) :])
         if not ok:
             return
@@ -1457,7 +1511,10 @@ class Fenster(QMainWindow):
             return
         if vor + t in {f.name for f in s.disk.dateien()}:
             return s.hinweis(tr("f_name_da"))
-        s.disk.benenne(name, vor + t)
+        try:
+            s.disk.benenne(name, vor + t)
+        except dk.Fehler as e:
+            s.hinweis(meldung(str(e)))
         s.zeige_disk()
 
     def exportiere(s):
@@ -1488,6 +1545,8 @@ class Fenster(QMainWindow):
         b = sorted(s.disk.bedarf(N) & {n[7:] for n in N if n.startswith("SAMPLE ")})
         if b:
             z.append(tr("f_benutzt", namen=", ".join(b)))
+        if any(a == "ordner" for _, a in s.markiert()):
+            z.append(tr("f_ordner_weg"))
         if s.disk.titelmusik() in N:
             z.append(tr("f_titelmusik"))
         if frage(s, tr("f_loeschen", namen=", ".join(N)), [tr("loeschen"), tr("abbrechen")], "\n\n".join(z)):

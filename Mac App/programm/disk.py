@@ -8,6 +8,7 @@ import struct
 
 import arbeiter  # noqa: F401 - sets the path to the tools
 import mc16werkzeug as mw
+import prodisk
 import texte
 from mc16werkzeug import Fehler, player
 
@@ -26,13 +27,25 @@ class Datei:
         s.titel = s.name[len(s.vor) :].strip()
 
 
+class DateiP(Datei):
+    """File or directory of a ProDOS volume"""
+
+    def __init__(s, e):
+        s.name, s.typ, s.gesperrt, s.sektoren = e.name, e.typ, e.gesperrt, e.bloecke
+        s.vor, s.art = next(((v, a) for v, a in ARTEN if s.name.startswith(v)), ("", "ordner" if e.ist_ordner else "andere"))
+        s.titel = s.name[len(s.vor) :].strip()
+        s.pfad = e.eintrag.pfad
+
+
 class Disk:
+    prodos = False
+
     def __init__(s, daten, pfad=None):
         s.pfad = pfad
-        s.D = mw.Diskette(daten)
+        s.D = mw.oeffne(daten) if s.prodos else mw.Diskette(daten)
         s.pruefe()
         s.alt = []  # earlier states for undo
-        s.gesichert = bytes(daten) if pfad else None
+        s.gesichert = bytes(s.D.d) if pfad else None
 
     @staticmethod
     def neu(sprache="de"):
@@ -42,6 +55,8 @@ class Disk:
     def oeffne(pfad):
         with open(pfad, "rb") as f:
             d = f.read()
+        if prodisk.ist_prodos(d):
+            return DiskP(d, pfad)
         if len(d) != 143360 or pfad.lower().endswith(".po"):
             raise Fehler(texte.tr("e_160"))
         return Disk(d, pfad)
@@ -244,6 +259,15 @@ class Disk:
             for n in namen:
                 s.D.loesche(n)
 
+    def uebernimm(s, pfad):
+        """all songs of another disk; returns their names"""
+        with open(pfad, "rb") as f:
+            d = f.read()
+        if len(d) != 143360 and not prodisk.ist_prodos(d):
+            raise Fehler(texte.tr("e_160"))
+        with s.aenderung():
+            return mw.uebernimm(s.D, mw.oeffne(d))
+
     def benenne(s, name, neu):
         with s.aenderung():
             e = s.D.finde(name)
@@ -256,8 +280,70 @@ class Disk:
             shutil.copyfile(pfad, pfad + ".bak")
             bak = True
         with open(pfad + ".neu", "wb") as f:
-            f.write(s.D.d)
+            f.write(s.D.abbild())
         os.replace(pfad + ".neu", pfad)
         s.pfad = pfad
         s.gesichert = bytes(s.D.d)
         return bak
+
+
+class DiskP(Disk):
+    """ProDOS volume. The list shows one directory, s.D.ordner"""
+
+    prodos = True
+
+    @staticmethod
+    def neu(sprache="de"):
+        return DiskP(prodisk.neue_diskette(sprache).abbild())
+
+    def pruefe(s):
+        try:
+            for e in s.D.v.alle():
+                if not e.ordner and e.art < 4 and any(b >= s.D.v.anzahl for L in s.D.v._bloecke(e) for b in L):
+                    raise ValueError
+        except (Fehler, ValueError, IndexError, struct.error):
+            raise Fehler(texte.tr("e_kaputt")) from None
+
+    @property
+    def ordner(s):
+        return s.D.ordner
+
+    def oeffne_ordner(s, name):
+        """name of a directory in the list, ".." = back"""
+        s.D.ordner = s.D.ordner.rpartition("/")[0] if name == ".." else s.D.finde(name).eintrag.pfad
+
+    def neuer_ordner(s, name):
+        with s.aenderung():
+            s.D.neuer_ordner(name)
+
+    def dateien(s):
+        return [DateiP(e) for e in s.D.dateien()]
+
+    def alle(s):
+        """blocks for music and other files, without ProDOS, start menu and player"""
+        return s.frei() + sum(e.bloecke for e in s.D.v.alle() if e.pfad not in prodisk.SYSTEM)
+
+    def rohdaten(s, name):
+        return s.lies(name)
+
+    def sprache(s):
+        p = mw.player_inhalt(s.D)
+        return next((x for x in ("de", "en") if p == prodisk.player_datei(x)), None)
+
+    def hat_bild(s):
+        return False
+
+    def widerrufe(s):
+        super().widerrufe()
+        while s.D.ordner and not s.D.v.gibt_es(s.D.ordner):  # the directory was new
+            s.D.ordner = s.D.ordner.rpartition("/")[0]
+
+    def lege_ab(s, song, daten, samples, packen=True):
+        with s.aenderung():
+            if song.startswith("M:"):
+                return s.D.schreibe(song, daten, 1)
+            s.D.schreibe(song, mw.packe_datei(daten, samples))
+
+    def benenne(s, name, neu):
+        with s.aenderung():
+            s.D.benenne(name, neu)
