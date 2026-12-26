@@ -6,12 +6,13 @@ Disk images for the Apple II. `ALF MC16 Software.woz` is the original software. 
 
 | File name | Description | Documentation |
 |---|---|---|
-| `MP8.dsk` | bootable disk with DOS 3.3, start menu, the player MP8 (Music Player 8) and demo songs, Apple II+ or IIe with 48, 64 or 128 KB and 1 to 3 MC16. "Sternenflug (MOD)" needs 64 KB; `MC16SONGS.dsk` has a version for 48 KB | Document 4 |
+| `MP8.dsk` | bootable disk with DOS 3.3, start menu, the players MP8.MC (songs with samples) and AMP (ALF songs) and demo songs, Apple II+ or IIe with 48, 64 or 128 KB and 1 to 3 MC16. "Sternenflug (MOD)" needs 64 KB; `MC16SONGS.dsk` has a version for 48 KB | Document 4 |
 | `MC16SONGS.dsk` | further songs, made with the converter from the files in `Examples`; also bootable | Documents 4 and 5 |
 | `MIDI2ALF.dsk` | MIDI converter that runs on the Apple II. Contains no DOS: boot DOS 3.3 first, insert this disk, type `RUN HELLO` | Document 5, section 10 |
+| `MP8.po` | bootable ProDOS volume of 800 KB with start menu, the same players and all songs, for 64 or 128 KB and a 3.5-inch drive, hard disk or memory card | Document 4, section 7 |
 | `ALF MC16 Software.woz` | Original 1979 Apple II ALF software package | - |
-| `ALFMUSIC.dsk` | English disk with start menu, MIDI2ALF, the player MP8, description and four MIDI files. Contains no DOS: boot DOS 3.3 first, insert this disk, type `RUN HELLO` | Document 5, section 10 |
+| `ALFMUSIC.dsk` | English disk with start menu, MIDI2ALF, the players AMP and MP8.MC, description and four MIDI files. Contains no DOS: boot DOS 3.3 first, insert this disk, type `RUN HELLO` | Document 5, section 10 |
 | `ALFMP8.dsk` | the same disk with DOS 3.3, bootable; see [ALFMP8.md](ALFMP8.md) | Document 5, section 10 |
 | `Examples/` | a MIDI file, an Amiga module and an ALF song to try | Documents 1 and 5 |
 
-The disk images have 140 KB in DOS sector order (`.dsk` / `.do`).
+The disk images have 140 KB in DOS sector order (`.dsk` / `.do`); `MP8.po` has 800 KB in ProDOS order.

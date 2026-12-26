@@ -9,7 +9,7 @@ Binaries/MC16SONGS.dsk      second disk: songs made by the converter  Document 5
 Binaries/MIDI2ALF.dsk       MIDI converter for the Apple II (no DOS)  Document 5, section 10
 Binaries/ALFMUSIC.dsk       English menu, MIDI2ALF, MP8 (no DOS)  Document 5, section 10
 Binaries/ALFMP8.dsk         the same with DOS 3.3, bootable           Document 5, section 10
-PC Tools/player_system*.bin the player for new disks                  Document 4
+PC Tools/mp8mc_*.bin, amp_*.bin  the players for new disks            Document 4
 Binaries/MP8.po             ProDOS volume of 800 KB with MP8 and songs  Document 4, section 7
 Demos/                      demo disks with title picture and music   Document 4, section 7
 Binaries/Examples/          MIDI, MOD and ALF files to try
@@ -43,11 +43,9 @@ def build(out):
     path = lambda *p: os.path.join(out, *p)
     save = lambda p, data: open(p, "wb").write(data)
 
-    # 1. The player itself (tracks 0-3). mc16werkzeug.py needs the file for new disks.
-    save(os.path.join(TOOLS, "player_system_en.bin"), build_player.system("en")[0])
-    save(os.path.join(TOOLS, "player_system.bin"), build_player.system()[0])
-    save(os.path.join(TOOLS, "player_prodos_en.bin"), build_player.prodos_file("en"))
-    save(os.path.join(TOOLS, "player_prodos.bin"), build_player.prodos_file("de"))
+    # 1. The players. mc16werkzeug.py needs the files for new disks.
+    for name, inhalt in build_player.alle().items():
+        save(os.path.join(TOOLS, name), inhalt)
 
     import build_dos_disk
 

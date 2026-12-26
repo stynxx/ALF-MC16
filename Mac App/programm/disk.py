@@ -10,10 +10,10 @@ import arbeiter  # noqa: F401 - sets the path to the tools
 import mc16werkzeug as mw
 import prodisk
 import texte
-from mc16werkzeug import Fehler, player
+from mc16werkzeug import Fehler
 
 ARTEN = (("SONG ", "song"), ("SONG48 ", "song"), ("SONG128 ", "song"), ("M:", "alf"), ("SAMPLE ", "sample"), ("TEST ", "test"), ("BILD ", "bild"))
-SYSTEM = ("HELLO", "MP8", "INTRO", "INTRO DATA")  # start menu, player, title of the demo disks
+SYSTEM = ("HELLO", *mw.SPIELER, mw.ALT, "INTRO", "INTRO DATA")  # start menu, players, title of the demo disks
 SEITEN48 = 122  # player of the demo disk "Sternenflug 48K"
 
 
@@ -45,11 +45,15 @@ class Disk:
         s.D = mw.oeffne(daten) if s.prodos else mw.Diskette(daten)
         s.pruefe()
         s.alt = []  # earlier states for undo
+        s.auto = False  # new disk: its players follow its songs, until the user chooses them
+        s.ohne = set()  # players that the user does not want on this disk
         s.gesichert = bytes(s.D.d) if pfad else None
 
     @staticmethod
     def neu(sprache="de"):
-        return Disk(mw.neue_diskette(sprache).d)
+        d = Disk(mw.neue_diskette(sprache, spieler=("MP8.MC",)).d)
+        d.auto = True
+        return d
 
     @staticmethod
     def oeffne(pfad):
@@ -147,33 +151,55 @@ class Disk:
         return mw.kann_gepackt(s.D)
 
     def version(s):
-        """version of the player as text, "" if unknown"""
-        v = mw.player_version(s.D)
-        return "V%d.%d" % v if v else ""
+        """names and versions of the players as text, "" if unknown"""
+        V = [(n, mw.player_version(s.D, n)) for n in s.player()]
+        return ", ".join("%s V%d.%d" % (n, *v) for n, v in V if v)
 
     def mit_dos(s):
         """does DOS 3.3 start from this disk, with the player as a file?"""
         return not mw.hat_startplayer(s.D)
 
+    def player(s):
+        """names of the players on this disk; mw.ALT = the earlier MP8 for all songs"""
+        return list(mw.player_auf(s.D))
+
+    def fehlt(s):
+        """players that are missing for the songs"""
+        return mw.fehlt(s.D)
+
+    def eigenes_menue(s):
+        return mw.eigenes_menue(s.D)
+
     def startart(s):
+        P = mw.player_auf(s.D)
+        if not P:
+            return "dos"
         if s.sprache():
             return "aktuell"
-        if mw.player_inhalt(s.D) is None:
-            return "dos"
+        if s.eigenes_menue():
+            return "anders"  # demo disks and the one with MIDI2ALF keep their players
         if s.mit_dos():
             return "alt"
         if b"\xa9\x3c\xc9\x40\xd0" in bytes(s.D.d[:256]):
             return "48"
         # an earlier MP8 or Player 8; disks with a title picture have their own version
-        t = bytes(b & 127 for b in mw.player_inhalt(s.D))
-        if (b"ALF MC16 PLAYER 8" in t or b"MP8 V" in t) and not s.hat_bild():
+        t = bytes(b & 127 for b in b"".join(P.values()))
+        if re.search(rb"ALF MC16 PLAYER 8|(MP8|MP8\.MC|AMP) V", t) and not s.hat_bild():
             return "alt"
         return "anders"
 
+    def _aktuell(s, name, sprache):
+        """program of the current version as it is on this kind of disk"""
+        if mw.hat_startplayer(s.D) and not any(f.name == name for f in s.dateien()):
+            return mw.spuren_lesen(mw.player_spuren(name, sprache))
+        return mw.player_datei(name, sprache)
+
     def sprache(s):
-        """language of the current player, None = other player"""
-        p = mw.player_inhalt(s.D)
-        return next((x for x in ("de", "en") if p == (mw.player_datei(x) if s.mit_dos() else mw.system_lesen(player(x)))), None)
+        """language of the current players, None = there are others"""
+        P = mw.player_auf(s.D)
+        if not P or mw.ALT in P:
+            return None
+        return next((x for x in ("de", "en") if all(b == s._aktuell(n, x) for n, b in P.items())), None)
 
     def hat_bild(s):
         return any(f.art == "bild" for f in s.dateien())
@@ -184,10 +210,13 @@ class Disk:
 
     # ---- changes; every method either changes everything or nothing ----
     @contextlib.contextmanager
-    def aenderung(s):
+    def aenderung(s, songs=False):
+        """songs: the players follow the songs, see passe_an"""
         vor = bytes(s.D.d)
         try:
             yield
+            if songs:
+                s.passe_an(texte.sprache)
         except Exception:
             s.D.d[:] = vor
             raise
@@ -203,6 +232,22 @@ class Disk:
         with s.aenderung():
             mw.erneuere(s.D, sprache)
 
+    def waehle_player(s, spieler, sprache="de"):
+        """exactly these players, chosen by the user"""
+        with s.aenderung():
+            mw.setze_player(s.D, spieler, s.sprache() or sprache)
+        s.auto = False
+        s.ohne = set(mw.SPIELER) - set(spieler)
+
+    def passe_an(s, sprache="de"):
+        """after a change of the songs: put the players on the disk that they need. Only on a new disk others are removed"""
+        P, N = set(s.player()), set(mw.noetig(s.D))
+        if not P or mw.ALT in P or s.eigenes_menue():
+            return
+        soll = N or {"MP8.MC"} if s.auto else P | N - s.ohne
+        if soll != P:
+            mw.setze_player(s.D, soll, s.sprache() or sprache)
+
     def zu_dos(s, sprache="de"):
         """the same files on a disk with DOS 3.3 and start menu"""
         with s.aenderung():
@@ -210,7 +255,7 @@ class Disk:
 
     def lege_ab(s, song, daten, samples, packen=False):
         """song: name on the disk; daten: content of the file; samples {name: content}; packen: all in one file"""
-        with s.aenderung():
+        with s.aenderung(True):
             if packen and not song.startswith("M:"):
                 if song in (f.name for f in s.dateien()):
                     for n in s.ueberfluessig([song]):
@@ -255,7 +300,11 @@ class Disk:
         raise Fehler(texte.tr("streit", namen=", ".join(streit)))
 
     def loesche(s, namen):
-        with s.aenderung():
+        weg = {n.removesuffix(".SYSTEM") for n in namen} & set(mw.SPIELER)
+        if weg:  # also changes the start menu
+            s.waehle_player([n for n in s.player() if n not in weg])
+            namen = [n for n in namen if n.removesuffix(".SYSTEM") not in weg]
+        with s.aenderung(True):
             for n in namen:
                 s.D.loesche(n)
 
@@ -265,7 +314,7 @@ class Disk:
             d = f.read()
         if len(d) != 143360 and not prodisk.ist_prodos(d):
             raise Fehler(texte.tr("e_160"))
-        with s.aenderung():
+        with s.aenderung(True):
             return mw.uebernimm(s.D, mw.oeffne(d))
 
     def benenne(s, name, neu):
@@ -294,7 +343,9 @@ class DiskP(Disk):
 
     @staticmethod
     def neu(sprache="de"):
-        return DiskP(prodisk.neue_diskette(sprache).abbild())
+        d = DiskP(prodisk.neue_diskette(sprache, spieler=("MP8.MC",)).abbild())
+        d.auto = True
+        return d
 
     def pruefe(s):
         try:
@@ -326,9 +377,8 @@ class DiskP(Disk):
     def rohdaten(s, name):
         return s.lies(name)
 
-    def sprache(s):
-        p = mw.player_inhalt(s.D)
-        return next((x for x in ("de", "en") if p == prodisk.player_datei(x)), None)
+    def _aktuell(s, name, sprache):
+        return mw.player_datei(name, sprache, "prodos")
 
     def hat_bild(s):
         return False
@@ -339,7 +389,7 @@ class DiskP(Disk):
             s.D.ordner = s.D.ordner.rpartition("/")[0]
 
     def lege_ab(s, song, daten, samples, packen=True):
-        with s.aenderung():
+        with s.aenderung(True):
             if song.startswith("M:"):
                 return s.D.schreibe(song, daten, 1)
             s.D.schreibe(song, mw.packe_datei(daten, samples))

@@ -255,7 +255,7 @@ d.table(
 )
 d.h2("From ALF songs")
 d.p(
-    "For playback alone no conversion is needed, because MP8 plays ALF songs directly. A conversion is worthwhile if a song imitates drums, as many do. The original player is simulated and the parts are searched for drum sounds. Noise strokes and short, low tones with a fast decay are typical. These become samples, and the other parts keep their exact envelopes."
+    "For playback alone no conversion is needed, because the player AMP plays ALF songs directly. A conversion is worthwhile if a song imitates drums, as many do. The original player is simulated and the parts are searched for drum sounds. Noise strokes and short, low tones with a fast decay are typical. These become samples, and the other parts keep their exact envelopes."
 )
 d.pre("""python3 mc16konv.py songs.1.po --song toccata --disk MYDISK.dsk         with samples
 python3 mc16konv.py songs.1.po --song toccata --alf --disk MYDISK.dsk   unchanged copy""")
@@ -297,14 +297,15 @@ d.table(
         ["MIDI file, 151 s, for 128 KB", "299 sectors", "120 sectors"],
         ["module with 16 channels, 181 s, for 128 KB", "327 sectors", "191 sectors"],
     ],
-    "Space on the disk. A new disk with DOS 3.3 has 426 free sectors.",
+    "Space on the disk. A new disk with DOS 3.3 and MP8.MC has 437 free sectors.",
     widths=[50, 25, 25],
 )
 d.h2("The tool mc16werkzeug.py")
 d.table(
     ["Command", "Function"],
     [
-        ["<code>neu DISK.dsk [en] [ohne-dos]</code>", "create a bootable disk with DOS 3.3, start menu and player, without songs; <code>en</code>: with English texts; <code>ohne-dos</code>: without DOS, 54 sectors more"],
+        ["<code>neu DISK.dsk [en] [MP8.MC] [AMP] [ohne-dos]</code>", "create a bootable disk with DOS 3.3, start menu and these players (without names: both), without songs; <code>en</code>: with English texts; <code>ohne-dos</code>: the first player starts without DOS"],
+        ["<code>player DISK [en] [MP8.MC] [AMP]</code>", "put the current version of these players on a disk, remove the others and adapt the start menu; without names: the players that its songs need"],
         ["<code>neu DISK.po [en] [1600]</code>", "the same with ProDOS; the number of blocks is optional (1600 = 800 KB). Also <code>.hdv</code>"],
         ['<code>ordner DISK.po "NAME"</code>', "ProDOS: create a directory"],
         ["<code>uebernimm DISK SOURCE [DIRECTORY]</code>", "add all songs of another disk, compressed. Both may be DOS 3.3 or ProDOS disks; a directory only with ProDOS"],
@@ -372,7 +373,7 @@ d.p(
 )
 d.h3("English disk with menu: ALFMUSIC.dsk and ALFMP8.dsk")
 d.p(
-    "This disk combines MIDI2ALF and MP8, both with English texts. A menu starts the programs and shows a description. Four short MIDI files and three songs for the player are included. The menu appears after booting, or after <code>RUN HELLO</code> if the disk has no DOS. <code>ALFMP8.dsk</code> has the same content and contains DOS 3.3, so it is bootable. The following command makes such a disk with your own DOS:"
+    "This disk combines MIDI2ALF and the players AMP and MP8.MC, all with English texts. A menu starts the programs and shows a description. Four short MIDI files and three songs for the player are included. The menu appears after booting, or after <code>RUN HELLO</code> if the disk has no DOS. <code>ALFMP8.dsk</code> has the same content and contains DOS 3.3, so it is bootable. The following command makes such a disk with your own DOS:"
 )
 d.pre("python3 build_dos_disk.py ALFMUSIC.dsk --dos MY_DOS33.dsk")
 d.h2("How the results were checked")
@@ -397,7 +398,7 @@ d.table(
         ],
         ["The effects of MED files one by one, 36 short test files, compared with libxmp", "pitch and loudness follow the same course"],
         ["Compressed songs unpacked by the PC program and by MP8 in the emulator", "identical to the original"],
-        ["Converted songs played by MP8 in the emulator", "every write to the cards as predicted"],
+        ["Converted songs played by MP8.MC in the emulator", "every write to the cards as predicted"],
         ["Song to text and back", "same events, repeats preserved"],
         ["Player simulation for ALF songs", "30 songs within 39 ms of the original program"],
     ],

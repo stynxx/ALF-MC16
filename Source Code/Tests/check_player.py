@@ -1,5 +1,5 @@
 # (2026) VMM - Vintage Micro Music
-"""Checks MP8 in the emulator: every write to the cards is compared with an independent model.
+"""Checks MP8.MC in the emulator: every write to the cards is compared with an independent model.
 
     export APPLE2E_ROM=Apple2e.rom DISK2_ROM=DISK2.rom      (your own ROM images)
     python3 check_player.py [DISK.dsk] [48|64|128]     memory of the computer, default 64. For 48K use the ROM of the II+.
@@ -56,7 +56,7 @@ def lauf(keys, secs, name="p.log", d1=None, d2="-", **env):
         env = {"HDD": d1 or DISK, "HDSLOT": "7", **env}
         d1 = MP8DSK
         keys, secs = "\r\x026;" + keys, secs + 10
-    elif not mw.hat_startplayer(D) and mw.player_inhalt(D):  # DOS 3.3: the start menu comes first
+    elif not mw.hat_startplayer(D) and mw.player_auf(D):  # DOS 3.3: the start menu comes first
         keys, secs = "\r\x0212;" + keys, secs + 14
     open(S + "keys", "wb").write(keys.encode() + b"\x01")
     r = subprocess.run(
@@ -296,16 +296,14 @@ def daten(disk=None):
 
 def liste(DAT, system=64):
     """Songs in the order of the menu; of several versions of a song the one that the player chooses"""
-    if "MP8.SYSTEM" in DAT:  # ProDOS: everything, directories too
-        return [n for n in DAT if n.startswith(("SONG", "M:")) or not DAT[n]]
+    if "MP8.MC.SYSTEM" in DAT:  # ProDOS: directories too
+        return [n for n in DAT if n.startswith("SONG") or not DAT[n]]
     rang = {48: ("SONG48 ", "SONG ", "SONG128 "), 64: ("SONG ", "SONG48 ", "SONG128 "), 128: ("SONG128 ", "SONG ", "SONG48 ")}[system]
     L = []
     for n in DAT:
-        if n[:2] == "M:":
-            L.append((n, n))
-        elif n.split(" ")[0] + " " in rang:
+        if n.split(" ")[0] + " " in rang:
             t = n.split(" ", 1)[1]
-            if not any(t == x and y[:2] != "M:" for x, y in L):
+            if t not in (x for x, _ in L):
                 L.append((t, next(r + t for r in rang if r + t in DAT)))
     return [y for _, y in L]
 
@@ -319,7 +317,7 @@ if __name__ == "__main__":
     ALLE = DAT
     L = liste(DAT, system)
     for nm in L:
-        if nm[:2] == "M:" or not DAT[nm]:
+        if not DAT[nm]:
             continue
         f, S_ = mw.entpacke_datei(ALLE[nm])  # compressed songs bring their own samples
         DAT = {**ALLE, nm: f, **{"SAMPLE " + n: b for n, b in (S_ or {}).items()}}

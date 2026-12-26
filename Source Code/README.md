@@ -27,8 +27,9 @@ exactly the files in `Binaries` and `Demos`.
 | `menu.s`, `texts_de.s`, `texts_en.s` | menu, directory, card test; screen texts | 4, section 2 |
 | `setup.s` | start: tests the memory (48, 64, 128 KB), puts the player into its place; also the start from DOS 3.3 | 4, sections 6 and 7 |
 | `boot_prodos.s`, `disk_prodos.s`, `dir_prodos.s` | version for ProDOS: blocks, files, directories | 4, section 7 |
-| `alf_player.s` | player for original ALF songs | 1, sections 3 to 8; 4, section 3 |
-| `build_player.py` | assembles the player into `PC Tools/player_system*.bin` (DOS 3.3) and `player_prodos*.bin` | 4, sections 6 and 7 |
+| `wechsel_dos.s`, `wechsel_prodos.s` | change to the other player without a restart | 4, section 3 |
+| `alf_player.s` | player for original ALF songs (AMP) | 1, sections 3 to 8; 4, section 3 |
+| `build_player.py` | assembles the players MP8.MC and AMP into `PC Tools/mp8mc_*.bin` and `amp_*.bin` | 4, sections 6 and 7 |
 | **`../PC Tools/`** | **the only copy of the programs for the PC**, also used by the Mac app, the tests and the build scripts | |
 | `mc16konv.py` | converter: MIDI, tracker modules (MOD, S3M, XM, OctaMED), ALF to songs with samples | 5, sections 3 to 7 |
 | `mc16werkzeug.py` | song and sample format, text form of songs, commands for disks | 2, sections 3 and 4; 5, section 8 |

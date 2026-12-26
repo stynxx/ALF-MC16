@@ -78,6 +78,7 @@ LD7    JMP PRUEFE
 LD8    LDA #1             ; entry for the following ones
        JSR ZUSATZ
        JMP LD7
+;#IF MP8
 ; Look into the files of type BIN: songs get their title and their kind, all others leave the list
 PRUEFE LDA #0
        STA DI
@@ -163,6 +164,11 @@ PR18   INC DI
 PR19   LDA LN
        STA DN
        RTS
+;#ELSE
+PRUEFE LDA DN
+       STA LN
+       RTS
+;#END
 ; RETURN on a directory
 ORDNER LDA LOOP           ; "continue": go on with the next entry
        BNE OR9

@@ -1,5 +1,5 @@
 # (2026) VMM - Vintage Micro Music
-"""Checks the ALF player of MP8 against the cycle-exact model of the original player (alf.play).
+"""Checks the player AMP against the cycle-exact model of the original player (alf.play).
 
     python3 check_alf.py [--prodos] song1.alf ...      (raw song data; environment as for check_player.py)
 
@@ -17,11 +17,11 @@ def disk(songs, out):
     if out.endswith(".po"):
         import prodisk
 
-        D = prodisk.neue_diskette()
+        D = prodisk.neue_diskette(spieler=("AMP",))
         for n, x in songs:  # in front of them: PRODOS, BASIC.SYSTEM and so on, which are not in the list
             D.alf("M:" + n, x)
         return open(out, "wb").write(D.abbild())
-    D = mw.neue_diskette(dos=False)
+    D = mw.neue_diskette(dos=False, spieler=("AMP",))
     for n, x in songs:
         D.alf("M:" + n, x)
     open(out, "wb").write(D.d)

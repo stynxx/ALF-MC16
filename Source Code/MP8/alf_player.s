@@ -1,5 +1,5 @@
 ; (2026) VMM - Vintage Micro Music
-; MP8 (Music Player 8) for the ALF MC16 - player for original ALF songs
+; AMP (ALF Music Player) for the ALF MC16 - player for original ALF songs
 ;
 ; Documentation: "1 ALF Music File Format.pdf", sections 3 to 8 (commands, envelopes, time, channels)
 ;                "4 MP8 Manual and Internals.pdf", section 3 (differences from the engine for samples)
@@ -237,10 +237,8 @@ STORE  LDA AT1
        LDA AT2
        STA CURH,X
        LDA #256-12        ; credit of the original for a step of the envelope
-;#IF PRODOS
-       NOP                ; lies differently in the pages than the version for DOS 3.3 and is a little faster
-       NOP
-;#END
+       NOP                ; 5 cycles more: fine adjustment of the tempo (a unit of WRAMP is 11)
+       BIT AT1
        LDY #WRAMP
        BNE SEND
 CLAMP  LDA DESL,X

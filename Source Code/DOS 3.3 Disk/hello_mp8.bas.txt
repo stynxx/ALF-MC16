@@ -1,14 +1,18 @@
-10  REM  START MENU OF THE SONG DISKS WITH DOS 3.3. THE TEXTS IN BRACES ARE FILLED IN BY BUILD_DOS_DISK.PY
-20 D$ =  CHR$ (4)
+10  REM  START MENU OF THE SONG DISKS WITH DOS 3.3 AND PRODOS. THE TEXTS IN BRACES ARE FILLED IN BY BUILD_DOS_DISK.PY
+15  REM  M1, A1: IS MP8.MC, IS AMP ON THIS DISK? MC16WERKZEUG.PY SETS THEM
+20 D$ =  CHR$ (4):M1 = 1:A1 = 1
 100  TEXT : NORMAL : HOME : INVERSE : PRINT "{titel}": NORMAL
-110  HTAB 16: PRINT "(2026) VMM": VTAB 6: HTAB 4: PRINT "1  {spielen}": HTAB 7: PRINT "{karte}"
-120  PRINT : HTAB 4: PRINT "2  {inhalt}"
-130  PRINT : HTAB 4: PRINT "3  {basic}"
-140  VTAB 21: PRINT "----------------------------------------";: PRINT " {wahl} ";
-150  GET A$: IF A$ =  CHR$ (13) THEN A$ = "1"
-160 A =  ASC (A$ + " ") - 48: IF A < 1 OR A > 3 THEN 150
-170  PRINT A$: ON A GOTO 200,300,400
-200  HOME : PRINT "{laden}": PRINT D$;"{mp8}"
+110  HTAB 16: PRINT "(2026) VMM": VTAB 6:K = 0
+120  IF M1 THEN K = K + 1:P(K) = 1: HTAB 4: PRINT K;"  {mp8}": HTAB 7: PRINT "{karte}": PRINT
+130  IF A1 THEN K = K + 1:P(K) = 2: HTAB 4: PRINT K;"  {amp}": HTAB 7: PRINT "{karte}": PRINT
+140 K = K + 1:P(K) = 3: HTAB 4: PRINT K;"  {inhalt}": PRINT
+150 K = K + 1:P(K) = 4: HTAB 4: PRINT K;"  {basic}"
+160  VTAB 21: PRINT "----------------------------------------";: PRINT " {wahl}";K;"{wahl2} ";
+170  GET A$: IF A$ =  CHR$ (13) THEN A$ = "1"
+180 A =  ASC (A$ + " ") - 48: IF A < 1 OR A > K THEN 170
+190  PRINT A$: ON P(A) GOTO 200,250,300,400
+200  HOME : PRINT "{laden} MP8.MC ...": PRINT D$;"{start1}"
+250  HOME : PRINT "{laden} AMP ...": PRINT D$;"{start2}"
 300  HOME : PRINT D$;"{katalog}"
 310  VTAB 23: HTAB 1: INVERSE : PRINT " {taste} ";: NORMAL : GET A$: PRINT : GOTO 100
 400  TEXT : HOME : PRINT "{ende}": END

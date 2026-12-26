@@ -33,7 +33,7 @@ import texte
 import tracker
 from texte import meldung, tr
 
-VERSION = "2.4"
+VERSION = "2.5"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
@@ -675,7 +675,7 @@ class Fenster(QMainWindow):
         s.warnung = QFrame()
         s.warnung.setStyleSheet("QFrame#w{background:rgba(255,170,0,45);border-radius:6px;}")
         s.warnung.setObjectName("w")
-        s.l_warn, s.b_warn = QLabel(wordWrap=True), K(s.erneuere)
+        s.l_warn, s.b_warn = QLabel(wordWrap=True), K(s.warnknopf)
         w = QHBoxLayout(s.warnung)
         w.addWidget(s.l_warn, 1)
         w.addWidget(s.b_warn)
@@ -715,6 +715,16 @@ class Fenster(QMainWindow):
         z6.addWidget(s.l_psprache)
         z6.addWidget(s.f_psprache)
         r.addLayout(z6)
+        z7 = QHBoxLayout()
+        s.l_player = QLabel()  # which players are on the disk
+        z7.addWidget(s.l_player)
+        s.playerknoepfe = {}
+        for n in dk.mw.SPIELER:
+            b = s.playerknoepfe[n] = QCheckBox(n)
+            b.clicked.connect(lambda _=False: s.waehle_player())
+            z7.addWidget(b)
+        z7.addStretch()
+        r.addLayout(z7)
         r.addWidget(s.warnung)
         r.addWidget(s.ablage2, 1)
         r.addWidget(s.f_packen)
@@ -799,7 +809,7 @@ class Fenster(QMainWindow):
             (s.l_sprache, "sprache"), (s.kopf1, "kopf_musik"), (s.kopf2, "kopf_disk"), (s.kopf3, "kopf_bearb"), (s.l_leer, "leer"), (s.b_orig, "original"), (s.l_teil, "f_teil"), (s.l_bis, "bis"), (s.b_von, "hier"), (s.b_bis, "hier"), (s.b_wahl, "waehlen"), (s.b_weg, "entfernen"),
             (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_huelle, "f_huelle"), (s.l_tief, "f_tief"), (s.l_karten, "f_karten"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"), (s.b_wandel, "wandeln"), (s.b_alle, "alle_wandeln"),
             (s.b_auf, "auf_disk"), (s.b_neu, "neu"), (s.b_oeffnen, "oeffnen"), (s.b_sichern, "sichern"), (s.b_als, "sichern_als"),
-            (s.l_warn, "alt"), (s.l_psprache, "psprache"), (s.b_warn, "alt_knopf"), (s.alles, "samples_zeigen"), (s.f_packen, "packen"), (s.b_hoer2, "hoeren"), (s.b_name, "umbenennen"),
+            (s.l_psprache, "psprache"), (s.l_player, "l_player"), (s.alles, "samples_zeigen"), (s.f_packen, "packen"), (s.b_hoer2, "hoeren"), (s.b_name, "umbenennen"),
             (s.b_export, "export"), (s.b_loesch, "loeschen"), (s.spieler.halt, "stopp"), (s.ablage1.hinweis, "hierher"),
             (s.ablage2.hinweis, "hierher_disk"),
         ):
@@ -1313,6 +1323,26 @@ class Fenster(QMainWindow):
         s.zeige_disk()
         s.melde(tr("alt_ok"))
 
+    def waehle_player(s):
+        """the user has clicked one of the players"""
+        N = [n for n, b in s.playerknoepfe.items() if b.isChecked()]
+        try:
+            if not N:
+                raise dk.Fehler(tr("player_einer"))
+            s.disk.waehle_player(N, texte.sprache)
+            s.melde(tr("player_ok", namen=", ".join(N)))
+        except dk.Fehler as e:
+            s.hinweis(meldung(str(e)))
+        s.zeige_disk()
+
+    def warnknopf(s):
+        """button of the yellow field: add the missing players, or replace an earlier one"""
+        if s.disk.startart() == "alt":
+            return s.erneuere()
+        for n in s.disk.fehlt():
+            s.playerknoepfe[n].setChecked(True)
+        s.waehle_player()
+
     def widerrufe(s):
         w = QApplication.focusWidget()
         if isinstance(w, QLineEdit) and w.isUndoAvailable():
@@ -1362,7 +1392,16 @@ class Fenster(QMainWindow):
         s.inhalt.clear()
         s.ablage2.leer(d is None)
         art = d.startart() if d else ""
-        s.warnung.setVisible(art == "alt")
+        P, fehlt = (d.player(), d.fehlt()) if d else ([], ())
+        s.warnung.setVisible(art == "alt" or bool(fehlt))
+        s.l_warn.setText(tr("alt") if art == "alt" or not fehlt else tr("player_fehlt", namen=", ".join(fehlt)))
+        s.b_warn.setText(tr("alt_knopf") if art == "alt" or not fehlt else tr("player_dazu"))
+        s.l_player.setVisible(d is not None)
+        for n, b in s.playerknoepfe.items():
+            b.setVisible(d is not None)
+            b.setChecked(n in P or dk.mw.ALT in P)
+            b.setEnabled(d is not None and dk.mw.ALT not in P and art in ("aktuell", "dos") and not d.eigenes_menue())
+            b.setToolTip(tr("t_" + n))
         for w in (s.l_psprache, s.f_psprache):
             w.setVisible(art == "aktuell")
         if art == "aktuell":
@@ -1551,7 +1590,10 @@ class Fenster(QMainWindow):
             z.append(tr("f_titelmusik"))
         if frage(s, tr("f_loeschen", namen=", ".join(N)), [tr("loeschen"), tr("abbrechen")], "\n\n".join(z)):
             return
-        s.disk.loesche(N + mit)
+        try:
+            s.disk.loesche(N + mit)
+        except dk.Fehler as e:
+            return s.hinweis(meldung(str(e)))
         s.zeige_disk()
         s.melde(tr("geloescht", namen=", ".join(N)))
 

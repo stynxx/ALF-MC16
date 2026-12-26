@@ -25,8 +25,8 @@ import sample_engine as dk
 BUF = 0x3F00  # disk buffer of the intro
 STROM = 0x60  # first page of the event stream
 SLOT = 2  # first card
-# Left out, no room: the test song is on Binaries/MP8.dsk, the ALF song on STERNENPLUS.DSK
-WEG = {False: ["SONG DREI SAMPLES"], True: ["SONG DREI SAMPLES", "M:MARCH OF THE ALFWUMPS"]}
+# Left out, no room: the test song is on Binaries/MP8.dsk, the ALF songs on STERNENPLUS.DSK
+WEG = {False: ["SONG DREI SAMPLES"], True: ["SONG DREI SAMPLES", "M:MARCH OF THE ALFWUMPS", "M:SANDRA'S EXOTIC DANCE!"]}
 
 
 def zwischen(text, a, b):
@@ -185,7 +185,7 @@ def stuecke(H, A, bilder):
 def programm(doppelt, go):
     """The file INTRO for $2000"""
     lies = lambda f: open(f).read()
-    loader, setup = bp.quelle("loader.s"), bp.quelle("setup.s")
+    loader, setup, wechsel = (bp.quelle(x) + "\n" for x in ("loader.s", "setup.s", "wechsel_dos.s"))
     _, boot, bs, _ = asm6502.assemble(bp.quelle("boot.s"))
     namen = loader[loader.index("LT     = $F0") : loader.index("; Directory DIR:")]
     q = lambda **k: "".join(f"{a} = {v}\n" for a, v in k.items())
@@ -194,15 +194,16 @@ def programm(doppelt, go):
         zwischen(loader, "KOPB   STA PTR+1", "; Is a readable disk")
         + zwischen(loader, "; Read the next data sector to (SQ)", "; Four lines of 40 characters")
         + zwischen(loader, "; Copy A bytes (1-255, 0 = 256)", "; ---- Load song DI")
+        + wechsel[wechsel.index("; Find the file with the name at NAMEN+X") :]
     )
     _, t2, s2, _ = asm6502.assemble(fest + namen + lies(HD + "intro2.s") + routinen)
     assert len(t2) <= 1024, len(t2)
     kopf = zwischen(setup, "MEM    = $98", "       ORG $4000") + "PTR = $E0\n" + "       ORG $2000\n"
     start = zwischen(setup, "DOS    SEI", "; ---- How much memory?")
-    assert start.count("$7F00") == 1
+    assert start.count("BOOTQ") == 1
     pruefung = setup[setup.index("; Write Y to $2000") :]
     platz = 0x2300
-    text = kopf + start.replace("$7F00", "BOOTS") + lies(HD + "intro.s") + pruefung
+    text = kopf + start.replace("BOOTQ", "BOOTS") + lies(HD + "intro.s") + pruefung
     # the memory test uses $2000 and $2400 of the auxiliary memory only; this program lies in main memory
     _, t1, _, _ = asm6502.assemble(
         q(LT=0xF0, LS=0xF1, BUF=BUF, RDSEC=bs["RDSEC"], BOOTS=platz, PROGL=platz + 256, DHGR=int(doppelt), ENT=bs["ENT"], TITEL=s2["TITEL"], WEG=s2["WEG"]) + text

@@ -1,10 +1,11 @@
 ; (2026) VMM - Vintage Micro Music
-; MP8 (Music Player 8) for the ALF MC16 - part 3: tables for the clock, search for disk controllers
+; MP8.MC (Music Player 8) and AMP for the ALF MC16 - part 3: tables for the clock, search for disk controllers
 ;
 ; Documentation: "4 MP8 Manual and Internals.pdf", section 6; "2 MC16 Song and Sample Format.pdf", section 4
 ; Lies in the free space behind the engine ($0900-$1EFF), in main memory. Must not contain addresses of parts 1 and 2,
 ; because these differ with 48K.
        ORG TEIL3
+;#IF MP8
 ; Tables for the clock: BUF seconds, $0200 tens, $0100 minutes, entry X = step X-1 of the page order. The times
 ; (4 bits, seconds until the next step or pair of steps) lie behind the page order.
 UHRTAB LDA UEA+2          ; page BUF, not the same with 48K
@@ -68,6 +69,7 @@ UH9    LDA #$B0
        STA ZT2
        STA ZT3
        RTS
+;#END
 ;#IF DOS
 ; Is there a Disk II controller in slot NCS? Z = yes. Its ROM starts with A2 20 A0 00 A2 03; the routine
 ; that boot.s uses starts at $5C with 18 08.

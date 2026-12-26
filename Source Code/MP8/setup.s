@@ -1,15 +1,16 @@
 ; (2026) VMM - Vintage Micro Music
-; MP8 (Music Player 8) for the ALF MC16 - setup: recognises the memory and puts the player into its place
+; MP8.MC (Music Player 8) and AMP for the ALF MC16 - setup: recognises the memory and puts the player into its place
 ;
 ; Documentation: "4 MP8 Manual and Internals.pdf", sections 6 (memory) and 7 (disk)
 ; Runs at $4000. Behind it follow the pages of the player: engine for $0900-$1FFF, part 1, part 2, and the list of
 ; changes that moves parts 1 and 2 from the language card to the end of main memory (48K).
-; $4000 start from DOS 3.3 (BRUN MP8), where the boot sector follows at $7F00; $4003 start from the boot sector.
-; ProDOS: start at $2000; at $7F00 follows boot_prodos.s.
+; Entries: $4000 from DOS 3.3 or ProDOS, page $0800 follows at BOOTQ; $4003 from the boot sector; $4006 from the other player.
+; ProDOS starts at $2000 and moves the program first.
 MEM    = $98              ; result: 0 = 48K, 1 = 64K, 2 = 128K
 FROM   = $06
 TO     = $08
 CHG    = $1A
+BLEIB  = $AF              ; see loader.s
 ;#IF DOS
 CP     = $F3              ; head position, as in boot.s
 JV     = $F6
@@ -17,14 +18,14 @@ IOBSL  = $B7E9            ; slot * 16 of the last disk access (parameter list of
 ;#ELSE
 DEVNUM = $BF30            ; ProDOS: drive * $80 + slot * 16 of the last disk access
 NLW    = $92
-; Start as SYSTEM file at $2000: move everything behind this page to $4000-$7FFF, from the end on
+; Start as SYSTEM file at $2000: move everything behind this page (ANZ pages) to $4000 and up, from the end on
        ORG $2000
        SEI
        CLD
-       LDX #$40
+       LDX #ANZ
        LDY #0
-VS1    LDA $6000,Y
-VS2    STA $7F00,Y
+VS1    LDA ANZ*256+$2000,Y
+VS2    STA ANZ*256+$3F00,Y
        INY
        BNE VS1
        DEC VS1+2
@@ -35,13 +36,18 @@ VS2    STA $7F00,Y
 UMZE   = *
 ;#END
        ORG $4000
-;#IF DOS
        JMP DOS
-       SEI
+       JMP DIREKT
+       SEI                ; from the other player: page $0800, slot, drive and settings stay
        CLD
-       JMP MEMORY
+       LDA #1
+       BNE MEM0
+DIREKT SEI
+       CLD
+       JMP MEM00
 DOS    SEI
        CLD
+;#IF DOS
        LDA IOBSL
        STA $2B
 ;#ELSE
@@ -59,7 +65,7 @@ DOS1   STA NLW
 ;#END
        LDX #0
        STX $03F4          ; RESET reboots
-CP1    LDA $7F00,X        ; boot sector: disk routine
+CP1    LDA BOOTQ,X        ; boot sector: disk routine
        STA $0800,X
        INX
        BNE CP1
@@ -104,7 +110,9 @@ DT3    INX
        LDA $C051          ; text, page 1
        LDA $C054
 ; ---- How much memory? ----
-MEMORY LDX #0
+MEM00  LDA #0
+MEM0   STA BLEIB
+       LDX #0
        STX FROM
        STX TO
        STX MEM
@@ -139,7 +147,7 @@ AM1    LDA AUXR,X
 PUT    LDA #>IMAGE
        STA FROM+1
        LDY #$09           ; engine
-       LDX #$20
+       LDX #ENGE
        JSR COPY
        LDX #0
        TXA

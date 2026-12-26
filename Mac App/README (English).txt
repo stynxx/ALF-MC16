@@ -1,8 +1,9 @@
-VMM Studio 2.4            (2026) VMM - Vintage Micro Music
+VMM Studio 2.5            (2026) VMM - Vintage Micro Music
 ==========
 Earlier name: MC16 Disk Studio.
 Converts MIDI files, modules (MOD, S3M, XM, MED) and ALF songs for the ALF
-MC16 and edits disks for the player MP8 (Music Player 8). The language can be
+MC16 and edits disks for the players MP8.MC (songs with samples) and AMP
+(original ALF songs). The language can be
 switched at the top right (Sprache > English).
 
 
@@ -101,14 +102,18 @@ the old version stays next to it as ".dsk.bak".
 ---------------
 - "memory 160 of 182" is the number of memory pages the song needs on the
   Apple II. Songs that are too long are shortened, and the program says so.
-- New disks contain DOS 3.3, a start menu (HELLO), the player as file MP8
+- There are two players: MP8.MC plays songs with samples (MP8S, MP8C), AMP
+  plays original ALF songs. A new disk gets those that your songs need. You
+  can select them above the list of files. If one is missing, the program
+  says so. On the Apple, A and M change between them.
+- New disks contain DOS 3.3, a start menu (HELLO), the players as files
   and your songs. Common programs can copy them. Older disks that start
   MP8 without DOS are converted with "Edit > Convert to a DOS 3.3 disk";
   this needs 54 more sectors.
 - The player on a new disk uses the language of the program. You can change
   it above the list of files ("Player language").
 - If the program reports an earlier player, "Update player" changes the disk
-  to MP8 and keeps the songs. Only the new player plays compressed
+  to MP8.MC and AMP and keeps the songs. Only the new player plays compressed
   songs and songs for 48K or 128K.
 - On older demo disks with a title picture (before 26 December 2026) the
   first song is the title music. The program warns you before it is deleted

@@ -14,7 +14,7 @@ PRO="$W_ABS/MP8.po"; [ -f "$PRO" ] || PRO="$W_ABS/../Binaries/MP8.po"
   --icon "$PWD/$S" --osx-bundle-identifier de.vmm.studio --paths programm --paths "$W" \
   --hidden-import tracker --hidden-import mc16konv --hidden-import mc16werkzeug --hidden-import midi2alf --hidden-import alf --hidden-import alfdrums --hidden-import prodos --hidden-import prodisk --hidden-import original \
   --exclude-module scipy --exclude-module tkinter --exclude-module PySide6.QtNetwork --exclude-module PySide6.QtQml --exclude-module PySide6.QtQuick \
-  --add-data "$W_ABS/Samples:Samples" --add-data "$W_ABS/player_system.bin:." --add-data "$W_ABS/player_system_en.bin:." --add-data "$W_ABS/hello_de.bin:." --add-data "$W_ABS/hello_en.bin:." --add-data "$DOS:." --add-data "$PRO:." --add-data "$W_ABS/player_prodos.bin:." --add-data "$W_ABS/player_prodos_en.bin:." --add-data "$W_ABS/startup_de.bin:." --add-data "$W_ABS/startup_en.bin:." --add-data "$PWD/programm/symbol.png:." \
+  --add-data "$W_ABS/Samples:Samples" --add-data "$W_ABS/*.bin:." --add-data "$DOS:." --add-data "$PRO:." --add-data "$PWD/programm/symbol.png:." \
   --distpath .bau/fertig --workpath .bau/arbeit --specpath .bau programm/main.py \
   || fehler "Die App konnte nicht gebaut werden. Bitte die Meldungen darüber schicken." "The app could not be built. Please send the messages above."
 Z="VMM Studio"; [ "$(uname)" = Darwin ] && Z="$Z.app"

@@ -122,14 +122,16 @@ EG1    LSR A
        TAX                ; 0: one block, 1: with index block
        LDY #16
        LDA (SCR),Y
+;#IF AMP
        CMP #$FA           ; INT: ALF song
-       BNE EG1A
+       BNE EGN
        LDA #1
-       BNE EG1B
-EG1A   CMP #$06
+;#ELSE
+       CMP #$06           ; BIN: perhaps a song, see PRUEFE
        BNE EGN
        LDA #0
-EG1B   DEX
+;#END
+       DEX
        BNE EG2
        ORA #4
 EG2    STA KN

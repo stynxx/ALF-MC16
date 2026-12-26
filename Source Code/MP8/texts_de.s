@@ -1,5 +1,5 @@
 ; (2026) VMM - Vintage Micro Music
-; MP8 (Music Player 8) for the ALF MC16 - German screen texts
+; MP8.MC (Music Player 8) and AMP for the ALF MC16 - German screen texts
 ;
 ; Documentation: "4 MP8 Manual and Internals.pdf", section 2
 ; Each list: screen address, text, 0 ... end: 0,0. The Z... constants are the places of variable characters;
@@ -11,11 +11,19 @@ ZDA    = $05D0+26
 ZKANAL = $05D0+16
 ZFEHLT = $05D0+15
 TMENU  DW $0400
-       DB "MP8 V1.5 (2026) VMM                    K",0
+;#IF MP8
+       DB "MP8.MC V1.6 (2026) VMM                 K",0
+;#ELSE
+       DB "AMP V1.0 (2026) VMM                    K",0
+;#END
        DW $0480
        DB "KARTEN 3  SLOT 234  DISK S6 D1 FORT NEIN",0
        DW $0500
-       DB "O:OPTIONEN   L:DISK LESEN   ESC:NEUSTART",0
+;#IF MP8
+       DB "O:OPTIONEN  L:LESEN  A:AMP  ESC:NEUSTART",0
+;#ELSE
+       DB "O:OPTIONEN  L:LESEN  M:MP8  ESC:NEUSTART",0
+;#END
        DW $0580
        DB "----------------------------------------",0
        DW $0550
@@ -79,4 +87,15 @@ TKLEIN DW $05D0
        DW 0
 TFORM  DW $05D0
        DB " UNBEKANNTES FORMAT - TASTE DRUECKEN",0
+       DW 0
+; Key for the other player, and message if its file is missing
+;#IF MP8
+TWECHS = $C1
+TKEIN  DW $05D0
+       DB " DATEI AMP FEHLT AUF DER DISKETTE",0
+;#ELSE
+TWECHS = $CD
+TKEIN  DW $05D0
+       DB " DATEI MP8.MC FEHLT AUF DER DISKETTE",0
+;#END
        DW 0
