@@ -292,6 +292,31 @@ class Volume:
             r[1:16] = neu.encode("ascii").ljust(15, b"\0")
             s._setze(ort, r)
 
+    def verschiebe(s, pfad, ordner):
+        """Move a file or a directory into another directory ("" = main directory)"""
+        e = s.finde(pfad)
+        alt, ordner = e.pfad.rpartition("/")[0], ordner.strip("/").upper()
+        if ordner == alt:
+            return
+        if e.ordner and (ordner + "/").startswith(e.pfad + "/"):
+            raise Fehler("Ein Ordner kann nicht in sich selbst liegen")
+        if any(x.name == e.name for x in s.eintraege(ordner)):
+            raise Fehler(f'"{e.name}" gibt es schon')
+        with s.ganz():
+            r = bytearray(s._roh(e.ort))
+            ort = s._neuer_ort(ordner)
+            r[37:39] = struct.pack("<H", s._key(ordner))
+            s._setze(ort, r)
+            s._zaehle(ordner, 1)
+            leer = s._roh(e.ort)
+            leer[0] = 0
+            s._setze(e.ort, leer)
+            s._zaehle(alt, -1)
+            if e.ordner:  # its header says where its entry is
+                k = s._roh((e.key, 0))
+                k[35:38] = struct.pack("<HB", ort[0], ort[1] + 1)
+                s._setze((e.key, 0), k)
+
     class _Ganz:
         def __init__(s, v):
             s.v = v

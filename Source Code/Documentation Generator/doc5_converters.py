@@ -78,7 +78,7 @@ d.p(
     "The PC programs need only Python 3. Audio previews also need NumPy, and MP3 output needs SciPy and FFmpeg. Program messages and option names are German; this document translates them."
 )
 d.p(
-    "<b>With a window.</b> VMM Studio in the folder <code>Mac App</code> offers the same functions with a graphical interface in English and German. It uses the programs of the folder <code>PC Tools</code>, so the results are the same. In addition it plays the original file for comparison and edits disk images. Its own README explains it."
+    "<b>With a window.</b> VMM Disk Studio in the folder <code>Apps</code> (macOS, Windows, Linux) offers the same functions with a graphical interface in English and German. It uses the programs of the folder <code>PC Tools</code>, so the results are the same. In addition it plays the original file for comparison and edits disk images. Its own README explains it."
 )
 d.h2("Quick start")
 d.pre("""python3 mc16werkzeug.py neu MYDISK.dsk en       new player disk, English texts
@@ -114,7 +114,6 @@ d.table(
         ["<code>--samples 1,3</code>", "MOD: play these instruments as samples"],
         ["<code>--toene 2,5</code>", "MOD: play these instruments as square waves"],
         ["<code>--ohne-samples</code>", "use square waves only"],
-        ["<code>--tief auto</code>", "MOD: very low instruments (mostly below 65 Hz) sound thin as square waves. <code>auto</code> raises each one by as many octaves as necessary, <code>0</code> leaves them, <code>1</code> to <code>3</code> raises them by exactly so many octaves"],
         ["<code>--oktave N</code>", "move all square waves by N octaves (-3 to 3)"],
         ["<code>--voller</code>, <code>--einfach</code>", "MOD: always use free voices as extra waves, or never"],
         [
@@ -212,7 +211,7 @@ g.arrow((110, 268), (110, 304), (198, 304))
 g.arrow((530, 268), (530, 304), (442, 304))
 d.fig(g, "Conversion of a module.")
 d.p(
-    "The converter finds the pitch of a melodic instrument by autocorrelation: it searches for the shift at which the waveform matches itself best. For a recorded chord this shift belongs to a tone one to three octaves below the chord, which nobody hears. The spectrum therefore decides about the octave: if the found tone is missing in it, the lowest clear partial counts, and the other partials within the next octave are the chord tones. Very low instruments and notes below 54 Hz are raised by octaves, because square waves are thin and unclear there; <code>--tief</code> changes this. The loudness curve of the sample is measured in short steps and multiplied by the volume from the pattern. A plucked bass thus still sounds plucked, although it is now a square wave."
+    "The converter finds the pitch of a melodic instrument by autocorrelation: it searches for the shift at which the waveform matches itself best. For a recorded chord this shift belongs to a tone one to three octaves below the chord, which nobody hears. The spectrum therefore decides about the octave: if the found tone is missing in it, the lowest clear partial counts, and the other partials within the next octave are the chord tones. Notes below 27.5 Hz are raised by octaves. The loudness curve of the sample is measured in short steps and multiplied by the volume from the pattern. A plucked bass thus still sounds plucked, although it is now a square wave."
 )
 d.p(
     "<b>Extra waves.</b> A square wave has only odd partials and sounds hollow. Voices that no channel needs can add a second wave: the other tones of a recorded chord, fifth and octave for a power chord, or a quiet octave for sounds with a strong second partial. By default as many voices do this as possible without making the song shorter; <code>--voller</code> always does it, <code>--einfach</code> never. The melodic instruments are also tuned to each other, because small errors of the original samples are more audible with square waves."
@@ -307,7 +306,10 @@ d.table(
         ["<code>neu DISK.dsk [en] [MP8.MC] [AMP] [ohne-dos]</code>", "create a bootable disk with DOS 3.3, start menu and these players (without names: both), without songs; <code>en</code>: with English texts; <code>ohne-dos</code>: the first player starts without DOS"],
         ["<code>player DISK [en] [MP8.MC] [AMP]</code>", "put the current version of these players on a disk, remove the others and adapt the start menu; without names: the players that its songs need"],
         ["<code>neu DISK.po [en] [1600]</code>", "the same with ProDOS; the number of blocks is optional (1600 = 800 KB). Also <code>.hdv</code>"],
+        ["<code>neu DISK [en] nur-songs</code>", "disk for songs only, without players and start menu, as DOS 3.3 or ProDOS disk for the second drive; 528 free sectors or 1593 free blocks"],
+        ["<code>player DISK [en] nur-songs</code>", "remove the players and the start menu; <code>player</code> with names brings them back"],
         ['<code>ordner DISK.po "NAME"</code>', "ProDOS: create a directory"],
+        ['<code>verschiebe DISK.po "NAME" [DIRECTORY]</code>', "ProDOS: move a file or directory to another directory, without DIRECTORY to the main one"],
         ["<code>uebernimm DISK SOURCE [DIRECTORY]</code>", "add all songs of another disk, compressed. Both may be DOS 3.3 or ProDOS disks; a directory only with ProDOS"],
         ["<code>dos DISK.dsk [en]</code>", "convert a disk without DOS to one with DOS 3.3 and start menu"],
         ["<code>liste DISK.dsk</code>", "show the directory and the free space"],
@@ -415,7 +417,7 @@ d.table(
     [
         ["<code>PC Tools/</code>", "converter and tools with the drum samples, ready to use"],
         ["<code>…/dos33.py, midifile.py</code>", "disk images and MIDI files, used by all other programs"],
-        ["<code>Mac App/</code>", "VMM Studio, the same converter with a window"],
+        ["<code>Apps/</code>", "VMM Disk Studio, the same converter with a window"],
         ["<code>Binaries/MIDI2ALF.dsk</code>", "converter for the Apple II (section 10)"],
         ["<code>Binaries/ALFMUSIC.dsk</code>", "English disk with menu, converter and player (section 10); <code>ALFMP8.dsk</code>: the same with DOS 3.3"],
         ["<code>Binaries/Examples/</code>", "a MIDI file, a module and an ALF song to try"],

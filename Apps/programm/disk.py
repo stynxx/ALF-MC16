@@ -50,9 +50,10 @@ class Disk:
         s.gesichert = bytes(s.D.d) if pfad else None
 
     @staticmethod
-    def neu(sprache="de"):
-        d = Disk(mw.neue_diskette(sprache, spieler=("MP8.MC",)).d)
-        d.auto = True
+    def neu(sprache="de", player=True):
+        """player=False: a disk for songs only"""
+        d = Disk(mw.neue_diskette(sprache, spieler=("MP8.MC",) if player else ()).d)
+        d.auto = player
         return d
 
     @staticmethod
@@ -233,7 +234,7 @@ class Disk:
             mw.erneuere(s.D, sprache)
 
     def waehle_player(s, spieler, sprache="de"):
-        """exactly these players, chosen by the user"""
+        """exactly these players, chosen by the user; none: disk for songs only"""
         with s.aenderung():
             mw.setze_player(s.D, spieler, s.sprache() or sprache)
         s.auto = False
@@ -299,6 +300,58 @@ class Disk:
                 return k + daten[e:], {um[n]: b for n, b in samples.items()}
         raise Fehler(texte.tr("streit", namen=", ".join(streit)))
 
+    def lade(s, pfad, packen=True, darf=lambda name: True):
+        """Put a file of this computer on the disk as it is: a song or sample for MP8, or an ALF song. darf(name) is asked before
+        a file is replaced. Returns the name on the disk, None if it was not allowed"""
+        import mc16konv
+
+        with open(pfad, "rb") as f:
+            b = f.read()
+        ordner, n = os.path.split(pfad)
+        n = os.path.splitext(n)[0]
+        S = {}
+        if b[:8] in (b"MC16SONG", b"MC16SMP1"):  # copied from a ProDOS volume with another program
+            b = mw.dos(b)
+        try:
+            if pfad.lower().endswith(".alf"):
+                import alf
+
+                alf.analyse(alf.repair(b))
+                name, b = "M:" + mc16konv.sauber(n)[:25].strip(), struct.pack("<H", len(b)) + b
+            elif b[4:12] == b"MC16SONG":
+                k = mw.song_lesen(b)
+                m = re.match(r"SONG(48|128)? (.+)", n.upper())  # exported by this program
+                name = mw.SYSTEME[k["bedarf"] or 64][2] + (mc16konv.sauber(m[2]) if m else k["titel"])[:21].strip()
+                packen = packen or mw.gepackt(b)
+                b, S = mw.entpacke_datei(b)
+                if S is None:
+                    S = {}
+                    for x in k["samples"]:
+                        p = os.path.join(ordner, mw.dateiname("SAMPLE " + x) + ".bin")
+                        if not os.path.exists(p):
+                            raise Fehler(f"Sample-Datei fehlt: SAMPLE {x}.bin")
+                        with open(p, "rb") as f:
+                            S[x] = f.read()
+            elif b[4:11] == b"MC16SMP":
+                mw.sample_lesen(b)
+                name = "SAMPLE " + mc16konv.sauber(re.sub(r"^SAMPLE ", "", n.upper()))[:23].strip()
+            else:
+                raise ValueError
+        except Fehler:
+            raise
+        except Exception:  # damaged, or something else
+            raise Fehler(texte.tr("e_datei", name=os.path.basename(pfad))) from None
+        if name in (f.name for f in s.dateien()) and not darf(name):
+            return None
+        if name.startswith("SAMPLE "):
+            if s.prodos:
+                raise Fehler(texte.tr("e_sample"))
+            with s.aenderung():
+                s.D.schreibe(name, b, 4, mw.SCHRITT)
+        else:
+            s.lege_ab(name, b, S, packen and s.kann_gepackt())
+        return name
+
     def loesche(s, namen):
         weg = {n.removesuffix(".SYSTEM") for n in namen} & set(mw.SPIELER)
         if weg:  # also changes the start menu
@@ -342,9 +395,9 @@ class DiskP(Disk):
     prodos = True
 
     @staticmethod
-    def neu(sprache="de"):
-        d = DiskP(prodisk.neue_diskette(sprache, spieler=("MP8.MC",)).abbild())
-        d.auto = True
+    def neu(sprache="de", player=True):
+        d = DiskP(prodisk.neue_diskette(sprache, spieler=("MP8.MC",) if player else ()).abbild())
+        d.auto = player
         return d
 
     def pruefe(s):
@@ -366,6 +419,15 @@ class DiskP(Disk):
     def neuer_ordner(s, name):
         with s.aenderung():
             s.D.neuer_ordner(name)
+
+    def alle_ordner(s):
+        return [e.pfad for e in s.D.v.alle() if e.ordner]
+
+    def verschiebe(s, namen, ziel):
+        """files and folders of the current directory to the directory ziel, "" = main directory"""
+        with s.aenderung():
+            for n in namen:
+                s.D.verschiebe(n, ziel)
 
     def dateien(s):
         return [DateiP(e) for e in s.D.dateien()]
