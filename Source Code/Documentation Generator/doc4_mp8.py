@@ -383,7 +383,7 @@ d.table(
     widths=[56, 44],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4, and an Apple II+ with 64 KB. For version 1.5 this includes the start menu, “continue”, stopping with a key, the way back to the menu and to BASIC, and copying with FID and COPYA. The versions for ProDOS and the demo disks have been confirmed as well. MP8.MC 1.6 and AMP 1.0, the first versions as two programs, have been confirmed, too. The lengths in the list (versions 1.7 and 1.1) have only been tested in the emulator. The start from a controller in a slot other than 6 has not been tested."
+    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4, and an Apple II+ with 64 KB. For version 1.5 this includes the start menu, “continue”, stopping with a key, the way back to the menu and to BASIC, and copying with FID and COPYA. The versions for ProDOS and the demo disks have been confirmed as well. MP8.MC 1.6 and AMP 1.0, the first versions as two programs, have been confirmed, too. The same is true for the versions 1.7 and 1.1 with the lengths in the list. The start from a controller in a slot other than 6 has not been tested."
 )
 
 d.h2("Files in the repository")

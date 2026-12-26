@@ -1,6 +1,6 @@
 @echo off
 rem (2026) VMM - Vintage Micro Music
-rem Windows: starts the program without building an app / startet das Programm, ohne eine App zu bauen
+rem Windows: starts VMM Disk Studio without building an app / startet VMM Disk Studio, ohne eine App zu bauen
 setlocal
 cd /d "%~dp0"
 rem a Python from 3.9 to 3.14; "py -3" alone could be a newer one

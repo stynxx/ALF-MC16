@@ -1,4 +1,4 @@
-# Builds VMM Disk Studio for macOS, Windows and Linux and checks that it converts a song and opens its window.
+# Builds VMM Disk Studio and VMM Editor for macOS, Windows and Linux and checks that they convert songs and open their windows.
 # The finished apps are under "Artifacts" on the page of the run for 14 days.
 name: Apps
 on:
@@ -36,9 +36,9 @@ jobs:
       - name: Check
         run: python "Source Code/Tests/check_app.py"
       - name: Pack
-        run: python "Source Code/Tests/check_app.py" --pack "VMM Disk Studio ${{ matrix.name }}.zip"
+        run: python "Source Code/Tests/check_app.py" --pack "VMM Apps ${{ matrix.name }}.zip"
       - uses: actions/upload-artifact@v7
         with:
-          name: VMM Disk Studio ${{ matrix.name }}
-          path: VMM Disk Studio ${{ matrix.name }}.zip
+          name: VMM Apps ${{ matrix.name }}
+          path: VMM Apps ${{ matrix.name }}.zip
           retention-days: 14

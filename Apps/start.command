@@ -1,4 +1,4 @@
 #!/bin/bash
 # (2026) VMM - Vintage Micro Music
-# macOS, Linux: starts the program without building an app / startet das Programm, ohne eine App zu bauen
+# macOS, Linux: starts VMM Disk Studio without building an app / startet VMM Disk Studio, ohne eine App zu bauen
 cd "$(dirname "$0")" && . programm/python.sh

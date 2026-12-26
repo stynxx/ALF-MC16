@@ -1,15 +1,16 @@
-VMM Disk Studio 3.1       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 3.1 and VMM Editor 1.0       (2026) VMM - Vintage Micro Music
 ==========
 Earlier names: MC16 Disk Studio, VMM Studio.
 For macOS, Windows and Linux.
 Converts MIDI files, modules (MOD, S3M, XM, MED) and ALF songs for the ALF
 MC16 and edits disks for the players MP8.MC (songs with samples) and AMP
-(original ALF songs). The language can be
+(original ALF songs). VMM Editor changes notes, envelopes and samples of a
+song, see section 3. The language can be
 switched at the top right (Sprache > English).
 
 
-1. Build the app (once)
------------------------
+1. Build the apps (once)
+------------------------
 You need Python 3.9 to 3.14 and an internet connection.
 If Python is missing: install it from https://www.python.org/downloads/
 Put this folder in a permanent place, for example "Documents". If you
@@ -19,28 +20,30 @@ downloaded the repository, keep all of it: the app needs the folder
 macOS    a) Open the program "Terminal".
          b) Type bash and a space, drag the file "build.command" into the
             Terminal window and press Return.
-         This builds "VMM Disk Studio.app". You can drag it to "Applications"
+         This builds "VMM Disk Studio.app" and "VMM Editor.app". You can
+         drag both to "Applications"
          and then delete this folder. The Terminal is needed because macOS
          blocks downloaded scripts when they are double-clicked.
 
-Windows  Double-click "build.bat". This builds the folder "VMM Disk Studio"
-         with the program "VMM Disk Studio.exe". Keep that folder together;
-         you can move it. If Windows shows a warning about an unknown
+Windows  Double-click "build.bat". This builds the folders "VMM Disk Studio"
+         and "VMM Editor", each with a program of the same name. Keep each
+         folder together; you can move it. If Windows shows a warning about an unknown
          publisher: "More info", then "Run anyway".
 
 Linux    Run: bash build.command
-         This builds the folder "VMM Disk Studio" with the program in it.
+         This builds the folders "VMM Disk Studio" and "VMM Editor".
          For sound one of paplay, pw-play or aplay is needed.
 
 The script loads the libraries it needs (about 150 MB) into the folder
 ".umgebung". The rest of your system is not changed.
 
 If the build fails: use "start.command" (macOS, Linux) or "start.bat"
-(Windows) in the same way. The program then runs directly, without an app.
+(Windows) in the same way. VMM Disk Studio then runs directly, without
+an app. For VMM Editor use "start_editor.command" or "start_editor.bat".
 
 
-2. Use
-------
+2. Use of VMM Disk Studio
+-------------------------
 Three columns: import, edit, save.
 
   1. Import: drop music files there, also several at once.
@@ -106,7 +109,46 @@ Nothing is written until you save. The first time an existing disk is saved,
 the old version stays next to it as ".dsk.bak".
 
 
-3. Good to know
+3. VMM Editor
+-------------
+Open a file or drop it on the window:
+  - MIDI, modules (MOD, S3M, XM, MED) and ALF songs (.alf). A dialog asks for
+    the computer, the number of cards and the sound.
+  - .VME: your work in the format of the editor. Save in this format to
+    continue later.
+  - .bin: finished songs for MP8 (MP8C, MP8S). The samples of an MP8S song must
+    be in the same folder. Such files contain only tones and volumes: notes
+    and envelopes are reconstructed. Better use the original music file.
+
+Every voice is a lane, every bar a note. It shows the name of the tone and
+the envelope; "~" means that the tone changes within the note (arpeggio,
+slide). The sample tracks are below.
+  Click          select; with Shift several; from empty space draw a frame
+  Drag           move, also to another voice; at the right end: length
+  Double click   into empty space: new note, on a note: hear it
+  Arrow keys     up and down: semitone, with Shift octave; left and right:
+                 along the grid, with Shift in steps of 11 ms
+  Delete, Space  delete; play from the cursor
+  Ctrl or Cmd    with the mouse wheel: zoom; with C, X, V, Z, A as usual;
+                 with I: select all notes with this instrument
+At the left: side of the voice (dot on the line), M mute, S solo.
+At the right: tone, start, length, loudness and envelope. Drag the points of
+the envelope; a double click adds one, the right mouse button removes one.
+"Envelope applies to" chooses the selected notes, or all notes of the
+instrument or of the voice.
+
+A voice plays only one note at a time: a note ends at the latest where the
+next one starts.
+
+"Memory" shows whether the song fits into 48K, 64K and 128K. The value is
+calculated in the background after each change.
+"Export" writes songs for MP8 (MP8C or MP8S). VMM Disk Studio puts them on a
+disk with "Load files".
+
+Loading your own WAV files and editing samples will come in a later version.
+
+
+4. Good to know
 ---------------
 - "memory 160 of 182" is the number of memory pages the song needs on the
   Apple II. Songs that are too long are shortened, and the program says so.
