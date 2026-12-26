@@ -1,4 +1,4 @@
-VMM Disk Studio 3.1 und VMM Editor 1.0.1     (2026) VMM - Vintage Micro Music
+VMM Disk Studio 3.1 und VMM Editor 1.1       (2026) VMM - Vintage Micro Music
 ==========
 Frühere Namen: MC16 Disk Studio, VMM Studio.
 Für macOS, Windows und Linux.
@@ -121,7 +121,7 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
 -------------
 Datei öffnen oder in das Fenster ziehen:
   - MIDI, Module (MOD, S3M, XM, MED) und ALF-Songs (.alf). Ein Dialog fragt
-    nach Zielsystem, Zahl der Karten und Klang.
+    nach Zahl der Karten und Klang. Gekürzt wird hier nichts.
   - .VME: deine Arbeit im Format des Editors. Sichere in diesem Format, um
     später weiterzumachen.
   - .bin: fertige Songs für MP8 (MP8C, MP8S). Die Samples eines MP8S-Songs
@@ -129,8 +129,8 @@ Datei öffnen oder in das Fenster ziehen:
     Lautstärken: Noten und Hüllkurven werden zurückgerechnet. Nimm lieber die
     ursprüngliche Musikdatei.
 
-Jede Stimme ist eine Spur, jeder Balken eine Note. Darin stehen der Name des
-Tons und die Hüllkurve; "~" heißt, dass sich der Ton in der Note ändert
+Jede Stimme ist eine Spur, jeder Balken eine Note. Darin stehen Ton,
+Instrument und Lautstärkeverlauf; "~" heißt, dass sich der Ton in der Note ändert
 (Arpeggio, Gleiten). Darunter liegen die Sample-Spuren.
   Klick          auswählen; mit Umschalt mehrere; aus dem Leeren einen Rahmen
                  ziehen
@@ -141,17 +141,31 @@ Tons und die Hüllkurve; "~" heißt, dass sich der Ton in der Note ändert
   Löschtaste, Leertaste   löschen; ab Cursor spielen
   Strg oder Cmd  mit Mausrad: Zoom; mit C, X, V, Z, A wie üblich; mit I: alle
                  Noten mit diesem Instrument auswählen
-Links: Seite der Stimme (Punkt auf der Linie), M stumm, S nur diese.
-Rechts: Ton, Beginn, Dauer, Lautstärke und Hüllkurve. Ziehe die Punkte der
-Hüllkurve; ein Doppelklick fügt einen hinzu, die rechte Maustaste entfernt
-einen. "Hüllkurve gilt für" wählt die ausgewählten Noten, oder alle Noten des
-Instruments oder der Stimme.
+Links: Seite der Stimme (L, M, R als Menü), Lautsprecher (stumm), S (nur diese
+Stimme).
+
+Instrumente: Die Liste oben rechts enthält alle Instrumente, Töne und Samples,
+jedes mit seiner Farbe. Ein Doppelklick öffnet das Fenster eines Instruments
+mit seiner Hüllkurve, sie gilt für alle seine Noten. Solange du sie nicht
+änderst, behält jede importierte Note ihren genauen Verlauf. Auch Samples haben
+eine Hüllkurve; sie wird beim Export in das Sample eingerechnet. "Zuweisen" gibt
+den ausgewählten Noten das gewählte Instrument, "Neu" legt eine Kopie, einen
+neuen Ton oder ein neues Sample-Instrument an. Instrumente mit "+" sind
+Zusatzstimmen für einen volleren Klang.
+
+Kennlinien: Die Linie unter jeder Stimme ändert ihre Lautstärke im Verlauf des
+Songs. Ein Klick setzt einen Punkt, Ziehen verschiebt ihn, die rechte Maustaste
+entfernt ihn. Bei Sample-Spuren gibt es nur Stufen von halber und doppelter
+Lautstärke, und jede Stufe braucht eigenen Speicher.
 
 Eine Stimme spielt immer nur eine Note: Sie endet spätestens, wo die nächste
 beginnt.
 
-"Speicher" zeigt, ob der Song in 48K, 64K und 128K passt. Der Wert wird nach
-jeder Änderung im Hintergrund berechnet.
+"Speicher" zeigt, wie viele Seiten der Song mit 48K, 64K und 128K braucht und
+welcher Rechner ihn ganz spielen kann. Der Wert wird nach jeder Änderung im
+Hintergrund berechnet. Erst der Export passt den Song an den Speicher an: mit
+kürzeren Samples, ohne Zusatzstimmen, mit gröberem Ausklingen und zuletzt mit
+einem kürzeren Song.
 "Exportieren" schreibt Songs für MP8 (MP8C oder MP8S). VMM Disk Studio legt
 sie mit "Dateien laden" auf eine Diskette.
 

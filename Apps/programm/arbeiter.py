@@ -6,7 +6,7 @@ song   LOG SONG.bin FOLDER WAV   preview of a song file; samples as FOLDER/SAMPL
 alf    LOG SONG.alf WAV          preview of an ALF song
 sample LOG SAMPLE.bin WAV        preview of a sample
 ton    LOG WAV                   play a file (Windows only)
-vme      LOG OUT.vme FILE OPTIONS...    import for the VMM Editor
+vme      LOG OUT.vme FILE NAMES OPTIONS...    import for the VMM Editor; NAMES: the 16 groups of General MIDI
 passt    LOG SONG.vme 64 OUT.json       does the song fit into the memory?
 export   LOG SONG.vme FOLDER 48,64 1    songs for MP8 for these computers; 1 = compressed, 0 = samples in files of their own
 original LOG FILE WAV            the music file itself, before the conversion
@@ -87,7 +87,12 @@ def lauf(a):
     elif a[0] == "vme":
         import vme
 
-        vme.Song.importiere(a[2:]).sichere(a[1])
+        namen = {}
+        if a[2].lower().endswith((".mid", ".midi")):  # names of the tracks, or the kind of instrument in the language of the window
+            import original
+
+            namen = {k: n or a[3].split(",")[p // 8] for k, (n, p) in original.kanaele(a[2]).items()}
+        vme.Song.importiere([a[2], *a[4:]], namen).sichere(a[1])
     elif a[0] == "passt":
         import json
 

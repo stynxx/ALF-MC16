@@ -75,8 +75,8 @@ copying with FID and COPYA, the versions for ProDOS, the disks in `Demos` and di
 AMP 1.1 have been confirmed, too.
 Converted songs sound there like the preview on the Mac. VMM Studio, now called VMM Disk Studio, has been built and used on an
 Apple M1 with macOS 26 (versions up to 3.0), including the import of XM files and the conversion of older disks. It is built
-automatically for macOS, Windows and Linux with every pull request. VMM Editor 1.0 is new: its
-window has been operated only by a test program, and its songs have not been played on real hardware. OctaMED files have so far
+automatically for macOS, Windows and Linux with every pull request. VMM Editor has been
+used on the same Mac; its songs have not been played on real hardware yet. OctaMED files have so far
 been tested only in the emulator.
 All versions for 48, 64 and 128 KB have also been checked in an emulator that models the head of a real disk drive and logs every write to the cards. Not yet tested on real
 hardware: 48 KB, and starting from a disk controller in a slot other than 6. Reports are welcome.

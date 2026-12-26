@@ -18,10 +18,11 @@ import json
 import tempfile
 
 from PySide6.QtCore import QSettings, Qt, QTimer
-from PySide6.QtGui import QAction, QColor, QKeySequence
+from PySide6.QtGui import QAction, QCursor, QIcon, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
-    QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
-    QLineEdit, QMainWindow, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStackedWidget, QVBoxLayout, QWidget,
+    QAbstractItemView, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView,
+    QLabel, QLineEdit, QMainWindow, QMenu, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStackedWidget, QTreeWidget,
+    QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 import arbeiter
@@ -30,14 +31,16 @@ import texte_vme  # noqa: F401 - adds its texts
 import tracker
 import vme
 from gemeinsam import Ablage, Spieler, Textfeld, Zeitfeld, anwendung, frage, starte, zeit
-from spuren import FARBEN, Kurve, Spuren
+from instrument import InstrumentFenster
+from spuren import Spuren, farbe
 from texte import meldung, tr
-from vme import Fehler, Note, Schlag
+from vme import Fehler, Instrument, Note, Schlag
 
-VERSION = "1.0.1"
+VERSION = "1.1"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 SYSTEME = (48, 64, 128)
 MAX_ALT = 200  # steps of undo
+FELDER = ("noten", "schlaege", "stereo", "spuren", "samples", "titel", "text", "instr", "kenn")  # what an edit can change in a song
 
 
 class Fenster(QMainWindow):
@@ -59,6 +62,7 @@ class Fenster(QMainWindow):
         s.zeigt = False  # fields are being filled
         s.setAcceptDrops(True)
         s.baue()
+        s.fenster = InstrumentFenster(s)
         s.uebersetze()
         s.resize(1320, 780)
 
@@ -92,13 +96,15 @@ class Fenster(QMainWindow):
         s.b_gross.setText("+")
         for b in (s.b_klein, s.b_gross):
             b.setFixedWidth(34)
+        s.f_kenn = T(QCheckBox(checked=True, focusPolicy=Qt.FocusPolicy.NoFocus), "kennlinien")
+        s.f_kenn.toggled.connect(lambda an: (setattr(s.spuren, "kenn", an), s.spuren.leisten(), s.spuren.male_neu()))
         s.f_fang = QComboBox(focusPolicy=Qt.FocusPolicy.NoFocus)
         s.f_fang.activated.connect(lambda i: setattr(s.spuren, "fang", ("raster", "takt", "frei")[i]))
         s.sprachwahl = QComboBox(focusPolicy=Qt.FocusPolicy.NoFocus)
         s.sprachwahl.addItems(["Deutsch", "English"])
         s.sprachwahl.setCurrentIndex(texte.sprache == "en")
         s.sprachwahl.currentIndexChanged.connect(lambda i: s.setze_sprache(("de", "en")[i]))
-        for w in (s.b_oeffnen, s.b_sichern, s.b_export, 16, s.b_vorn, s.b_spiel, 16, T(QLabel(), "fang"), s.f_fang, 16, s.b_klein, s.b_gross, s.b_ganz, None, s.sprachwahl):
+        for w in (s.b_oeffnen, s.b_sichern, s.b_export, 16, s.b_vorn, s.b_spiel, 16, T(QLabel(), "fang"), s.f_fang, 16, s.b_klein, s.b_gross, s.b_ganz, 16, s.f_kenn, None, s.sprachwahl):
             oben.addStretch() if w is None else oben.addSpacing(w) if isinstance(w, int) else oben.addWidget(w)
 
         s.speicher = {}
@@ -109,6 +115,9 @@ class Fenster(QMainWindow):
             l = s.speicher[z] = QLabel()
             unten.addSpacing(10)
             unten.addWidget(l)
+        s.l_system = QLabel(styleSheet="font-weight:600;")
+        unten.addSpacing(20)
+        unten.addWidget(s.l_system)
         unten.addStretch()
         unten.addWidget(QLabel(f"VMM Editor {VERSION}  ·  (2026) VMM", enabled=False))
         s.warte = QTimer(s, singleShot=True, interval=1200)  # the memory is calculated when nothing has changed for a moment
@@ -142,6 +151,7 @@ class Fenster(QMainWindow):
         S.laenge.connect(lambda d: s.ersetze({n: n.kopie(d=max(vme.SCHRITT, s.dauer(n) + d)) for n in s.noten()}))
         S.neu.connect(s.neue_note)
         S.kopf.connect(s.kopf)
+        S.kennlinie.connect(lambda a, n, P: s.aendere(lambda x: x.kenn.pop((a, n), None) if not P else x.kenn.__setitem__((a, n), P)))
         S.doppelt.connect(s.hoere_note)
         s.baue_menues()
 
@@ -198,41 +208,33 @@ class Fenster(QMainWindow):
         s.f_dauer.valueChanged.connect(s.dauer_gesetzt)
         F(f, "f_start", s.f_start)
         F(f, "f_dauer", s.f_dauer)
-        s.l_quelle = F(f, "f_quelle", QLabel(wordWrap=True))
+        s.f_instr = F(f, "f_quelle", QComboBox(minimumContentsLength=14, sizeAdjustPolicy=QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon))
+        s.f_instr.activated.connect(lambda i: s.weise_zu(s.f_instr.itemData(i)))
         z = QHBoxLayout()
+        s.f_laut = QSpinBox(maximum=100, suffix=" %", keyboardTracking=False)
+        s.f_laut.valueChanged.connect(s.laut_gesetzt)
+        z.addWidget(s.f_laut)
         z.addWidget(T(K(lambda: s.lauter(-8)), "leiser"))
         z.addWidget(T(K(lambda: s.lauter(8)), "lauter"))
         f.addRow(T(QLabel(), "f_laut"), z)
         f.addRow("", T(K(s.hoere_note), "note_hoeren"))
         v.addLayout(f)
-        s.k_huelle = QGroupBox()
-        h = QVBoxLayout(s.k_huelle)
-        s.kurve = Kurve()
-        s.kurve.geaendert.connect(lambda P: s.setze_huelle(lambda n, d: s.passe_an(P, s.kurve.d, d)))
-        h.addWidget(s.kurve)
-        g = QGridLayout()
-        s.a = {}
-        for i, (k, wert, hoch) in enumerate((("a_an", 0, 500), ("a_ab", 90, 3000), ("a_halten", 60, 100), ("a_aus", 40, 2000))):
-            x = s.a[k] = QSpinBox(maximum=hoch, value=wert, singleStep=10)
-            g.addWidget(T(QLabel(), k), i // 2 * 2, i % 2)
-            g.addWidget(x, i // 2 * 2 + 1, i % 2)
-        h.addWidget(T(QLabel(), "adsr"))
-        h.addLayout(g)
-        h.addWidget(T(K(s.klassisch), "setzen"))
-        h.addWidget(T(QLabel(), "gilt"))
-        s.f_gilt = QComboBox()
-        h.addWidget(s.f_gilt)
-        v.addWidget(s.k_huelle)
         v.addStretch()
         s.seite.addWidget(w)
         # samples
         w = QWidget()
         f = QFormLayout(w)
         f.setContentsMargins(0, 0, 0, 0)
-        s.f_sample = F(f, "f_sample", QComboBox(minimumContentsLength=14, sizeAdjustPolicy=QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon))
-        s.f_sample.activated.connect(s.sample_gesetzt)
+        s.f_instr2 = F(f, "f_quelle", QComboBox(minimumContentsLength=14, sizeAdjustPolicy=QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon))
+        s.f_instr2.activated.connect(lambda i: s.weise_zu(s.f_instr2.itemData(i)))
         s.f_start2 = F(f, "f_start", QDoubleSpinBox(decimals=3, maximum=3600, singleStep=0.011, suffix=" s", keyboardTracking=False))
         s.f_start2.valueChanged.connect(s.zeit_gesetzt)
+        z = QHBoxLayout()
+        z.addWidget(T(K(lambda: s.lauter(-32)), "leiser"))
+        z.addWidget(T(K(lambda: s.lauter(32)), "lauter"))
+        s.l_laut2 = QLabel()
+        z.addWidget(s.l_laut2)
+        f.addRow(T(QLabel(), "f_laut"), z)
         f.addRow(T(K(s.hoere_note), "note_hoeren"))
         s.seite.addWidget(w)
         s.seite.addWidget(QWidget())  # several kinds
@@ -240,13 +242,39 @@ class Fenster(QMainWindow):
         l = QVBoxLayout(q)
         l.setContentsMargins(8, 4, 12, 0)
         l.addWidget(s.l_kopf)
-        l.addWidget(s.seite)
+        l.addWidget(s.seite, 1)
         r = QScrollArea(widgetResizable=True, frameShape=QScrollArea.Shape.NoFrame)
         r.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         r.setWidget(q)
         r.setMinimumWidth(350)
         r.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
-        return r
+        # list of the instruments above
+        s.liste = QTreeWidget(rootIsDecorated=False, selectionMode=QAbstractItemView.SelectionMode.SingleSelection, focusPolicy=Qt.FocusPolicy.NoFocus)
+        s.liste.setColumnCount(3)
+        s.liste.header().setStretchLastSection(False)
+        s.liste.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for i in (1, 2):
+            s.liste.header().setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
+        s.liste.itemDoubleClicked.connect(lambda *_: s.bearbeite_instrument())
+        s.liste.itemSelectionChanged.connect(s.knoepfe)
+        s.liste.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        s.liste.customContextMenuRequested.connect(lambda p: s.instrumentmenue().exec(s.liste.viewport().mapToGlobal(p)))
+        s.b_instr, s.b_zu, s.b_ineu, s.b_iweg = T(K(s.bearbeite_instrument), "i_bearb"), T(K(lambda: s.weise_zu(s.nummer())), "i_zuweisen"), T(K(s.neues_instrument), "i_neu"), T(K(s.loesche_instrument), "loeschen")
+        z = QHBoxLayout()
+        for b in (s.b_instr, s.b_zu, s.b_ineu, s.b_iweg):
+            z.addWidget(b)
+        o = QWidget()
+        l = QVBoxLayout(o)
+        l.setContentsMargins(8, 4, 12, 4)
+        l.addWidget(T(QLabel(styleSheet="font-size:16px;font-weight:600;"), "instrumente"))
+        l.addWidget(s.liste, 1)
+        l.addLayout(z)
+        t = QSplitter(Qt.Orientation.Vertical, childrenCollapsible=False)
+        t.addWidget(o)
+        t.addWidget(r)
+        t.setSizes([330, 330])
+        t.setMinimumWidth(370)
+        return t
 
     def baue_menues(s):
         s.menues = [s.menuBar().addMenu("") for _ in range(4)]
@@ -300,15 +328,14 @@ class Fenster(QMainWindow):
             a.setText(tr(k))
         for m, k in zip(s.menues, ("m_datei", "m_bearb", "m_ansicht", "m_hilfe")):
             m.setTitle(tr(k))
-        for f, L in ((s.f_fang, ("fang_raster", "fang_takt", "fang_frei")), (s.f_gilt, ("gilt_wahl", "gilt_quelle", "gilt_stimme"))):
-            i = max(0, f.currentIndex())
-            f.clear()
-            f.addItems([tr(k) for k in L])
-            f.setCurrentIndex(i)
+        i = max(0, s.f_fang.currentIndex())
+        s.f_fang.clear()
+        s.f_fang.addItems([tr("fang_" + k) for k in ("raster", "takt", "frei")])
+        s.f_fang.setCurrentIndex(i)
         s.feld.hinweis.setText(tr("leer"))
         s.spieler.halt.setText(tr("stopp"))
-        s.k_huelle.setTitle(tr("huelle"))
-        s.kurve.setToolTip(tr("t_huelle_e"))
+        s.f_kenn.setToolTip(tr("t_kennlinie"))
+        s.liste.setHeaderLabels([tr("sp_titel_i"), tr("sp_art_i"), tr("sp_zahl")])
         s.b_vorn.setToolTip(tr("t_von_vorn"))
         s.spuren.setToolTip("")
         s.melde(tr("bereit"))
@@ -322,12 +349,12 @@ class Fenster(QMainWindow):
 
     # ---------------- state ----------------
     def zustand(s):
-        x = s.song
-        return list(x.noten), list(x.schlaege), list(x.stereo), list(x.spuren), dict(x.samples), x.titel, list(x.text), s.stand
+        return [x.copy() if isinstance(x, (list, dict)) else x for x in (getattr(s.song, k) for k in FELDER)] + [s.stand]
 
     def setze_zustand(s, z):
-        x = s.song
-        x.noten, x.schlaege, x.stereo, x.spuren, x.samples, x.titel, x.text, s.stand = *(type(y)(y) if isinstance(y, (list, dict)) else y for y in z[:7]), z[7]
+        for k, x in zip(FELDER, z):
+            setattr(s.song, k, x.copy() if isinstance(x, (list, dict)) else x)
+        s.stand = z[-1]
 
     def aendere(s, f, wahl=None):
         """Every change goes through here: f changes s.song; wahl: the new selection"""
@@ -380,7 +407,9 @@ class Fenster(QMainWindow):
         s.gesichert = None if neu else s.stand
         S = s.spuren
         S.wahl, S.stumm, S.solo, S.wo = set(), set(), set(), 0
-        S.farbe = {q: QColor(FARBEN[i % len(FARBEN)]) for i, q in enumerate(song.quellen)}
+        S.verlaeufe = {}
+        s.fenster.q = None
+        s.fenster.hide()
         s.zeige()
         S.massstab = 60
         S.leisten()
@@ -392,8 +421,11 @@ class Fenster(QMainWindow):
         s.spuren.setze(s.song)
         s.setWindowTitle((s.name() + "[*]  –  " if s.song else "") + tr("titel"))
         s.setWindowModified(s.geaendert)
+        s.zeige_liste()
         s.zeige_wahl()
         s.zeige_speicher()
+        if s.fenster.isVisible():
+            s.fenster.zeige()
 
     # ---------------- files ----------------
     def ordner(s, k="ordner"):
@@ -461,8 +493,6 @@ class Fenster(QMainWindow):
             f.addRow(tr(k), c)
             return c
 
-        ziel = wahl("f_ziel", [("48K", "48"), ("64K", "64"), ("128K", "128")], int(s.merk.value("ziel", 1)))
-        ziel.setToolTip(tr("t_ziel_e"))
         karten = wahl("f_karten", [(f"{n} × ALF MC16", str(n)) for n in (1, 2, 3)], int(s.merk.value("karten", 2)))
         klang = wahl("f_klang", [(tr("k_samples"), []), (tr("k_toene"), ["--ohne-samples"])])
         von, bis = Zeitfeld(), Zeitfeld()
@@ -482,10 +512,9 @@ class Fenster(QMainWindow):
         f.addRow(b)
         if not d.exec():
             return
-        s.merk.setValue("ziel", ziel.currentIndex())
         s.merk.setValue("karten", karten.currentIndex())
         s.merk.setValue("ordner", os.path.dirname(p))
-        a = [p, "--ziel", ziel.currentData(), "--karten", karten.currentData(), *klang.currentData(), *(x for w in mehr for x in w.currentData())]
+        a = [p, tr("gm"), "--karten", karten.currentData(), *klang.currentData(), *(x for w in mehr for x in w.currentData())]
         a += ["--von", f"{von.value():.1f}"] if von.value() else []
         a += ["--bis", f"{bis.value():.1f}"] if bis.value() else []
         aus = os.path.join(s.tmp.name, "import.vme")
@@ -550,7 +579,7 @@ class Fenster(QMainWindow):
         l.addWidget(QLabel(tr("exp_fuer")))
         Z = {}
         for z in SYSTEME:
-            Z[z] = QCheckBox(s.speicher[z].text(), checked=z == s.song.system)
+            Z[z] = QCheckBox(s.speicher[z].text(), checked=z == (s.system() or 128))
             l.addWidget(Z[z])
         g = QButtonGroup(d)
         c, e = QRadioButton(tr("exp_c"), checked=True), QRadioButton(tr("exp_s"))
@@ -577,7 +606,7 @@ class Fenster(QMainWindow):
 
         def fertig(log):
             N, R = json.loads(next(z for z in log.splitlines() if z.startswith("EXPORT "))[7:])
-            L = [tr("exp_kurz", z=r["system"], t=zeit(r["ende"])) for r in R if r["gekuerzt"]] + [tr("exp_spart", z=r["system"]) for r in R if r["gespart"]]
+            L = [tr("exp_kurz", z=r["system"], t=zeit(r["ende"])) for r in R if r["gekuerzt"]] + [tr("exp_spart", z=r["system"]) for r in R if r["gespart"]] + [tr("exp_ohne", z=r["system"]) for r in R if r["ohne_zusatz"]]
             s.hinweis(tr("exportiert", pfad=o), "\n".join([tr("exp_fertig"), *(os.path.basename(n) for n in N), *([""] + L if L else [])]))
 
         s.arbeite(["export", aus, o, ",".join(map(str, systeme)), "1" if packen else "0"], tr("exp_laeuft"), fertig)
@@ -593,7 +622,7 @@ class Fenster(QMainWindow):
         s.rechner = None
 
     def rechne_speicher(s, offen=None):
-        """one computer after the other, the one of the import first"""
+        """one computer after the other"""
         if s.lauft:
             return
         if offen is None:
@@ -602,7 +631,7 @@ class Fenster(QMainWindow):
                 return
             s.passt = {}
             s.song.sichere(os.path.join(s.tmp.name, "passt.vme"))
-            offen = sorted(SYSTEME, key=lambda z: z != s.song.system)
+            offen = [64, 48, 128]
         s.zeige_speicher()
         if not offen:
             return
@@ -620,7 +649,14 @@ class Fenster(QMainWindow):
 
         s.rechner = starte(s, ["passt", os.path.join(s.tmp.name, "passt.vme"), str(z), aus], fertig)
 
+    def system(s):
+        """the smallest computer that plays the whole song"""
+        return next((z for z in SYSTEME if s.passt.get(z) and not s.passt[z]["gekuerzt"]), None)
+
     def zeige_speicher(s):
+        fertig = len(s.passt) == len(SYSTEME)
+        z = s.system()
+        s.l_system.setText("" if not s.song or not fertig else tr("ab_system", z=z) if z else tr("ab_keins"))
         for z, l in s.speicher.items():
             l.setVisible(s.song is not None)
             r = s.passt.get(z)
@@ -632,7 +668,7 @@ class Fenster(QMainWindow):
                 l.setText("⚠︎ " + tr("sp_nicht", z=z))
             else:
                 l.setText("⚠︎ " + tr("sp_kurz", z=z, t=zeit(r["ende"])) if r["gekuerzt"] else ("⚠︎ " if r["gespart"] else "✓ ") + tr("sp_passt", z=z, seiten=r["seiten"], alle=r["alle"]))
-                l.setToolTip(tr("t_passt", seiten=r["seiten"], alle=r["alle"], samples=r["samples"], raster=round(r["raster"] * 1000)) + ("\n" + tr("t_gespart") if r["gespart"] else ""))
+                l.setToolTip(tr("t_passt", seiten=r["seiten"], alle=r["alle"], samples=r["samples"], raster=round(r["raster"] * 1000)) + ("\n" + tr("t_gespart") if r["gespart"] else "") + ("\n" + tr("t_ohne") if r["ohne_zusatz"] else ""))
 
     # ---------------- sound ----------------
     def halte_an(s):
@@ -678,8 +714,133 @@ class Fenster(QMainWindow):
             s.halte_an()
             p = os.path.join(s.tmp.name, "note.wav")
             n = W[0]
-            s.song.hoere_note(n.kopie(d=s.dauer(n)) if isinstance(n, Note) else n, p)
-            s.spieler.spiele(p, vme.tonname(n.hauptton(), texte.sprache) if isinstance(n, Note) else n.n)
+            s.song.hoere_eins(n.kopie(d=s.dauer(n)) if isinstance(n, Note) else n, p)
+            s.spieler.spiele(p, vme.tonname(n.hauptton(), texte.sprache) if isinstance(n, Note) else s.song.instr[n.q].n)
+
+    def hoere_instrument(s, q):
+        """a typical note, or the sample"""
+        i = s.song.instr.get(q)
+        if not i or s.lauft:
+            return
+        N = sorted((n for n in s.song.noten if n.q == q), key=s.dauer)
+        if i.s is not None:
+            x = Schlag(0, 0, q)
+        else:
+            n = N[len(N) // 2] if N else None
+            x = Note(0, 0, max(400000, s.dauer(n) if n else 0), [[0, n.hauptton() if n else vme.teiler_von(60)]], q, 230)
+        s.halte_an()
+        p = os.path.join(s.tmp.name, "note.wav")
+        s.song.hoere_eins(x, p)
+        s.spieler.spiele(p, i.n)
+
+    # ---------------- instruments ----------------
+    def anzahl(s):
+        """{instrument: number of notes or strokes}"""
+        Z = {}
+        for x in (*s.song.noten, *s.song.schlaege):
+            Z[x.q] = Z.get(x.q, 0) + 1
+        return Z
+
+    def nummer(s):
+        """instrument selected in the list"""
+        L = s.liste.selectedItems()
+        return L[0].data(0, Qt.ItemDataRole.UserRole) if L else None
+
+    def waehle_nummer(s, q):
+        for j in range(s.liste.topLevelItemCount()):
+            x = s.liste.topLevelItem(j)
+            if x.data(0, Qt.ItemDataRole.UserRole) == q:
+                s.liste.setCurrentItem(x)
+
+    def bildchen(s, i):
+        p = QPixmap(14, 14)
+        p.fill(farbe(i))
+        return QIcon(p)
+
+    def zeige_liste(s):
+        q = s.nummer()
+        s.liste.blockSignals(True)
+        s.liste.clear()
+        Z = s.anzahl() if s.song else {}
+        for j, i in s.song.instr.items() if s.song else ():
+            x = QTreeWidgetItem([i.n, tr("art_ton" if i.s is None else "art_sample"), str(Z.get(j, 0))])
+            x.setIcon(0, s.bildchen(i))
+            x.setToolTip(0, i.n + ("\n" + tr("i_zusatz") if i.x else ""))
+            x.setTextAlignment(2, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            x.setData(0, Qt.ItemDataRole.UserRole, j)
+            s.liste.addTopLevelItem(x)
+        s.waehle_nummer(q)
+        s.liste.blockSignals(False)
+
+    def aendere_instrument(s, q, **neu):
+        def tu(x):
+            if neu.get("s"):
+                s.nimm_sample(x, neu["s"])
+            x.instr[q] = x.instr[q].kopie(**neu)
+
+        s.aendere(tu)
+
+    def bearbeite_instrument(s):
+        if s.nummer() is not None:
+            s.fenster.oeffne(s.nummer())
+
+    def weise_zu(s, q):
+        """give this instrument to the selected notes or strokes"""
+        i = s.song.instr.get(q) if s.song else None
+        if i and not s.zeigt:
+            W = s.noten() if i.s is None else s.schlaege()
+            s.ersetze({x: x.kopie(q=q, laut=None) if i.s is None else x.kopie(q=q) for x in W if x.q != q})
+
+    def eigene_samples(s):
+        """names of the supplied samples"""
+        return [os.path.basename(p)[:-4] for p in sorted(glob.glob(os.path.join(arbeiter.WERKZEUGE, "Samples", "*.bin")))]
+
+    def neues_instrument(s):
+        s.instrumentmenue(True).exec(QCursor.pos())
+
+    def instrumentmenue(s, nur_neu=False):
+        m = QMenu(s)
+        i = s.song.instr.get(s.nummer()) if s.song else None
+        if i and not nur_neu:
+            m.addAction(tr("i_bearb"), s.bearbeite_instrument)
+            m.addAction(tr("i_alle"), lambda q=s.nummer(): s.waehle_aus([x for x in (*s.song.noten, *s.song.schlaege) if x.q == q]))
+            m.addSeparator()
+        if i:
+            m.addAction(tr("i_kopie", name=i.n), lambda: s.lege_an(i.kopie(n=i.n[:36] + " *", eigen=True, x=False, orig=None)))
+        if s.song:
+            m.addAction(tr("i_neuton"), lambda: s.lege_an(Instrument(tr("instrument"), h=vme.adsr(0, 0.1, 0.6), aus=40000)))
+            u = m.addMenu(tr("i_neusample"))
+            for n in dict.fromkeys([*s.song.samples, *s.eigene_samples()]):
+                u.addAction(n, lambda n=n: s.lege_an(Instrument(n, sample=n)))
+        return m
+
+    def lege_an(s, i):
+        q = s.song.neue_nummer()
+        if not isinstance(i.f, str):
+            i.f = q
+
+        def tu(x):
+            if i.s is not None:
+                s.nimm_sample(x, i.s)
+            x.instr[q] = i
+
+        s.aendere(tu)
+        s.waehle_nummer(q)
+        return q
+
+    def loesche_instrument(s):
+        q = s.nummer()
+        if q is None:
+            return
+        if s.anzahl().get(q):
+            return s.hinweis(tr("i_benutzt", name=s.song.instr[q].n))
+
+        def tu(x):
+            i = x.instr.pop(q)
+            if i.s is not None and all(j.s != i.s for j in x.instr.values()):
+                x.samples.pop(i.s)
+
+        s.aendere(tu)
 
     # ---------------- selection ----------------
     def noten(s):
@@ -698,8 +859,8 @@ class Fenster(QMainWindow):
         s.zeige_wahl()
 
     def waehle_gleiche(s):
-        Q, N = {n.q for n in s.noten()}, {x.n for x in s.schlaege()}
-        s.waehle_aus([n for n in s.song.noten if n.q in Q] + [x for x in s.song.schlaege if x.n in N])
+        Q = {x.q for x in s.spuren.wahl}
+        s.waehle_aus([x for x in (*s.song.noten, *s.song.schlaege) if x.q in Q])
 
     def zeige_wahl(s):
         """fill the fields on the right side"""
@@ -732,32 +893,47 @@ class Fenster(QMainWindow):
             s.l_gleit.setText(tr("gleitet", n=max(len(x.ton) for x in N)))
             s.f_start.setValue(n.t / 1e6)
             s.f_dauer.setValue(d / 1e6)
-            Q = {x.q for x in N}
-            s.l_quelle.setText(" / ".join(f"{q} {texte_quelle(song.quellen.get(q, ''))}".strip() for q in sorted(Q, key=str)[:4]) + (" …" if len(Q) > 4 else ""))
-            s.kurve.setze(vme.ecken(n.laut, d), d, s.spuren.farbe.get(n.q) or QColor(FARBEN[0]))
+            s.f_laut.setValue(round(n.l / 2.55))
+            s.fuelle_instrumente(s.f_instr, N, False)
         else:
             x = min(K, key=lambda x: x.t)
             s.l_kopf.setText(tr("k_schlag") if len(K) == 1 else tr("k_schlaege", n=len(K)))
             s.seite.setCurrentIndex(2)
-            s.fuelle_samples(x.n if len({y.n for y in K}) == 1 else None)
+            s.fuelle_instrumente(s.f_instr2, K, True)
+            s.l_laut2.setText(f"{100 * 2 ** (x.l / 32):.0f} %")
             s.f_start2.setValue(x.t / 1e6)
         s.zeigt = False
         s.knoepfe()
 
-    def fuelle_samples(s, name=None):
-        s.f_sample.clear()
-        s.f_sample.addItems(list(s.song.samples))
-        eigene = [os.path.basename(p)[:-4] for p in sorted(glob.glob(os.path.join(arbeiter.WERKZEUGE, "Samples", "*.bin")))]
-        eigene = [n for n in eigene if n not in s.song.samples]
-        if eigene:
-            s.f_sample.insertSeparator(s.f_sample.count())
-            s.f_sample.addItems(eigene)
-        s.f_sample.setCurrentIndex(s.f_sample.findText(name) if name else -1)
+    def fuelle_instrumente(s, feld, W, sample):
+        """list of the instruments of this kind; the one of the selection W is current"""
+        feld.clear()
+        for q, i in s.song.instr.items():
+            if (i.s is not None) == sample:
+                feld.addItem(s.bildchen(i), i.n, q)
+        Q = {x.q for x in W}
+        q = Q.pop() if len(Q) == 1 else None
+        feld.setCurrentIndex(feld.findData(q) if q is not None else -1)
+        if q is not None:
+            s.waehle_nummer(q)
+
+    def fuelle_samples(s, feld, name):
+        feld.clear()
+        feld.addItems(list(s.song.samples))
+        L = [n for n in s.eigene_samples() if n not in s.song.samples]
+        if L:
+            feld.insertSeparator(feld.count())
+            feld.addItems(L)
+        feld.setCurrentIndex(feld.findText(name))
 
     def knoepfe(s):
         da, W = s.song is not None and not s.lauft, bool(s.spuren.wahl)
-        for b in (s.b_export, s.b_vorn, s.b_spiel, s.b_klein, s.b_gross, s.b_ganz):
+        for b in (s.b_export, s.b_vorn, s.b_spiel, s.b_klein, s.b_gross, s.b_ganz, s.b_ineu, s.f_kenn):
             b.setEnabled(da)
+        i = s.song.instr.get(s.nummer()) if da else None
+        s.b_instr.setEnabled(i is not None)
+        s.b_iweg.setEnabled(i is not None)
+        s.b_zu.setEnabled(i is not None and bool(s.noten() if i.s is None else s.schlaege()))
         s.b_sichern.setEnabled(da and s.geaendert)
         s.b_spiel.setText(tr("stopp" if s.spieler.p else "spielen"))
         z = dict(sichern=da and s.geaendert, sichern_als=da, exportieren=da, widerruf=bool(s.alt), wiederholen=bool(s.vor), einfuegen=da and bool(s.ablage))
@@ -780,12 +956,7 @@ class Fenster(QMainWindow):
         s.aendere(tu, [D.get(x, x) for x in s.spuren.wahl])
 
     def transponiere(s, n):
-        def hoch(x):
-            y = x.kopie()
-            y.transponiere(n)
-            return y
-
-        s.ersetze({x: hoch(x) for x in s.noten()})
+        s.ersetze({x: x.transponiert(n) for x in s.noten()})
 
     def ton_gesetzt(s):
         if s.zeigt or not s.f_ton.isModified():
@@ -816,48 +987,28 @@ class Fenster(QMainWindow):
         s.ersetze({**{n: n.kopie(t=n.t + dt, v=grenze(n.v, len(s.song.stereo))) for n in N}, **{x: x.kopie(t=x.t + dt, k=grenze(x.k, len(s.song.spuren))) for x in K}})
 
     def lauter(s, n):
-        s.ersetze({x: x.kopie(laut=[[a, max(1, min(255, l + n)) if l else 0] for a, l in x.laut]) for x in s.noten()})
+        """by n steps; samples have only steps of a factor of 2"""
+        D = {x: x.kopie(l=max(1, min(255, x.l + n))) for x in s.noten()}
+        s.ersetze({**D, **{x: x.kopie(l=max(-160, min(32, x.l + (32 if n > 0 else -32)))) for x in s.schlaege()}})
 
-    def fuer_huelle(s):
-        """the notes an envelope is meant for"""
-        N = s.noten()
-        i = s.f_gilt.currentIndex()
-        Q, V = {n.q for n in N}, {n.v for n in N}
-        return N if i == 0 else [n for n in s.song.noten if (n.q in Q if i == 1 else n.v in V)]
-
-    @staticmethod
-    def passe_an(P, d0, d):
-        """corner points of a note of length d0 for one of length d: times from the start stay, a fade at the end stays there"""
-        if d == d0:
-            return P
-        schluss = [x for x in P if x[0] >= d0]
-        aus = P[-2:-1] if len(P) > 2 and P[-1][1] < 8 and P[-1][0] - P[-2][0] < 0.5 * d else []
-        davor = [x for x in P if x not in schluss and x not in aus and x[0] < d]
-        return sorted([*davor, *([max(1, x[0] - d0 + d), x[1]] for x in aus), *([d, x[1]] for x in schluss)] or [[0, P[0][1]]])
-
-    def setze_huelle(s, f):
-        """f(note, length) -> corner points"""
-        D = {n: s.dauer(n) for n in s.fuer_huelle()}
-        s.ersetze({n: n.kopie(d=d, laut=vme.stufen(f(n, d), d)) for n, d in D.items()})
-
-    def klassisch(s):
-        a = {k: w.value() for k, w in s.a.items()}
-        s.setze_huelle(lambda n, d: vme.adsr(max(l for _, l in n.laut), d, a["a_an"] / 1000, a["a_ab"] / 1000, a["a_halten"] / 100, a["a_aus"] / 1000))
+    def laut_gesetzt(s, x):
+        if not s.zeigt:
+            s.ersetze({n: n.kopie(l=max(1, round(x * 2.55))) for n in s.noten()})
 
     def neue_note(s, art, n, t):
-        """at time t; like the selected note, or the nearest one of the voice"""
+        """at time t, with the instrument selected in the list, else like the nearest one of the lane"""
         x = s.song
+        q = s.nummer()
+        if q is None or (x.instr[q].s is not None) != (art == "k"):
+            q = next(iter(sorted((y for y in (x.schlaege if art == "k" else x.noten) if (y.k if art == "k" else y.v) == n), key=lambda y: abs(y.t - t))), None)
+            q = q.q if q else next((j for j, i in x.instr.items() if (i.s is not None) == (art == "k")), None)
+        if q is None:
+            q = s.lege_an(Instrument("BASSDRUM", sample="BASSDRUM") if art == "k" else Instrument(tr("instrument"), h=vme.adsr(0, 0.1, 0.6), aus=40000))
         if art == "k":
-            name = next((y.n for y in s.schlaege()), None) or next((y.n for y in x.schlaege if y.k == n), None) or next(iter(x.samples), None)
-            if name is None:
-                name = "BASSDRUM"
-            neu = Schlag(n, t, name)
-            return s.aendere(lambda y: (s.nimm_sample(y, name), y.schlaege.append(neu)), [neu])
+            neu = Schlag(n, t, q)
+            return s.aendere(lambda y: y.schlaege.append(neu), [neu])
         V = s.noten() or sorted((y for y in x.noten if y.v == n), key=lambda y: abs(y.t - t))[:1] or x.noten[:1]
-        d = s.dauer(V[0]) if V else 250000
-        neu = V[0].kopie(v=n, t=t, d=d, w=5) if V else Note(n, t, d, [[0, vme.teiler_von(60)]], vme.stufen(vme.adsr(200, d), d))
-        if V:  # one tone, no slide
-            neu.ton = [[0, V[0].hauptton()]]
+        neu = Note(n, t, s.dauer(V[0]) if V else 250000, [[0, V[0].hauptton() if V else vme.teiler_von(60)]], q, V[0].l if V else 200)
         s.aendere(lambda y: s.lege(y, neu), [neu])
 
     @staticmethod
@@ -885,14 +1036,13 @@ class Fenster(QMainWindow):
         if not s.ablage:
             return
         d = s.spuren.wo - s.ablage[0].t
-        L = [x.kopie(t=x.t + d) for x in s.ablage]
+        L = [x.kopie(t=x.t + d) for x in s.ablage if x.q in s.song.instr]
 
         def tu(y):
             for x in L:
                 if isinstance(x, Note) and x.v < len(y.stereo):
                     s.lege(y, x)
                 elif isinstance(x, Schlag) and x.k < len(y.spuren):
-                    s.nimm_sample(y, x.n)
                     y.schlaege.append(x)
 
         s.aendere(tu, L)
@@ -902,11 +1052,6 @@ class Fenster(QMainWindow):
         """a supplied sample becomes one of the song"""
         if name not in song.samples:
             song.samples[name] = vme.mk.lib(name)
-
-    def sample_gesetzt(s, _):
-        n = s.f_sample.currentText()
-        if n and s.schlaege():
-            s.ersetze({x: x.kopie(n=n) for x in s.schlaege()}, lambda song: s.nimm_sample(song, n))
 
     def songfelder(s):
         if s.zeigt or not s.song:
@@ -928,8 +1073,12 @@ class Fenster(QMainWindow):
         if k == "seite":
             L = "LMR" if s.song.karten == 3 else vme.mk.SEITEN[s.song.karten]
             f = s.song.stereo if art == "v" else s.song.spuren
-            neu = L[(L.find(f[n]) + 1) % len(L)]
-            return s.aendere(lambda x: (x.stereo if art == "v" else x.spuren).__setitem__(n, neu))
+            m = QMenu(s)
+            for c in L:
+                a = m.addAction(c + "   " + tr("seite_" + c), lambda c=c: s.aendere(lambda x: (x.stereo if art == "v" else x.spuren).__setitem__(n, c)))
+                a.setCheckable(True)
+                a.setChecked(c == f[n])
+            return m.exec(QCursor.pos())
         M = S.stumm if k == "stumm" else S.solo
         M ^= {(art, n)}
         S.male_neu()
@@ -956,6 +1105,7 @@ class Fenster(QMainWindow):
             y.stereo, y.spuren = [y.stereo[v] for v in V], [y.spuren[k] for k in K]
             y.noten = [n.kopie(v=V.index(n.v)) for n in y.noten]
             y.schlaege = [z.kopie(k=K.index(z.k)) for z in y.schlaege]
+            y.kenn = {(a, (V if a == "v" else K).index(n)): P for (a, n), P in y.kenn.items() if n in (V if a == "v" else K)}
 
         s.spuren.stumm, s.spuren.solo = set(), set()
         s.aendere(tu, [])
@@ -1003,11 +1153,6 @@ class Fenster(QMainWindow):
             s.lauft.waitForFinished(2000)
         s.tmp.cleanup()
         e.accept()
-
-
-def texte_quelle(n):
-    """name of an instrument; for MIDI it is the number of the program"""
-    return tr("gm").split(",")[int(n) // 8] if n.isdigit() and int(n) < 128 else n
 
 
 def main():
