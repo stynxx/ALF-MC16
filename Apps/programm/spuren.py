@@ -12,7 +12,7 @@ import texte
 import vme
 from texte import tr
 
-KOPF, LINEAL, STIMME, SPUR, KENN = 142, 24, 58, 32, 36  # width of the lane heads, heights of ruler, voice, sample track and volume curve
+KOPF, LINEAL, STIMME, SPUR, KENN = 142, 24, 58, 32, 46  # width of the lane heads, heights of ruler, voice, sample track and volume curve
 FARBEN = ("#3b82c4", "#c4713b", "#3f9a5c", "#a855a8", "#b8963a", "#3a9a9a", "#c2556b", "#6d6bc9", "#7f8b3f", "#8a6d5a")
 RAND = 6  # pixels at the end of a bar that change its length
 
@@ -28,7 +28,7 @@ def farbe(i):
 
 
 def prozent(k):
-    return "0 %" if k <= vme.STILL else f"{100 * 2 ** (k / 32):.0f} %"
+    return f"{100 * k / vme.VOLL:.0f} %"
 
 
 class Spuren(QAbstractScrollArea):
@@ -38,7 +38,7 @@ class Spuren(QAbstractScrollArea):
     laenge = Signal(int)  # make the selected notes longer by microseconds
     neu = Signal(str, int, int)  # new note: "v" or "k", number of the lane, time
     kopf = Signal(str, str, int)  # click in a lane head: "stumm", "solo" or "seite"
-    kennlinie = Signal(str, int, list)  # new points of a volume curve
+    kennlinie = Signal(int, list)  # new points of the volume curve of a voice
     doppelt = Signal()  # double click on a note: hear it
 
     def __init__(s):
@@ -51,8 +51,9 @@ class Spuren(QAbstractScrollArea):
         s.wo = 0  # cursor in microseconds
         s.stumm, s.solo = set(), set()
         s.kenn = True  # show the volume curves
-        s.griff = None  # point of a volume curve that is moved: [kind, lane, points, number]
+        s.griff = None  # point of a volume curve that is moved: [voice, points, number, y]
         s.verlaeufe = {}  # note -> (what it depends on, volume steps)
+        s.voll = 1.0  # amplitude that fills the height of a voice
         s.V, s.K = [], []
         s.zug = None  # what the mouse does: [kind, start x, start lane, change in time, change in lanes, moved?]
         s.setMinimumSize(500, 260)
@@ -67,6 +68,7 @@ class Spuren(QAbstractScrollArea):
         s.song = song
         if song:
             s.V = song.stimmen()
+            s.voll = max([vme.AMP[n.l] for n in song.noten] or [1]) * 1.05
             s.VT = [[n.t for n, _ in N] for N in s.V]
             s.K = [sorted((x for x in song.schlaege if x.k == k), key=lambda x: x.t) for k in range(len(song.spuren))]
             s.KT = [[x.t for x in L] for L in s.K]
@@ -74,7 +76,7 @@ class Spuren(QAbstractScrollArea):
         s.male_neu()
 
     def spuren(s):
-        """[(kind, number, y, height)] of all lanes; the volume curve is below each lane"""
+        """[(kind, number, y, height)] of all lanes; the volume curve is below each voice"""
         kenn = KENN if s.kenn else 0
         y, L = LINEAL, []
         if s.song:
@@ -84,11 +86,11 @@ class Spuren(QAbstractScrollArea):
             y += 6
             for k in range(len(s.song.spuren)):
                 L.append(("k", k, y, SPUR))
-                y += SPUR + kenn
+                y += SPUR
         return L
 
     def unten(s, L):
-        return L[-1][2] + L[-1][3] + (KENN if s.kenn else 0) if L else LINEAL
+        return L[-1][2] + L[-1][3] + (KENN if s.kenn and L[-1][0] == "v" else 0) if L else LINEAL
 
     def x(s, t):
         return KOPF + t * s.massstab / 1e6 - s.horizontalScrollBar().value()
@@ -211,8 +213,8 @@ class Spuren(QAbstractScrollArea):
         for art, n, y, hoch in L:
             if y + hoch > dy and y < dy + h:
                 (s.male_stimme if art == "v" else s.male_spur)(p, n, y, hoch, a, b)
-            if s.kenn:
-                s.male_kennlinie(p, art, n, y + hoch)
+            if s.kenn and art == "v":
+                s.male_kennlinie(p, n, y + hoch)
         if s.zug and s.zug[0] == "rahmen":
             r = QRectF(s.zug[1], s.zug[2]).normalized()
             c = QColor(f.highlight().color())
@@ -246,43 +248,47 @@ class Spuren(QAbstractScrollArea):
 
     def verlauf(s, n, e):
         """volume steps of a note, calculated again only when something has changed"""
-        k = (s.song.instr[n.q], s.song.kenn.get(("v", n.v)), e)
+        k = (s.song.instr[n.q], s.song.kenn.get(n.v), e)
         alt = s.verlaeufe.get(n)
         if not alt or any(a is not b for a, b in zip(alt[0][:2], k)) or alt[0][2] != e:
             alt = s.verlaeufe[n] = (k, s.song.verlauf(n, e))
         return alt[1]
 
     def kenn_y(s, y, k):
-        return y + 3 + (vme.LAUTER - k) / (vme.LAUTER - vme.STILL) * (KENN - 6)
+        return y + 4 + (1 - k / vme.HOECHST) * (KENN - 8)
 
-    def punkte(s, art, n):
-        if s.griff and s.griff[:2] == [art, n]:
-            return s.griff[2]
-        return s.song.kenn.get((art, n)) or []
+    def punkte(s, v):
+        return s.griff[1] if s.griff and s.griff[0] == v else s.song.kenn.get(v) or []
 
-    def male_kennlinie(s, p, art, n, y):
+    def male_kennlinie(s, p, v, y):
         f = s.palette()
         w = s.viewport().width()
         p.fillRect(QRectF(KOPF, y, w - KOPF, KENN), f.window())
+        P = s.punkte(v)
+        blau = f.highlight().color()
+        Q = [QPointF(s.x(t), s.kenn_y(y, k)) for t, k in P or [[0, vme.VOLL]]]
+        Q = [QPointF(KOPF, Q[0].y())] * (Q[0].x() > KOPF) + Q + [QPointF(max(w, Q[-1].x()), Q[-1].y())]
+        blau.setAlpha(70 if P else 25)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(blau)
+        u = s.kenn_y(y, 0)
+        p.drawPolygon(QPolygonF([QPointF(Q[0].x(), u), *Q, QPointF(Q[-1].x(), u)]))
         c = QColor(f.text().color())
-        c.setAlpha(60)
+        c.setAlpha(70)
         p.setPen(QPen(c, 1, Qt.PenStyle.DotLine))
-        p.drawLine(QPointF(KOPF, s.kenn_y(y, 0)), QPointF(w, s.kenn_y(y, 0)))
-        P = s.punkte(art, n)
-        c = f.highlight().color()
-        if not P:
-            c.setAlpha(110)
-        p.setPen(QPen(c, 1.6))
-        Q = [QPointF(s.x(t), s.kenn_y(y, k)) for t, k in P or [[0, 0]]]
-        p.drawPolyline(QPolygonF([QPointF(KOPF, Q[0].y()), *Q, QPointF(max(w, Q[-1].x()), Q[-1].y())]))
+        p.drawLine(QPointF(KOPF, s.kenn_y(y, vme.VOLL)), QPointF(w, s.kenn_y(y, vme.VOLL)))
+        blau.setAlpha(255 if P else 110)
+        p.setPen(QPen(blau, 1.6))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawPolyline(QPolygonF(Q))
         p.setBrush(f.base())
-        for q in Q if P else ():
-            p.drawEllipse(q, 3.5, 3.5)
-        if s.griff and s.griff[:2] == [art, n]:
-            t, k = P[s.griff[3]]
+        for t, k in P:
+            p.drawEllipse(QPointF(s.x(t), s.kenn_y(y, k)), 4, 4)
+        if s.griff and s.griff[0] == v:
+            t, k = P[s.griff[2]]
             p.setPen(f.text().color())
             p.setFont(s.klein)
-            p.drawText(QPointF(s.x(t) + 8, y + KENN / 2 + 4), prozent(k))
+            p.drawText(QPointF(s.x(t) + 9, y + KENN / 2 + 4), prozent(k))
 
     def male_note(s, p, n, e, dt, y, hoch, still):
         x0, x1 = s.x(n.t + dt), s.x(max(e, n.t + 1000) + dt)
@@ -299,7 +305,8 @@ class Spuren(QAbstractScrollArea):
         if w > 3:  # envelope
             f.setAlpha(70 if still else 210)
             p.setBrush(f)
-            q, u = r.height() / 255, r.bottom()
+            q, u = r.height() / s.voll, r.bottom()
+            hoehe = lambda l: u - min(s.voll, vme.AMP[l]) * q  # linear
             P = [QPointF(x0, u)]
             letzt = None
             for a, l in s.verlauf(n, e):
@@ -310,10 +317,10 @@ class Spuren(QAbstractScrollArea):
                     if xa - P[-1].x() < 0.7 and l:
                         letzt = l
                         continue
-                    P.append(QPointF(xa, u - letzt * q))
-                P.append(QPointF(xa, u - l * q))
+                    P.append(QPointF(xa, hoehe(letzt)))
+                P.append(QPointF(xa, hoehe(l)))
                 letzt = l
-            P += [QPointF(x0 + w, u - letzt * q), QPointF(x0 + w, u)]
+            P += [QPointF(x0 + w, hoehe(letzt)), QPointF(x0 + w, u)]
             p.drawPolygon(QPolygonF(P))
         if wahl:
             p.setBrush(Qt.BrushStyle.NoBrush)
@@ -391,11 +398,12 @@ class Spuren(QAbstractScrollArea):
             p.setPen(QColor("white") if solo else f.buttonText().color())
             p.drawText(F["solo"], Qt.AlignmentFlag.AlignCenter, tr("kopf_solo"))
             s.male_lautsprecher(p, F["stumm"], stumm)
-            if s.kenn:
+            kenn = s.kenn and art == "v"
+            if kenn:
                 p.setPen(f.placeholderText().color())
                 p.setFont(s.klein)
                 p.drawText(QRectF(8, y + hoch, KOPF - 14, KENN), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, tr("kennlinie"))
-            u = y + hoch + (KENN if s.kenn else 0)
+            u = y + hoch + (KENN if kenn else 0)
             p.setPen(QPen(f.mid().color(), 1))
             p.drawLine(QPointF(0, u), QPointF(KOPF, u))
 
@@ -434,36 +442,36 @@ class Spuren(QAbstractScrollArea):
 
     # ---- mouse ----
     def kenn_bei(s, pos):
-        """(kind, lane, y of the volume curve) at this place"""
+        """(voice, y of its volume curve) at this place"""
         y = pos.y() + s.verticalScrollBar().value()
-        return next(((art, n, y0 + h) for art, n, y0, h in s.spuren() if s.kenn and y0 + h <= y < y0 + h + KENN), None)
+        return next(((n, y0 + h) for art, n, y0, h in s.spuren() if s.kenn and art == "v" and y0 + h <= y < y0 + h + KENN), None)
 
     def kenn_wert(s, pos, y):
-        k = vme.LAUTER - (pos.y() + s.verticalScrollBar().value() - y - 3) / (KENN - 6) * (vme.LAUTER - vme.STILL)
-        k = max(vme.STILL, min(vme.LAUTER, round(k)))
-        return 0 if abs(k) < 7 else k
+        k = (1 - (pos.y() + s.verticalScrollBar().value() - y - 4) / (KENN - 8)) * vme.HOECHST
+        k = max(0, min(vme.HOECHST, round(k / 10) * 10))
+        return vme.VOLL if abs(k - vme.VOLL) < 40 else k
 
     def greife(s, pos, rechts):
         """mouse button on a volume curve: take a point or make a new one; the right button removes one"""
         z = s.kenn_bei(pos)
         if not z or pos.x() < KOPF - 5 or pos.y() < LINEAL:
             return False
-        art, n, y = z
-        P = [list(q) for q in s.song.kenn.get((art, n)) or []]
+        v, y = z
+        P = [list(q) for q in s.song.kenn.get(v) or []]
         y0 = pos.y() + s.verticalScrollBar().value()
-        i = next((i for i, (t, k) in enumerate(P) if abs(s.x(t) - pos.x()) < 8 and abs(s.kenn_y(y, k) - y0) < 9), None)
+        i = next((i for i, (t, k) in enumerate(P) if abs(s.x(t) - pos.x()) < 8 and abs(s.kenn_y(y, k) - y0) < 10), None)
         if rechts:
             if i is not None:
                 del P[i]
-                s.kennlinie.emit(art, n, P)
+                s.kennlinie.emit(v, P)
             return True
         if i is None:
             q = [max(0, s.fange(s.t(pos.x()))), s.kenn_wert(pos, y)]
             if not P and q[0] > 0:
-                P.append([0, 0])
+                P.append([0, vme.VOLL])
             P = sorted([x for x in P if x[0] != q[0]] + [q])
             i = P.index(q)
-        s.griff = [art, n, P, i, y]
+        s.griff = [v, P, i, y]
         s.male_neu()
         return True
 
@@ -532,7 +540,7 @@ class Spuren(QAbstractScrollArea):
             return
         pos = e.position()
         if s.griff:
-            _, _, P, i, y = s.griff
+            _, P, i, y = s.griff
             t = s.fange(s.t(pos.x()))
             P[i] = [max(P[i - 1][0] + 1000 if i else 0, min(P[i + 1][0] - 1000 if i + 1 < len(P) else s.song.ende, t)), s.kenn_wert(pos, y)]
             return s.male_neu()
@@ -572,9 +580,9 @@ class Spuren(QAbstractScrollArea):
 
     def mouseReleaseEvent(s, e):
         if s.griff:
-            art, n, P = s.griff[:3]
+            v, P = s.griff[:2]
             s.griff = None
-            return s.kennlinie.emit(art, n, P)
+            return s.kennlinie.emit(v, P)
         z, s.zug = s.zug, None
         if z and z[0] in ("bewege", "laenge") and z[5]:
             if z[0] == "bewege" and (z[3] or z[4]):
@@ -621,7 +629,7 @@ class Spuren(QAbstractScrollArea):
 
 class Kurve(QAbstractScrollArea):
     """Envelope of an instrument with corner points: drag them, double click adds one, right click removes one. d: time shown;
-    welle: waveform of a sample behind it [(lowest, highest)], -1 to 1"""
+    welle: waveforms of a sample behind it: [[(lowest, highest)]], -1 to 1, first the original, then with its envelope"""
 
     geaendert = Signal(list)
 
@@ -638,11 +646,11 @@ class Kurve(QAbstractScrollArea):
 
     def ort(s, x):
         w, h = s.viewport().width() - 20, s.viewport().height() - 34
-        return QPointF(10 + x[0] / s.d * w, 10 + (1 - x[1] / 255) * h)
+        return QPointF(10 + x[0] / s.d * w, 10 + (1 - x[1] / vme.VOLL) * h)
 
     def wert(s, q):
         w, h = s.viewport().width() - 20, s.viewport().height() - 34
-        return [round(min(1, max(0, (q.x() - 10) / w)) * s.d), round(min(1, max(0, 1 - (q.y() - 10) / h)) * 255)]
+        return [round(min(1, max(0, (q.x() - 10) / w)) * s.d), round(min(1, max(0, 1 - (q.y() - 10) / h)) * vme.VOLL)]
 
     def paintEvent(s, _):
         p = QPainter(s.viewport())
@@ -650,8 +658,13 @@ class Kurve(QAbstractScrollArea):
         c = QColor(s.palette().text().color())
         c.setAlpha(28)
         p.setPen(QPen(c, 1))
-        for l in range(31, 256, 32):  # 32 steps: a factor of 2
-            p.drawLine(s.ort((0, l)), s.ort((s.d, l)))
+        for l in range(0, 101, 25):
+            p.setPen(QPen(c, 1))
+            q = s.ort((s.d, l * vme.VOLL / 100))
+            p.drawLine(s.ort((0, l * vme.VOLL / 100)), q)
+            p.setPen(s.palette().placeholderText().color())
+            if l:
+                p.drawText(QPointF(q.x() - 34, q.y() + 13), f"{l} %")
         schritt = next(x for x in (10, 20, 50, 100, 200, 500, 1000, 2000, 5000) if s.d / 1000 / x < 9)
         for i in range(int(s.d / 1000 / schritt) + 1):
             x = s.ort((i * schritt * 1000, 0))
@@ -659,12 +672,12 @@ class Kurve(QAbstractScrollArea):
             p.drawLine(QPointF(x.x(), 10), x)
             p.setPen(s.palette().placeholderText().color())
             p.drawText(QPointF(x.x() + 2, x.y() + 16), f"{i * schritt} ms" if schritt < 1000 else f"{i * schritt // 1000} s")
-        if s.welle:
-            c.setAlpha(90)
+        for welle, stark in zip(s.welle, (45, 170)):
+            c.setAlpha(stark)
             p.setPen(QPen(c, 1))
-            m, h = (s.ort((0, 255)).y() + s.ort((0, 0)).y()) / 2, (s.ort((0, 0)).y() - s.ort((0, 255)).y()) / 2
-            for i, (a, b) in enumerate(s.welle):
-                x = 10 + (i + 0.5) / len(s.welle) * (s.viewport().width() - 20)
+            m, h = (s.ort((0, vme.VOLL)).y() + s.ort((0, 0)).y()) / 2, (s.ort((0, 0)).y() - s.ort((0, vme.VOLL)).y()) / 2
+            for i, (a, b) in enumerate(welle):
+                x = 10 + (i + 0.5) / len(s.welle[0]) * (s.viewport().width() - 20)
                 p.drawLine(QPointF(x, m - a * h), QPointF(x, m - b * h - 0.5))
         if not s.P:
             return

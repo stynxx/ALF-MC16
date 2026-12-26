@@ -56,7 +56,7 @@ class InstrumentFenster(QDialog):
             z.addSpacing(w) if isinstance(w, int) else z.addWidget(w)
         z.addStretch()
         s.b_orig = K("i_original", s.original)
-        s.b_glatt = K("i_flach", lambda: s.setze(h=[[0, 255]], aus=0, eigen=True))
+        s.b_glatt = K("i_flach", lambda: s.setze(h=[[0, vme.VOLL]], aus=0, eigen=True))
         z.addWidget(s.b_glatt)
         z.addWidget(s.b_orig)
         l.addLayout(z)
@@ -121,9 +121,12 @@ class InstrumentFenster(QDialog):
             X = vme.pegelwerte(s.e.song.samples[i.s])
             d = vme.us(len(X) / vme.RATE)
             n = max(1, len(X) // 400)
-            welle = [(min(X[a : a + n]) / vme.PEGEL[255], max(X[a : a + n]) / vme.PEGEL[255]) for a in range(0, len(X), n)]
+            form = lambda X: [(min(X[a : a + n]) / vme.PEGEL[255], max(X[a : a + n]) / vme.PEGEL[255]) for a in range(0, len(X), n)]
+            gebacken = vme.pegelwerte(s.e.song.klangdatei(s.q))
+            welle = (form(X), form(gebacken)) if len(gebacken) != len(X) or gebacken != X else ((), form(X))
+            welle = welle if welle[0] else (welle[1], welle[1])
             s.e.fuelle_samples(s.f_sample, i.s)
-            s.l_art.setText(tr("i_schlaege", n=zahl) + "  ·  " + tr("i_laenge", ms=d // 1000, seiten=-(-len(X) // 256)))
+            s.l_art.setText(tr("i_schlaege", n=zahl) + "  ·  " + tr("i_laenge", ms=d // 1000, seiten=-(-len(gebacken) // 256)))
         s.kurve.setze(i.h, d, i.aus, c, welle)
         s.f_aus.setValue(i.aus // 1000)
         s.zeigt = False

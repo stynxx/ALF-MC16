@@ -6,11 +6,12 @@ Song.aus_datei(content, samples)                              song for MP8 (MP8S
 Song.lies(path), song.sichere(path)                           .VME
 song.packe(64)                                                song for MP8, fitted into the memory of a computer with 48, 64 or 128K
 
-A song has instruments. Each one has one envelope; it plays tones or a sample. The loudness of a note is the sum of its
-instrument's envelope, its own loudness and the volume curve of its voice, all in steps of the card: 32 steps are a factor of 2.
+A song has instruments. Each one has one envelope; it plays tones or a sample. The loudness of a note is the product of its
+instrument's envelope, its own loudness and the volume curve of its voice. Envelopes and curves are linear: 1000 is the full
+amplitude, straight lines between the points. Only the result becomes a volume step of the card, whose steps are nearly logarithmic.
 
 The converter makes timelines for every voice (mc16konv.Stueck). Here they become notes and go back to timelines without loss,
-so that an unchanged piece gives the same song as the converter. All times are whole microseconds.
+so that a piece imported with its exact course (option genau) gives the same song as the converter. All times are whole microseconds.
 
 A file .VME is a ZIP archive: song.json, and samples/NAME.wav (16 bits)."""
 
@@ -26,13 +27,16 @@ import mc16konv as mk
 import mc16werkzeug as mw
 from mc16werkzeug import PEGEL, RATE, UHR, Fehler
 
-VERSION = 2
-STILL = -192  # lowest value of a volume curve: silence
-LAUTER = 32  # highest one
+VERSION = 3
+VOLL = 1000  # full amplitude in envelopes and volume curves
+FEIN = 5  # smallest change of the volume within a note, in steps of the card (1 dB)
+HOECHST = 1500  # highest value of a volume curve
 SCHRITT = 11000  # time step of the envelopes in microseconds
 TIEF, HOCH = 63600, 356  # divisors of the lowest and the highest tone, about 28 Hz and 5 kHz
 NAMEN = {"de": "C C# D D# E F F# G G# A A# H".split(), "en": "C C# D D# E F F# G G# A A# B".split()}
 us = lambda t: round(t * 1e6)
+AMP = [p / PEGEL[255] for p in PEGEL]  # volume step of the card -> amplitude 0-1
+stufe = mk.code  # and back
 
 
 def tonnummer(teiler):
@@ -59,15 +63,15 @@ def nummer_von(text):
 
 
 class Instrument:
-    """n name, f colour (number, or "#rrggbb"), h envelope as corner points [[microseconds, 0-255]], its last value is held; aus:
+    """n name, f colour (number, or "#rrggbb"), h envelope as corner points [[microseconds, 0-1000]], its last value is held; aus:
     length of the fade at the end of a note; s name of its sample, None = tones; x: extra waves that the converter has added.
-    eigen: the envelope was edited. Until then every imported note keeps its original curve, and h shows the typical one;
-    orig: (h, aus) as imported"""
+    eigen: the envelope applies. False only after an exact import: then every note keeps its original
+    course, and h shows the typical one; orig: (h, aus) as imported"""
 
     __slots__ = ("n", "f", "h", "aus", "s", "eigen", "x", "orig")
 
     def __init__(s, n, f=0, h=None, aus=0, sample=None, eigen=True, x=False, orig=None):
-        s.n, s.f, s.h, s.aus, s.s, s.eigen, s.x, s.orig = n, f, h or [[0, 255]], aus, sample, eigen, x, orig
+        s.n, s.f, s.h, s.aus, s.s, s.eigen, s.x, s.orig = n, f, h or [[0, VOLL]], aus, sample, eigen, x, orig
 
     def kopie(s, **neu):
         i = Instrument(s.n, s.f, s.h, s.aus, s.s, s.eigen, s.x, s.orig)
@@ -85,33 +89,21 @@ class Instrument:
                 return y0 + (y1 - y0) * (z - x0) / max(1, x1 - x0)
         return P[-1][1]
 
-    def stufen(s, d):
-        """Volume steps [[time, 0-255]] of a note with duration d"""
-        aus = min(s.aus, d // 2)
-        ab, tief = d - aus, None
-        L = []
-        z = 0
-        while z < max(1, d):
-            if z < ab or not aus:
-                l = s.pegel(z)
-                if z > s.h[-1][0] and L and L[-1][1] == round(l):  # held: go on where it fades
-                    if not aus:
-                        break
-                    z = ab
-                    continue
-            else:
-                tief = s.pegel(ab) if tief is None else tief
-                l = tief * (1 - (z - ab) / aus)
-            l = max(0, min(255, round(l)))
-            if not L or l != L[-1][1]:
-                L.append([z, l])
-            z = min(z + SCHRITT, ab) if z < ab else z + SCHRITT
-        return L
+    def zeiten(s, d):
+        """Times in a note of duration d at which the volume may change"""
+        ab = d - min(s.aus, d // 2)
+        Z = {0} | {z for (x0, y0), (x1, y1) in zip(s.h, s.h[1:]) if y0 != y1 for z in (*range(x0, min(x1, d), SCHRITT), x1) if z < d}
+        return Z | set(range(ab, d, SCHRITT))
+
+    def wert(s, z, d):
+        """Amplitude 0-1 at time z of a note of duration d"""
+        ab = d - min(s.aus, d // 2)
+        return s.pegel(min(z, ab)) / VOLL * (max(0, 1 - (z - ab) / (d - ab)) if z > ab else 1)
 
 
 class Note:
-    """v voice, t start, d duration; ton [[time in the note, divisor]]; q instrument; l loudness 0-255 at the peak of the envelope;
-    laut original volume steps [[time in the note, 0-255]] or None; w: how exactly the converter places it on the time grid:
+    """v voice, t start, d duration; ton [[time in the note, divisor]]; q instrument; l loudness at the peak of the envelope as volume step 0-255;
+    laut original volume steps [[time in the note, 0-255]] or None (only after an exact import); w: how exactly the converter places it on the time grid:
     + 1 = the end exactly, + 4 = the start exactly, + 2 = the start on the coarser grid, 0 = its volume is that of the note before"""
 
     __slots__ = ("v", "t", "d", "ton", "q", "l", "laut", "w")
@@ -138,15 +130,15 @@ class Note:
 
 
 class Schlag:
-    """One sample that is played: k track, t time, q instrument, l loudness in steps (0 = as the sample is)"""
+    """One sample that is played: k track, t time, q instrument"""
 
-    __slots__ = ("k", "t", "q", "l")
+    __slots__ = ("k", "t", "q")
 
-    def __init__(s, k, t, q, l=0):
-        s.k, s.t, s.q, s.l = k, t, q, l
+    def __init__(s, k, t, q):
+        s.k, s.t, s.q = k, t, q
 
     def kopie(s, **neu):
-        x = Schlag(s.k, s.t, s.q, s.l)
+        x = Schlag(s.k, s.t, s.q)
         for k, y in neu.items():
             setattr(x, k, y)
         return x
@@ -158,6 +150,11 @@ def ecken(laut, d, genau=6):
     P = [[a, l] for a, l in laut if a < d] or [[0, laut[0][1]]]
     if d > P[-1][0]:
         P.append([d, P[-1][1]])
+    return vereinfache(P, genau)
+
+
+def vereinfache(P, genau):
+    """The points of the line P that are necessary so that no other one lies farther than `genau` from it"""
     behalte = {0, len(P) - 1}
     offen = [(0, len(P) - 1)]
     while offen:
@@ -176,22 +173,29 @@ def ecken(laut, d, genau=6):
 
 def adsr(an=0.0, ab=0.1, halten=0.6):
     """Corner points of a classic envelope: attack and decay in seconds, sustain 0-1"""
-    an, ab = us(an), us(ab)
-    # 32 steps are half the loudness, so a part of the loudness is a distance in steps
-    h = max(0, 255 + round(32 * math.log2(max(halten, 0.004))))
-    return ([[0, 160], [an, 255]] if an else [[0, 255]]) + ([[an + max(1, ab), h]] if h < 255 else [])
+    an, ab, h = us(an), us(ab), round(VOLL * halten)
+    return ([[0, 200], [an, VOLL]] if an else [[0, VOLL]]) + ([[an + max(1000, ab), h]] if h < VOLL else [])
 
 
 def kennwert(P, t):
-    """Value of a volume curve [[time, steps]] at time t"""
+    """Value of a volume curve [[time, 0-1500]] at time t, 1 = unchanged"""
     if not P:
-        return 0
+        return 1
     if t <= P[0][0]:
-        return P[0][1]
+        return P[0][1] / VOLL
     for (x0, y0), (x1, y1) in zip(P, P[1:]):
         if t < x1:
-            return y0 + (y1 - y0) * (t - x0) / max(1, x1 - x0)
-    return P[-1][1]
+            return (y0 + (y1 - y0) * (t - x0) / max(1, x1 - x0)) / VOLL
+    return P[-1][1] / VOLL
+
+
+def linear(P, wert):
+    """Corner points of the versions 1 and 2, straight in volume steps, -> linear amplitude; wert(steps) -> 0-1000"""
+    aus = [[P[0][0], wert(P[0][1])]] if P else []
+    for (x0, y0), (x1, y1) in zip(P, P[1:]):
+        n = max(1, round(abs(y1 - y0) / 16))
+        aus += [[round(x0 + (x1 - x0) * i / n), wert(y0 + (y1 - y0) * i / n)] for i in range(1, n + 1)]
+    return vereinfache(aus, 12) if len(aus) > 2 else aus
 
 
 def _lage(n):
@@ -205,8 +209,20 @@ def _lage(n):
     return L, aus
 
 
+def fallend(Y):
+    """The falling line of steps that is closest to the values Y: rising parts are replaced by their mean value"""
+    G = []  # [mean value, number]
+    for y in Y:
+        G.append([y, 1])
+        while len(G) > 1 and G[-1][0] > G[-2][0]:
+            (b, m), (a, n) = G.pop(), G.pop()
+            G.append([(a * n + b * m) / (n + m), n + m])
+    return [y for y, n in G for _ in range(n)]
+
+
 def typisch(N):
-    """The envelope that suits these notes best: (corner points, fade at the end, notes that differ clearly)"""
+    """The smoothed envelope that suits these notes best: (corner points, fade at the end, notes that differ clearly,
+    peak of the smoothed envelope compared with the original one)"""
     G = [_lage(n) for n in N]
     R = sorted(a for _, a in G if a)
     aus = R[len(R) // 2] if len(R) > len(G) / 2 else 0
@@ -228,11 +244,26 @@ def typisch(N):
             break
         P.append([z, x[len(x) // 2]])
     anders = [n for n, w in zip(N, W) if sum(abs(a - p[1]) for a, p in zip(w, P)) / len(w) > 24]
-    h = ecken(P, P[-1][0], 5)
-    if len(h) > 1 and h[-1][1] == h[-2][1]:
+    hoch = max(l for _, l in P)
+    A = [[z, VOLL * AMP[max(0, l - hoch + 255)]] for z, l in P]
+    # A sound that is there within 25 ms starts at once: the short rise is only a trace of the measurement
+    j = next((j for j, (_, y) in enumerate(A) if y > 0.9 * VOLL), 0)
+    if A[j][0] <= 25000:
+        A[: j + 1] = [[z, VOLL] for z, _ in A[: j + 1]]
+    # Beats and tremolo of a sample cost much memory and sound restless as square waves: the envelope rises once and falls once
+    Y = [y for _, y in A]
+    k = next(j for j, y in enumerate(Y) if y >= 0.7 * max(Y))
+    Y = [-y for y in fallend([-y for y in Y[: k + 1]])][:k] + fallend(Y[k:])
+    G = [[z, y] for (z, _), y in zip(A, Y)]
+    for genau in (40, 55, 75, 100, 150):  # few straight lines
+        h = [[z, round(y)] for z, y in vereinfache(G, genau)]
+        if len(h) <= 5:
+            break
+    hoch = max(y for _, y in h)
+    h = [[z, round(y * VOLL / hoch)] for z, y in h]
+    while len(h) > 1 and abs(h[-1][1] - h[-2][1]) < 30:
         h.pop()
-    hoch = max(l for _, l in h)  # the peak is always 255
-    return [[a, l - hoch + 255] for a, l in h], aus, anders
+    return h, aus, anders, hoch / VOLL
 
 
 def wav_bytes(daten):
@@ -285,7 +316,7 @@ class Song:
         s.karten = 3
         s.stereo = []  # side of every voice, the most important one first: L, M, R
         s.spuren = []  # side of every sample track
-        s.kenn = {}  # volume curves: ("v", voice) or ("k", track) -> [[time, steps]]
+        s.kenn = {}  # volume curves: voice -> [[time, 0-1500]]
         s.instr = {}  # number -> Instrument
         s.noten = []
         s.schlaege = []
@@ -298,8 +329,8 @@ class Song:
 
     # ---- timelines of the converter ----
     @classmethod
-    def aus_stueck(cls, st, namen=None):
-        """namen: names for the sources, where the piece has none"""
+    def aus_stueck(cls, st, namen=None, genau=False):
+        """namen: names for the sources, where the piece has none; genau: every note keeps its original course"""
         s = cls()
         s.titel, s.text, s.karten = st.titel, list(st.text), st.karten
         s.stereo, s.spuren = list(st.stereo), list(st.spuren)
@@ -349,7 +380,7 @@ class Song:
                     if l and l != n.laut[-1][1]:
                         n.laut.append([t - n.t, l])
         s.noten = [n for n in s.noten if n.d > 0]
-        s._instrumente({**{q: str(x) for q, x in st.quellen.items()}, **(namen or {})})
+        s._instrumente({**{q: str(x) for q, x in st.quellen.items()}, **(namen or {})}, genau)
         nr = {}
         zahl = {}
         for n in s.samples:  # the same sample at several pitches gets numbers
@@ -361,8 +392,8 @@ class Song:
         s.ordne()
         return s
 
-    def _instrumente(s, quellen):
-        """Instruments for the notes of an import. Notes of a source whose envelopes differ clearly get up to three"""
+    def _instrumente(s, quellen, genau=False):
+        """Instruments for the notes of an import. Notes of a source whose envelopes differ clearly get up to four"""
         Q = {}
         for n in s.noten:
             n.l = max(l for _, l in n.laut)
@@ -373,16 +404,18 @@ class Song:
             zahl = str(q).rstrip("+")
             name = name if name.startswith(zahl + " ") or name.endswith(" " + zahl) else f"{zahl} {name}".strip()
             offen = Q[q]
-            for art in ("", " B", " C"):
-                h, aus, anders = typisch(offen)
-                if art == " C" or len(anders) < max(4, 0.1 * len(offen)):
+            for art in ("", " B", " C", " D"):
+                h, aus, anders, hoch = typisch(offen)
+                if art == " D" or len(anders) < max(3, 0.03 * len(offen)):
                     anders = []
                 i = s.neue_nummer()
-                s.instr[i] = Instrument(name + art + " +" * zusatz, i, h, aus, None, False, zusatz, (h, aus))
+                s.instr[i] = Instrument(name + art + " +" * zusatz, i, h, aus, None, not genau, zusatz, (h, aus))
                 weg = set(anders)
                 for n in offen:
                     if n not in weg:
                         n.q = i
+                        if not genau:
+                            n.laut, n.l = None, max(1, stufe(AMP[n.l] * min(1, hoch)))
                 offen = anders
                 if not offen:
                     break
@@ -403,48 +436,43 @@ class Song:
 
     def verlauf(s, n, ende):
         """Volume steps [[time in the note, 0-255]] that are heard: envelope, loudness of the note and volume curve of the voice"""
-        i = s.instr[n.q]
-        if n.laut and not i.eigen:
-            L, hoch = n.laut, max(l for _, l in n.laut)
+        i, d = s.instr[n.q], ende - n.t
+        P = s.kenn.get(n.v)
+        laut = AMP[n.l]
+        roh = n.laut if n.laut and not i.eigen else None
+        if roh:
+            hoch = max(l for _, l in roh)
+            if n.l == hoch and not P:
+                return roh
+            Z = {a for a, _ in roh}
+            laut /= AMP[hoch]
         else:
-            L, hoch = i.stufen(ende - n.t), 255
-        P = s.kenn.get(("v", n.v))
-        if n.l == hoch and not P:
-            return L
-        wert = lambda l, k: 0 if not l or k <= STILL else max(0, min(255, round(l + n.l - hoch + k)))
-        if not P:
-            return [[a, wert(l, 0)] for a, l in L]
-        Z = {a for a, _ in L}
-        for (x0, y0), (x1, y1) in zip(P, P[1:]):  # more steps where the curve rises or falls
+            Z = i.zeiten(d)
+        for (x0, y0), (x1, y1) in zip(P or [], (P or [])[1:]):  # more steps where the curve rises or falls
             if y0 != y1 and x1 > n.t and x0 < ende:
-                Z |= {z for z in range(0, ende - n.t, 2 * SCHRITT) if x0 <= n.t + z <= x1 + 2 * SCHRITT}
+                Z |= {z for z in range(0, d, 2 * SCHRITT) if x0 <= n.t + z <= x1 + 2 * SCHRITT}
         aus, j = [], 0
         for z in sorted(Z):
-            while j + 1 < len(L) and L[j + 1][0] <= z:
-                j += 1
-            l = wert(L[j][1], kennwert(P, n.t + z))
-            if not aus or l != aus[-1][1]:
-                aus.append([z, l])
+            if roh:
+                while j + 1 < len(roh) and roh[j + 1][0] <= z:
+                    j += 1
+            l = stufe(min(1, (AMP[roh[j][1]] if roh else i.wert(z, d)) * laut * kennwert(P, n.t + z)))
+            # differences of less than 1 dB are hardly heard, but each one is an entry in the song
+            if not aus or abs(l - aus[-1][1]) >= (1 if roh else FEIN) or not l:
+                if not aus or l != aus[-1][1]:
+                    aus.append([z, l])
         return aus
 
-    def lautstaerke(s, x):
-        """Loudness of a stroke in steps. The player has no volume for samples: every loudness is a sample of its own, so there
-        are only steps of a factor of 2. None = silent"""
-        k = kennwert(s.kenn.get(("k", x.k)), x.t)
-        return None if k <= STILL else max(-160, min(32, 32 * round((x.l + k) / 32)))
-
-    def klangdatei(s, q, l=0):
-        """Sample file of an instrument with its envelope, l steps louder"""
+    def klangdatei(s, q):
+        """Sample file of an instrument: its envelope is calculated into the waveform"""
         i = s.instr[q]
         daten = s.samples[i.s]
-        if not l and not i.aus and all(y == 255 for _, y in i.h):
+        if not i.aus and all(y == VOLL for _, y in i.h):
             return daten
         x = pegelwerte(daten)
-        g = min(2 ** (l / 32), PEGEL[255] / max(1, max(map(abs, x))))
-        d = len(x)
-        aus = min(d // 2, round(i.aus / 1e6 * RATE))
-        huelle = [PEGEL[max(0, min(255, round(i.pegel(z / RATE * 1e6))))] / PEGEL[255] for z in range(0, d, 32)]
-        x = [y * g * huelle[j // 32] * (min(1, (d - j) / aus) if aus else 1) for j, y in enumerate(x)]
+        d = us(len(x) / RATE)
+        huelle = [i.wert(min(d, z / RATE * 1e6), d) for z in range(0, len(x) + 16, 16)]
+        x = [y * (huelle[j // 16] + (huelle[j // 16 + 1] - huelle[j // 16]) * (j % 16) / 16) for j, y in enumerate(x)]
         while len(x) > 256 and max(map(abs, x[-256:])) < 1:  # silence at the end needs no memory
             del x[-256:]
         return mw.sample_datei(mk.kodiere(x, GANZ))
@@ -470,23 +498,20 @@ class Song:
                 if i + 1 == len(N) or N[i + 1][0].t > e:
                     st.laut.append((e / 1e6, v, 0, bool(n.w & 1)))
                     pegel = 0
-        nummer = {}  # (instrument, loudness) -> number of the sample
-        inhalt = {}
-        for x in sorted(s.schlaege, key=lambda x: list(s.instr).index(x.q)):
-            l = s.lautstaerke(x)
-            if ("k", x.k) in stumm or x.t >= s.ende or l is None:
-                continue
-            if (x.q, l) not in nummer:
-                b = s.klangdatei(x.q, l)
-                if b not in inhalt:
-                    name = s.instr[x.q].s
+        nummer = {}  # instrument -> number of the sample: each one is stored once
+        for q in s.instr:
+            L = [x for x in s.schlaege if x.q == q and x.t < s.ende and ("k", x.k) not in stumm]
+            if L:
+                b = s.klangdatei(q)
+                name = next((n for n, y in st.daten.items() if y == b), None)
+                if name is None:  # two instruments may use the same sample with different envelopes
+                    name = s.instr[q].s
                     if name in st.daten:
                         name = next(n for n in (name[:20] + z for z in "ABCDEFGHIJKLMNOPQRSTUVWXYZ") if n not in st.daten and n not in s.samples)
-                    inhalt[b] = len(st.samples)
                     st.samples.append(name)
                     st.daten[name] = b
-                nummer[x.q, l] = inhalt[b]
-            st.spiel.append((x.t / 1e6, x.k, nummer[x.q, l]))
+                nummer[q] = st.samples.index(name)
+        st.spiel = [(x.t / 1e6, x.k, nummer[x.q]) for x in s.schlaege if x.q in nummer and x.t < s.ende and ("k", x.k) not in stumm]
         return st
 
     def pruefe(s):
@@ -539,8 +564,9 @@ class Song:
 
     # ---- import ----
     @classmethod
-    def importiere(cls, argumente, namen=None):
-        """argumente: file and options of mc16konv.py. Nothing is shortened here. namen: {number of the source: name}"""
+    def importiere(cls, argumente, namen=None, genau=False):
+        """argumente: file and options of mc16konv.py. Nothing is shortened here. namen: {number of the source: name}. The envelopes are
+        smoothed, one for each instrument; genau: every note keeps its original course"""
         o = mk.lies_argumente(argumente)
         pfad = o.quelle[0]
         name = os.path.splitext(os.path.basename(pfad))[0]
@@ -556,7 +582,7 @@ class Song:
             f = lambda: mk.aus_alf(d, name, o)
         else:
             raise Fehler(f"Unbekannter Dateityp: {os.path.basename(pfad)}")
-        return cls.aus_stueck(mk.mache(f, o), namen)
+        return cls.aus_stueck(mk.mache(f, o), namen, genau)
 
     @classmethod
     def aus_datei(cls, f, samples=None):
@@ -621,8 +647,8 @@ class Song:
         d = dict(
             vme=VERSION, titel=s.titel, text=s.text, karten=s.karten, stereo="".join(s.stereo), spuren="".join(s.spuren), ende=s.ende, dicht=s.dicht, info=s.info,
             instrumente=[[q, i.n, i.f, i.h, i.aus, i.s, int(i.eigen), int(i.x), i.orig] for q, i in s.instr.items()],
-            kennlinien=[[a, n, P] for (a, n), P in sorted(s.kenn.items()) if P], teile=s.teile, raster=s.raster, samples=list(s.samples),
-            noten=[[n.v, n.t, n.d, n.q, n.l, n.w, n.ton, n.laut] for n in s.noten], schlaege=[[x.k, x.t, x.q, x.l] for x in s.schlaege],
+            kennlinien=[[v, P] for v, P in sorted(s.kenn.items()) if P], teile=s.teile, raster=s.raster, samples=list(s.samples),
+            noten=[[n.v, n.t, n.d, n.q, n.l, n.w, n.ton, n.laut] for n in s.noten], schlaege=[[x.k, x.t, x.q] for x in s.schlaege],
         )
         with open(pfad + ".neu", "wb") as f:
             with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
@@ -652,9 +678,11 @@ class Song:
                 s._lies1(d)
             else:
                 s.instr = {int(q): Instrument(n, f, h, aus, sample, bool(eigen), bool(x), orig and tuple(orig)) for q, n, f, h, aus, sample, eigen, x, orig in d["instrumente"]}
-                s.kenn = {(a, int(n)): P for a, n, P in d["kennlinien"]}
+                s.kenn = {int(v): P for v, P in d["kennlinien"]} if d["vme"] > 2 else {}
                 s.noten = [Note(int(v), int(t), int(l), ton, q, int(laut0), laut, int(w)) for v, t, l, q, laut0, w, ton, laut in d["noten"]]
-                s.schlaege = [Schlag(int(k), int(t), q, int(l)) for k, t, q, l in d["schlaege"]]
+                s.schlaege = [Schlag(int(x[0]), int(x[1]), x[2]) for x in d["schlaege"]]
+                if d["vme"] == 2:
+                    s._lies2(d)
             gut = s.karten in (1, 2, 3) and not set(s.stereo + s.spuren) - set("LMR") and s.ende > 0
             gut = gut and all(0 <= n.v < len(s.stereo) and n.ton and n.t >= 0 and s.instr[n.q].s is None for n in s.noten)
             gut = gut and all(i.s is None or i.s in s.samples for i in s.instr.values())
@@ -673,12 +701,39 @@ class Song:
     def _lies1(s, d):
         """Files of VMM Editor 1.0: no instruments, every note has its own envelope"""
         s.noten = [Note(int(v), int(t), int(l), ton, q, 0, laut, int(w)) for v, t, l, q, w, ton, laut in d["noten"] if l > 0]
-        s._instrumente({int(q): "" if n.isdigit() else n for q, n in d["quellen"].items()})
+        s._instrumente({int(q): "" if n.isdigit() else n for q, n in d["quellen"].items()}, True)
         nr = {}
         for n in s.samples:
             nr[n] = s.neue_nummer()
             s.instr[nr[n]] = Instrument(n, nr[n], sample=n)
         s.schlaege = [Schlag(int(k), int(t), nr[n]) for k, t, n in d["schlaege"]]
+
+    def _lies2(s, d):
+        """Files of VMM Editor 1.1: envelopes and volume curves in steps of the card (32 = a factor of 2), also for sample tracks"""
+        gerade = lambda P: linear(P, lambda l: round(VOLL * AMP[max(0, min(255, round(l)))]))
+        kurve = lambda P: linear(P, lambda k: 0 if k <= -192 else min(HOECHST, round(VOLL * 2 ** (k / 32))))
+        for i in s.instr.values():
+            i.h = gerade(i.h)
+            i.orig = i.orig and (gerade(i.orig[0]), i.orig[1])
+        s.kenn = {int(n): kurve(P) for a, n, P in d["kennlinien"] if a == "v"}
+        # A stroke with a loudness of its own gets an instrument of its own
+        K = {int(n): P for a, n, P in d["kennlinien"] if a == "k"}
+        neu, bleibt = {}, []
+        for x, (_, _, _, l) in zip(s.schlaege, d["schlaege"]):
+            P = K.get(x.k)
+            k = l + (kennwert([[a, y * VOLL] for a, y in P], x.t) if P else 0)
+            if P and k <= -192:
+                continue
+            k = max(-160, min(0, 32 * round(k / 32)))
+            if k:
+                if (x.q, k) not in neu:
+                    i, q = s.instr[x.q], s.neue_nummer()
+                    f = 2 ** (k / 32)
+                    s.instr[q] = i.kopie(n=f"{i.n} ({100 * f:.0f} %)", f=q, h=[[a, round(y * f)] for a, y in i.h])
+                    neu[x.q, k] = q
+                x.q = neu[x.q, k]
+            bleibt.append(x)
+        s.schlaege = bleibt
 
     # ---- sound ----
     def klang(s, stumm=()):
@@ -712,7 +767,7 @@ class Song:
         k = Song()
         k.stereo, k.spuren, k.instr, k.samples = ["M"], ["M"], s.instr, s.samples
         if isinstance(n, Schlag):
-            k.schlaege = [n.kopie(k=0, t=0, l=min(0, n.l))]
+            k.schlaege = [n.kopie(k=0, t=0)]
             k.ende = us(len(mw.sample_lesen(s.samples[s.instr[n.q].s])) / RATE)
         else:
             k.noten = [n.kopie(v=0, t=0)]

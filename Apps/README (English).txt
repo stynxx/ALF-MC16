@@ -1,4 +1,4 @@
-VMM Disk Studio 3.1 and VMM Editor 1.1       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 3.1 and VMM Editor 1.2       (2026) VMM - Vintage Micro Music
 ==========
 Earlier names: MC16 Disk Studio, VMM Studio.
 For macOS, Windows and Linux.
@@ -113,7 +113,9 @@ the old version stays next to it as ".dsk.bak".
 -------------
 Open a file or drop it on the window:
   - MIDI, modules (MOD, S3M, XM, MED) and ALF songs (.alf). A dialog asks for
-    the number of cards and the sound. Nothing is shortened here.
+    the number of cards and the sound. Nothing is shortened here. The
+    envelopes are smoothed, which saves memory; choose "exactly as in the
+    original" if a piece sounds too plain.
   - .VME: your work in the format of the editor. Save in this format to
     continue later.
   - .bin: finished songs for MP8 (MP8C, MP8S). The samples of an MP8S song must
@@ -136,16 +138,16 @@ this voice).
 
 Instruments: the list at the top right contains all instruments, tones and
 samples, each with its colour. A double click opens the window of an instrument
-with its envelope, which applies to all of its notes. As long as you do not
-change it, every imported note keeps its exact course. Samples have an envelope
-as well; the export calculates it into the sample. "Assign" gives the selected
-instrument to the selected notes, "New" makes a copy, a new tone or a new
-sample instrument. Instruments with "+" are extra voices for a fuller sound.
+with its envelope, which applies to all of its notes. Samples have an envelope
+as well; the export calculates it into the waveform, and every sample is stored
+only once. For a softer version make a copy of the instrument and lower its
+envelope. "Assign" gives the selected instrument to the selected notes, "New"
+makes a copy, a new tone or a new sample instrument. Instruments with "+" are
+extra voices for a fuller sound.
 
 Volume curves: the line below each voice changes its volume in the course of the
 song. A click sets a point, drag it to move it, the right mouse button removes
-it. Sample tracks have only steps of half and double loudness, and every step
-needs memory of its own.
+it. The dotted line is 100 %, the top 150 %. All curves are linear.
 
 A voice plays only one note at a time: a note ends at the latest where the
 next one starts.

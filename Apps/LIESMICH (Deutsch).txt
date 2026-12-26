@@ -1,4 +1,4 @@
-VMM Disk Studio 3.1 und VMM Editor 1.1       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 3.1 und VMM Editor 1.2       (2026) VMM - Vintage Micro Music
 ==========
 Frühere Namen: MC16 Disk Studio, VMM Studio.
 Für macOS, Windows und Linux.
@@ -121,7 +121,9 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
 -------------
 Datei öffnen oder in das Fenster ziehen:
   - MIDI, Module (MOD, S3M, XM, MED) und ALF-Songs (.alf). Ein Dialog fragt
-    nach Zahl der Karten und Klang. Gekürzt wird hier nichts.
+    nach Zahl der Karten und Klang. Gekürzt wird hier nichts. Die
+    Hüllkurven werden geglättet, das spart Speicher; klingt ein Stück
+    dadurch zu schlicht, wähle "genau wie im Original".
   - .VME: deine Arbeit im Format des Editors. Sichere in diesem Format, um
     später weiterzumachen.
   - .bin: fertige Songs für MP8 (MP8C, MP8S). Die Samples eines MP8S-Songs
@@ -146,17 +148,18 @@ Stimme).
 
 Instrumente: Die Liste oben rechts enthält alle Instrumente, Töne und Samples,
 jedes mit seiner Farbe. Ein Doppelklick öffnet das Fenster eines Instruments
-mit seiner Hüllkurve, sie gilt für alle seine Noten. Solange du sie nicht
-änderst, behält jede importierte Note ihren genauen Verlauf. Auch Samples haben
-eine Hüllkurve; sie wird beim Export in das Sample eingerechnet. "Zuweisen" gibt
-den ausgewählten Noten das gewählte Instrument, "Neu" legt eine Kopie, einen
-neuen Ton oder ein neues Sample-Instrument an. Instrumente mit "+" sind
-Zusatzstimmen für einen volleren Klang.
+mit seiner Hüllkurve, sie gilt für alle seine Noten. Auch Samples haben eine
+Hüllkurve; sie wird beim Export in die Wellenform eingerechnet, und jedes
+Sample wird nur einmal gespeichert. Für eine leisere Fassung legst du eine Kopie
+des Instruments an und senkst ihre Hüllkurve. "Zuweisen" gibt den ausgewählten
+Noten das gewählte Instrument, "Neu" legt eine Kopie, einen neuen Ton oder ein
+neues Sample-Instrument an. Instrumente mit "+" sind Zusatzstimmen für einen
+volleren Klang.
 
 Kennlinien: Die Linie unter jeder Stimme ändert ihre Lautstärke im Verlauf des
 Songs. Ein Klick setzt einen Punkt, Ziehen verschiebt ihn, die rechte Maustaste
-entfernt ihn. Bei Sample-Spuren gibt es nur Stufen von halber und doppelter
-Lautstärke, und jede Stufe braucht eigenen Speicher.
+entfernt ihn. Die gepunktete Linie ist 100 %, ganz oben 150 %. Alle Kurven sind
+linear.
 
 Eine Stimme spielt immer nur eine Note: Sie endet spätestens, wo die nächste
 beginnt.
