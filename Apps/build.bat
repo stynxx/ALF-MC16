@@ -1,6 +1,6 @@
 @echo off
 rem (2026) VMM - Vintage Micro Music
-rem Windows: builds "VMM Disk Studio" in this folder / baut "VMM Disk Studio" in diesem Ordner
+rem Windows: builds "VMM Disk Studio" and "VMM Editor" in this folder / baut beide in diesem Ordner
 setlocal
 cd /d "%~dp0"
 rem a Python from 3.9 to 3.14; "py -3" alone could be a newer one

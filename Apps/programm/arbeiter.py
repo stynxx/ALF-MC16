@@ -6,6 +6,9 @@ song   LOG SONG.bin FOLDER WAV   preview of a song file; samples as FOLDER/SAMPL
 alf    LOG SONG.alf WAV          preview of an ALF song
 sample LOG SAMPLE.bin WAV        preview of a sample
 ton    LOG WAV                   play a file (Windows only)
+vme      LOG OUT.vme FILE OPTIONS...    import for the VMM Editor
+passt    LOG SONG.vme 64 OUT.json       does the song fit into the memory?
+export   LOG SONG.vme FOLDER 48,64 1    songs for MP8 for these computers; 1 = compressed, 0 = samples in files of their own
 original LOG FILE WAV            the music file itself, before the conversion
 """
 import contextlib
@@ -81,6 +84,23 @@ def lauf(a):
         import winsound
 
         winsound.PlaySound(a[1], winsound.SND_FILENAME)
+    elif a[0] == "vme":
+        import vme
+
+        vme.Song.importiere(a[2:]).sichere(a[1])
+    elif a[0] == "passt":
+        import json
+
+        import vme
+
+        with open(a[3], "w") as f:
+            json.dump(vme.Song.lies(a[1]).packe(int(a[2]))[2], f)
+    elif a[0] == "export":
+        import json
+
+        import vme
+
+        print("EXPORT " + json.dumps(vme.Song.lies(a[1]).exportiere(a[2], [int(x) for x in a[3].split(",")], a[4] == "1")))
     elif a[0] == "original":
         import original
 
@@ -104,3 +124,7 @@ def main(a):
         except Exception as x:  # shown to the user as the result of this file
             print(f"Fehler: {x or type(x).__name__}")
             return 1
+
+
+if __name__ == "__main__":  # without a finished app: python arbeiter.py --worker COMMAND LOG ...
+    sys.exit(main(sys.argv[2:]))

@@ -1,7 +1,7 @@
 # PC Tools
 
 Converter and tools for a computer with Python 3; no other packages are necessary. The files need each other and must
-stay in one folder. This is the only copy in the repository: the Mac app, the build script, the tests and the
+stay in one folder. This is the only copy in the repository: the apps, the build script, the tests and the
 documentation use it as well. Documentation: [Document 5](../Dokumentation/5%20Converters%20and%20Tools.pdf).
 
 | File | Purpose |
@@ -13,6 +13,7 @@ documentation use it as well. Documentation: [Document 5](../Dokumentation/5%20C
 | `prodos.py`, `prodisk.py` | library: ProDOS volumes, and songs on them |
 | `midifile.py` | library: reads and writes MIDI files |
 | `tracker.py` | library: reads MOD, S3M, XM and OctaMED files and plays them tick by tick |
+| `vme.py` | library: songs as notes for VMM Editor, files `.VME` |
 | `midi2alf.py` | library: notes, voices, ALF songs from MIDI |
 | `alf.py`, `alfdrums.py` | library: ALF format, model of the original player, drums |
 | `Samples/` | drum samples ([origin and licence](../THIRD_PARTY.md)) |

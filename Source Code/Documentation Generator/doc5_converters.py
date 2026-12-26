@@ -417,7 +417,7 @@ d.table(
     [
         ["<code>PC Tools/</code>", "converter and tools with the drum samples, ready to use"],
         ["<code>…/dos33.py, midifile.py</code>", "disk images and MIDI files, used by all other programs"],
-        ["<code>Apps/</code>", "VMM Disk Studio, the same converter with a window"],
+        ["<code>Apps/</code>", "VMM Disk Studio, the same converter with a window, and VMM Editor (section 13)"],
         ["<code>Binaries/MIDI2ALF.dsk</code>", "converter for the Apple II (section 10)"],
         ["<code>Binaries/ALFMUSIC.dsk</code>", "English disk with menu, converter and player (section 10); <code>ALFMP8.dsk</code>: the same with DOS 3.3"],
         ["<code>Binaries/Examples/</code>", "a MIDI file, a module and an ALF song to try"],
@@ -434,4 +434,31 @@ d.table(
     ],
     None,
     widths=[42, 58],
+)
+
+d.h2("The VMM Editor and files .VME")
+d.p(
+    "VMM Editor in the folder <code>Apps</code> shows a song as notes. The converter first makes timelines of tones and volumes for every voice, independent of the memory (section 7). The editor takes them at this point, so that all notes and envelopes are still there. <code>PC Tools/vme.py</code> turns them into notes and back. An unchanged piece gives the same notes as the converter; single volume steps may lie one step of the time grid apart, because the editor counts in whole microseconds."
+)
+d.p(
+    "A file <code>.VME</code> is a ZIP archive with <code>song.json</code> and the samples as WAV files with 16 bits. Times are microseconds from the start of the song."
+)
+d.table(
+    ["Entry in song.json", "Meaning"],
+    [
+        ["<code>vme</code>", "version of the format, 1"],
+        ["<code>titel, text</code>", "title and up to four lines of description"],
+        ["<code>karten, system</code>", "number of cards; computer the samples were made for (48, 64 or 128)"],
+        ["<code>stereo, spuren</code>", "side (L, M, R) of every voice, the most important one first, and of every sample track"],
+        ["<code>ende</code>", "length of the song"],
+        ["<code>teile, raster</code>", "places at which the song may be divided into sections, in several choices; grid of the original"],
+        ["<code>quellen</code>", "instruments: number and name (MIDI: channel and number of the program)"],
+        ["<code>noten</code>", "notes: voice, start, length, instrument, accuracy on the grid, tones as [time, divisor], volumes as [time, 0 to 255]; the times count from the start of the note"],
+        ["<code>samples, schlaege</code>", "names of the samples in the order of the WAV files; strokes: track, start, name"],
+    ],
+    "Content of a file .VME.",
+    widths=[26, 74],
+)
+d.p(
+    "<b>Reading songs for MP8.</b> MP8S and MP8C files contain only divisors and volume steps. The editor starts a note where the volume rises by more than 10 steps, or where the tone changes by more than 0.8 semitones; faster changes than every 70 ms count as an arpeggio within the note. Bars and instruments are missing, and there may be more notes than in the original. Use the original file whenever you have it."
 )

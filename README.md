@@ -10,7 +10,7 @@ hardware. It also plays original ALF songs and converts MIDI files and tracker m
 | [`Binaries`](Binaries) | disk images for the Apple II and example files |
 | [`PC Tools`](PC%20Tools) | converter and tools for a computer with Python 3, with the drum samples |
 | [`Source Code`](Source%20Code) | commented sources, build script, emulator and tests |
-| [`Apps`](Apps) | VMM Disk Studio: converter and disk editor with a window (German and English) for macOS, Windows and Linux, with build scripts |
+| [`Apps`](Apps) | two programs with a window (German and English) for macOS, Windows and Linux, with build scripts: VMM Disk Studio (converter and disks) and VMM Editor (notes, envelopes and samples of a song) |
 | [`Demos`](Demos) | demo disks with title picture and music |
 | [`HOW-TO`](HOW-TO) | step-by-step guides in English and German |
 | [`Dokumentation`](Dokumentation) | five PDF documents in English |
@@ -33,9 +33,10 @@ copied to a hard disk. Disk II drives need the disks with DOS 3.3.
 **With MIDI converter:** `Binaries/ALFMUSIC.dsk` is an English disk with a start menu, the MIDI converter, the player and a
 description. Boot DOS 3.3, insert the disk and type `RUN HELLO`. `build_dos_disk.py --dos` makes a bootable copy.
 
-**With a window:** VMM Disk Studio runs on macOS, Windows and Linux and needs Python 3.9 to 3.14. On a Mac open Terminal, type
+**With a window:** VMM Disk Studio and VMM Editor run on macOS, Windows and Linux and need Python 3.9 to 3.14. On a Mac open Terminal, type
 `bash`, drag `Apps/build.command` into the window and press Return; on Linux run the same file with `bash`; on Windows
-double-click `Apps/build.bat`. The files `start.command` and `start.bat` start the program without building an app.
+double-click `Apps/build.bat`. This builds both apps. The files `start.command` and
+`start_editor.command` (Windows: `.bat`) start the programs without building an app.
 Details: [README (English).txt](Apps/README%20(English).txt).
 
 **On the PC with commands** (Python 3, no other packages):
@@ -70,11 +71,13 @@ The sources refer to these documents by number and section.
 
 The players have been confirmed on a real Apple IIe with 128 KB and three MC16 cards, and on an Apple II+ with 64 KB. This
 includes the start menu of the disks with DOS 3.3, "continue", stopping with a key, the way back to the menu and to BASIC,
-copying with FID and COPYA, the versions for ProDOS, the disks in `Demos` and disks for songs only. MP8.MC 1.7 and AMP 1.1, which
-show the length of each file in the list, have so far been tested only in the emulator.
+copying with FID and COPYA, the versions for ProDOS, the disks in `Demos` and disks for songs only. The current versions MP8.MC 1.7 and
+AMP 1.1 have been confirmed, too.
 Converted songs sound there like the preview on the Mac. VMM Studio, now called VMM Disk Studio, has been built and used on an
 Apple M1 with macOS 26 (versions up to 3.0), including the import of XM files and the conversion of older disks. It is built
-automatically for macOS, Windows and Linux with every pull request. OctaMED files have so far been tested only in the emulator.
+automatically for macOS, Windows and Linux with every pull request. VMM Editor 1.0 is new: its
+window has been operated only by a test program, and its songs have not been played on real hardware. OctaMED files have so far
+been tested only in the emulator.
 All versions for 48, 64 and 128 KB have also been checked in an emulator that models the head of a real disk drive and logs every write to the cards. Not yet tested on real
 hardware: 48 KB, and starting from a disk controller in a slot other than 6. Reports are welcome.
 

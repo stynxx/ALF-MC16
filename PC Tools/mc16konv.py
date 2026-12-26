@@ -128,6 +128,12 @@ class Stueck:
         s.teile = [[0]]
         s.info = []
         s.daten = {}
+        # for the editor (vme.py), not used here: starts of the notes (time, voice, source), names of the sources, finest
+        # grid of the piece in seconds
+        s.gespart = False  # has sparen() already been used?
+        s.anschlag = []
+        s.quellen = {}
+        s.raster = []
 
     def ereignisse(s, raster, stufe, anker):
         """Put events on a time grid per section and drop small volume steps. Note starts always stay fine (11 ms)."""
@@ -232,8 +238,9 @@ def packe(st, system=64):
             b = probiere(r, stufe, st.ende)
             if b:
                 return b, r, stufe, st.ende
-        if durchgang == 0:
+        if durchgang == 0 and not st.gespart:
             sparen(st)
+            st.gespart = True
     G = max(st.teile, key=len)
 
     def kuerze(r, stufe):
@@ -287,6 +294,7 @@ def rangfolge(st, wichtig):
     neu = {v: i for i, v in enumerate(o)}
     st.ton = [(t, neu[v], d) for t, v, d in st.ton]
     st.laut = [(t, neu[v], l, w) for t, v, l, w in st.laut]
+    st.anschlag = [(t, neu[v], q) for t, v, q in st.anschlag]
     return o
 
 
@@ -488,6 +496,7 @@ def aus_midi(pfad, o):
             while f < 28:
                 f *= 2
             st.ton.append((a, v, teiler(f)))
+            st.anschlag.append((a, v, n["ch"] + 1))
             sp = max(40, code(n["amp"] / top) - 34)
             an, ab, hal, aus = m.envelope(n["prog"])
             fall = sp * (1 - hal)
@@ -518,7 +527,9 @@ def aus_midi(pfad, o):
         o_ = rangfolge(st, w)
         V = [V[i] for i in o_]
         st.stereo = seiten_verteilen(st, [sorted(n["pan"] for n in N)[len(N) // 2] / 127 for N in V])
+    st.quellen = {c + 1: p for c, p in sorted({(n["ch"], n["prog"]) for n in mel}, reverse=True)}
     letzte = max(n["te"] for n in notes)
+    st.raster = [z for k in range((letzte - erst) * 4 // div + 1) for z in [sek(erst + k * div // 4) - z0] if z >= 0]
     st.ende = sek(letzte) - z0 + 0.6
     st.teile = [
         [0]
@@ -852,7 +863,7 @@ def stimmen_teilen(S, kan, nv, akt, hoch, seite, muster):
     summe = [[0.0, 0.0] for _ in range(nv)]
     akt_, hoch_ = [0.0] * nv, [0.0] * nv
     for v in range(nv):
-        S[neu[v]] = [[t, None, 0, False] for t in zeit]
+        S[neu[v]] = [[t, None, 0, False, None] for t in zeit]
     for v, a, e, n in platz:
         z = S[neu[v]]
         z[a:e] = [list(x) for x in S[n["c"]][a:e]]
@@ -1264,7 +1275,7 @@ def aus_mod(pfad, o):
                 if f > 27.5 and a_ > 0.002:
                     d = teiler(f)
                     klang[c] = (i, f, a_, neu)
-            S[c].append([t, d, a_ if d else 0, neu is not None])
+            S[c].append([t, d, a_ if d else 0, neu is not None, i])
         # Free voices are given out at the start of a note only and stay with it until it ends: all layers or none.
         # A channel that had them before keeps them for the next note if it can use them.
         for j, x in enumerate(platz):
@@ -1296,9 +1307,9 @@ def aus_mod(pfad, o):
                 i, f, a_, neu = klang[c]
                 fk, w = 2 ** (ton[i][2][n][0] / 12), ton[i][2][n][1]
                 l = code(0.42 * a_ * w / math.sqrt(1 + 0.75 * teil[c])) if f * fk < 6000 else 0
-                S["x", j].append((t, teiler(f * fk) if l else None, l, neu is not None))
+                S["x", j].append((t, teiler(f * fk) if l else None, l, neu is not None, i))
             else:
-                S["x", j].append((t, None, 0, False))
+                S["x", j].append((t, None, 0, False, None))
     kan = sorted((c for c in range(M["kan"]) if akt[c] > 0), key=lambda c: -akt[c])
     seite = {c: pan(c) for c in kan}
     if len(kan) > nv:
@@ -1308,7 +1319,9 @@ def aus_mod(pfad, o):
     stimmen = kan + [("x", j) for j in range(pool) if platzt[j]]
     for v, c in enumerate(stimmen):
         ld = ll = None
-        for t, d, l, neu in S[c]:
+        for t, d, l, neu, i in S[c]:
+            if l and (neu or not ll):
+                st.anschlag.append((t, v, i))
             if M["art"] != "MOD" and ld and d and not neu and abs(d / ld - 1) < 0.008:
                 d = ld  # vibrato and slides of less than 14 cents need much memory and are hardly heard
             if d and d != ld and l:
@@ -1327,6 +1340,8 @@ def aus_mod(pfad, o):
         )
         stimmen = [stimmen[i] for i in o_]
         st.stereo = seiten_verteilen(st, [seite.get(c, 0.5) for c in stimmen])
+    st.quellen = {i: I[i]["name"].strip() for i in sorted(ton)}
+    st.raster = [t for t, _ in pos]
     st.ende = ende + 0.1
     g64 = []
     g32 = []
@@ -1396,6 +1411,7 @@ def aus_alf(d, name, o):
             elif j in new:
                 p.trommel = False
                 st.ton.append((t, j, max(1, p.div)))
+                st.anschlag.append((t, j, j + 1))
                 poss[j] = p.pos
             v = 0 if getattr(p, "trommel", False) or p.noise else max(0, min(255, p.cur >> 8))
             if v != lv[j]:
@@ -1414,11 +1430,14 @@ def aus_alf(d, name, o):
         st.info.append(f"{sum(x>0 for x in w)-len(akt)} leise Parts entfallen zugunsten der Samples")
     st.ton = [(a, um[v], x) for a, v, x in st.ton if v in um]
     st.laut = [(a, um[v], x, y) for a, v, x, y in st.laut if v in um]
+    st.anschlag = [(a, um[v], x) for a, v, x in st.anschlag if v in um]
+    st.quellen = {j + 1: f"PART {j + 1}" for j in um}
     if akt:
         o_ = rangfolge(st, [w[j] * (0.6 + max(0, hh[j] / w[j]) / 3) for j in akt])
         akt = [akt[q] for q in o_]
         st.stereo = seiten_verteilen(st, [{0: 0.15, 1: 0.5, 2: 0.85}.get(poss[j], 0.5) for j in akt])
     q = next((int(x.split("(")[1][:-1]) for x in i["listing"] if " QUARTER " in x), 48)
+    st.raster = [z for a in range(int((st.ende + k0 * tick) / tick * 4 / q) + 1) for z in [0.05 + tick * (q * a / 4 - k0)] if z >= 0]
     st.teile = [
         [0]
         + [
@@ -1434,25 +1453,15 @@ def aus_alf(d, name, o):
 
 
 # ---------------- Audio preview ----------------
-def wav(f, samples, pfad):
+def klang(ton, sp, stereo, spuren, n):
+    """Calculated sound as array (n, 2) with 2 * RATE values per second. ton: for each voice [(place, 0, volume) or (place, 1,
+    divisor)], sp: for each track [(place, content of the sample file)]; places count values, in order"""
     import numpy as np
 
-    s = mw.song_lesen(f)
     fs = RATE * 2
-    A = list(mw.ablauf(s))
-    n = int(A[-1][0] * 2) + 4000
     y = np.zeros((n, 2))
     pan = {"L": (1, 0.25), "M": (0.7, 0.7), "R": (0.25, 1)}
     P = np.array(PEGEL) / PEGEL[255]
-    ton = [[] for _ in s["stereo"]]
-    sp = [[] for _ in s["spuren"]]
-    for t, p, v, p2, v2 in A:
-        if p & 128:
-            ton[p & 15].append((t * 2, 0, v))
-        elif p == 0x40:
-            ton[p2 & 15].append((t * 2, 1, v | v2 << 8))
-        elif p in (16, 18, 20):
-            sp[(p - 16) // 2].append((t * 2 + 128, s["samples"][v]))
     for v, E in enumerate(ton):
         f_ = np.zeros(n)
         a = np.zeros(n)
@@ -1468,19 +1477,73 @@ def wav(f, samples, pfad):
         z = np.where(ph < 0.5, 1.0, -1.0) * a
         z[f_ > fs / 2] = 0
         for c in (0, 1):
-            y[:, c] += z * pan[s["stereo"][v]][c]
+            y[:, c] += z * pan[stereo[v]][c]
     for j, E in enumerate(sp):
-        for (t, nm), nx in zip(E, [e[0] for e in E[1:]] + [n]):
-            b = np.frombuffer(mw.sample_lesen(samples[nm]), np.uint8)
+        for (t, datei), nx in zip(E, [e[0] for e in E[1:]] + [n]):
+            b = np.frombuffer(mw.sample_lesen(datei), np.uint8)
             z = np.repeat(P[b] * np.where(b & 1, -1, 1), 2)[: max(0, min(nx, n) - t)]
             for c in (0, 1):
-                y[t : t + len(z), c] += z * pan[s["spuren"][j]][c]
+                y[t : t + len(z), c] += z * pan[spuren[j]][c]
+    return y
+
+
+def wav(f, samples, pfad):
+    import numpy as np
+
+    s = mw.song_lesen(f)
+    A = list(mw.ablauf(s))
+    ton = [[] for _ in s["stereo"]]
+    sp = [[] for _ in s["spuren"]]
+    for t, p, v, p2, v2 in A:
+        if p & 128:
+            ton[p & 15].append((t * 2, 0, v))
+        elif p == 0x40:
+            ton[p2 & 15].append((t * 2, 1, v | v2 << 8))
+        elif p in (16, 18, 20):
+            sp[(p - 16) // 2].append((t * 2 + 128, samples[s["samples"][v]]))
+    y = klang(ton, sp, s["stereo"], s["spuren"], int(A[-1][0] * 2) + 4000)
     y *= 30000 / max(1e-9, np.abs(y).max())
-    mw.schreibe_wav(pfad, 2, fs, y.astype("<i2").tobytes())
+    mw.schreibe_wav(pfad, 2, RATE * 2, y.astype("<i2").tobytes())
 
 
 # ---------------- Command line ----------------
-def main():
+def baue(f, o):
+    """Make a piece with f() and fit it into the memory of o.system: (Stueck, result of packe)"""
+    def bau(zusatz=4):
+        """zusatz: at most so many free voices play extra waves"""
+        o.zusatz = 0 if o.einfach else zusatz
+        st = f()
+        if o.oktave:  # all square-wave voices, within the range of the card
+            st.ton = [(t, v, max(356, min(63600, round(d / 2**o.oktave)))) for t, v, d in st.ton]
+        if o.titel:
+            st.titel = sauber(o.titel)[:30]
+        if o.text is not None:
+            st.text = [zeile(x)[:40] for x in o.text.split("|")][:4]
+        return st, packe(st, o.system)
+
+    st, p = bau()
+    # extra waves must not shorten the song, nor make the fades coarser than 55 ms: then use fewer of them
+    passt = lambda st, p: p[3] > st.ende - 0.5 and p[1] < 0.056
+    if st.zusatz and not o.voller and not passt(st, p):
+        ganz = st.zusatz
+        st0, p0 = bau(0)
+        wahl = None
+        if p0[3] > st0.ende - 0.5:  # a song that is too long anyway needs the memory for its length
+            for n in range(ganz - 1, 0, -1):
+                st2, p2 = bau(n)
+                if st2.zusatz and passt(st2, p2):
+                    wahl = st2, p2
+                    st2.info.append(f"{st2.zusatz} von {ganz} Zusatzstimmen, sonst waere der Song kuerzer")
+                    break
+        if not wahl and (p0[3] > p[3] + 0.5 or p0[1] * 1.5 < p[1]):
+            wahl = st0, p0
+            st0.info.append("ohne Zusatzwellen, sonst waere der Song kuerzer")
+        st, p = wahl or (st, p)
+    return st, p
+
+
+def lies_argumente(a=None):
+    """Options of the command line, also used by the editor (vme.py)"""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     zl = lambda s: {int(x) for x in s.split(",") if x}
     p.add_argument("quelle", nargs="+")
@@ -1507,7 +1570,7 @@ def main():
     p.add_argument("--karten", type=int, default=3, choices=(1, 2, 3))
     p.add_argument("--getrennt", action="store_true")
     p.add_argument("--huelle", default="auto", choices=("auto", "sample", "adsr"))
-    o = p.parse_args()
+    o = p.parse_args(a)
     if not o.ziel or o.ziel - set(mw.SYSTEME):
         p.error("--ziel: 48, 64 oder 128")
     o.system = 64
@@ -1515,6 +1578,11 @@ def main():
     o.bis = min(o.bis or 1e9, o.von + (o.sekunden or 1e9))
     if o.bis <= o.von:
         p.error("--bis muss hinter --von liegen")
+    return o
+
+
+def main():
+    o = lies_argumente()
     fehler = 0
     jobs = []
     for q in o.quelle:
@@ -1579,36 +1647,7 @@ def main():
                     D.alf(n, roh)
                 print(f"{n}: {len(roh)} Bytes")
                 continue
-            def bau(zusatz=4):
-                """zusatz: at most so many free voices play extra waves"""
-                o.zusatz = 0 if o.einfach else zusatz
-                st = f()
-                if o.oktave:  # all square-wave voices, within the range of the card
-                    st.ton = [(t, v, max(356, min(63600, round(d / 2**o.oktave)))) for t, v, d in st.ton]
-                if o.titel:
-                    st.titel = sauber(o.titel)[:30]
-                if o.text is not None:
-                    st.text = [zeile(x)[:40] for x in o.text.split("|")][:4]
-                return st, packe(st, o.system)
-
-            st, p = bau()
-            # extra waves must not shorten the song, nor make the fades coarser than 55 ms: then use fewer of them
-            passt = lambda st, p: p[3] > st.ende - 0.5 and p[1] < 0.056
-            if st.zusatz and not o.voller and not passt(st, p):
-                ganz = st.zusatz
-                st0, p0 = bau(0)
-                wahl = None
-                if p0[3] > st0.ende - 0.5:  # a song that is too long anyway needs the memory for its length
-                    for n in range(ganz - 1, 0, -1):
-                        st2, p2 = bau(n)
-                        if st2.zusatz and passt(st2, p2):
-                            wahl = st2, p2
-                            st2.info.append(f"{st2.zusatz} von {ganz} Zusatzstimmen, sonst waere der Song kuerzer")
-                            break
-                if not wahl and (p0[3] > p[3] + 0.5 or p0[1] * 1.5 < p[1]):
-                    wahl = st0, p0
-                    st0.info.append("ohne Zusatzwellen, sonst waere der Song kuerzer")
-                st, p = wahl or (st, p)
+            st, p = baue(f, o)
             (F, so, hs, lc), r, stufe, ende = p
             name = sauber(o.titel or st.titel or nm)[:21].strip()
             alle, _, vor = mw.SYSTEME[o.system]

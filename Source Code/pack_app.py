@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # (2026) VMM - Vintage Micro Music
-"""Packs VMM Disk Studio as one ZIP file that can be used without the repository.
+"""Packs VMM Disk Studio and VMM Editor as one ZIP file that can be used without the repository.
 
-    python3 pack_app.py [FILE.zip]        default: "VMM Disk Studio.zip" in the current folder
+    python3 pack_app.py [FILE.zip]        default: "VMM Apps.zip" in the current folder
 
-In the repository the app uses the folder "PC Tools"; the ZIP file gets a copy of it as programm/tools."""
+In the repository the apps use the folder "PC Tools"; the ZIP file gets a copy of it as programm/tools."""
 
 import os
 import sys
 import zipfile
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-NAME = "VMM Disk Studio"
-SKIP = {"__pycache__", ".umgebung", ".bau", ".DS_Store", NAME}
+NAME = "VMM Apps"
+SKIP = {"__pycache__", ".umgebung", ".bau", ".DS_Store", "VMM Disk Studio", "VMM Editor"}
 
 
 def files(folder):

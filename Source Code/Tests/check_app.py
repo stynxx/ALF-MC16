@@ -1,9 +1,10 @@
 # (2026) VMM - Vintage Micro Music
-"""Checks the finished app of VMM Disk Studio in the folder Apps on this computer (macOS, Windows, Linux).
+"""Checks the finished apps VMM Disk Studio and VMM Editor in the folder Apps on this computer (macOS, Windows, Linux).
 
-    python3 check_app.py                 convert the example files with the app, compare the songs with those of
-                                         PC Tools/mc16konv.py, and open the window for some seconds without a screen
-    python3 check_app.py --pack FILE.zip pack the app
+    python3 check_app.py                 convert the example files with VMM Disk Studio and compare the songs with
+                                         those of PC Tools/mc16konv.py; import them with VMM Editor and export songs;
+                                         open both windows for some seconds without a screen
+    python3 check_app.py --pack FILE.zip pack the apps
 
 mc16konv.py runs in the environment that the build script has made (Apps/.umgebung)."""
 
@@ -16,10 +17,10 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
-APPS, NAME = os.path.join(ROOT, "Apps"), "VMM Disk Studio"
+APPS, NAMES = os.path.join(ROOT, "Apps"), ("VMM Disk Studio", "VMM Editor")
 WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
-APP = os.path.join(APPS, NAME + (".app" if MAC else ""))
-EXE = os.path.join(APP, *(("Contents", "MacOS") if MAC else ()), NAME + (".exe" if WIN else ""))
+ENDING = ".app" if MAC else ""
+exe = lambda name: os.path.join(APPS, name + ENDING, *(("Contents", "MacOS") if MAC else ()), name + (".exe" if WIN else ""))
 PYTHON = os.path.join(APPS, ".umgebung", *(("Scripts", "python.exe") if WIN else ("bin", "python")))
 
 
@@ -39,7 +40,7 @@ def check():
         args = [source, "--titel=WHAT? " + str(i), *(["--alf"] if name.endswith(".alf") else [])]  # ? is not allowed in names of Windows
         a, b, log = (os.path.join(tmp, x + str(i)) for x in "abl")
         os.makedirs(a)
-        r = subprocess.run([EXE, "--worker", "konv", log, a, *args], timeout=300).returncode
+        r = subprocess.run([exe(NAMES[0]), "--worker", "konv", log, a, *args], timeout=300).returncode
         with open(log, encoding="utf-8") as f:
             text = f.read()
         subprocess.run([PYTHON, os.path.join(ROOT, "PC Tools", "mc16konv.py"), *args, "-o", b], check=True, capture_output=True, timeout=300)
@@ -47,23 +48,38 @@ def check():
         print(f"{name}: {len(content(a))} files,", "same as mc16konv.py" if same else "DIFFERENT")
         if r or not same or not glob.glob(os.path.join(a, "*.wav")):
             sys.exit(text or "no output")
-    p = subprocess.Popen([EXE], env={**os.environ, "QT_QPA_PLATFORM": "offscreen"}, stderr=subprocess.PIPE)
-    time.sleep(15)
-    if p.poll() is not None:
-        sys.exit(f"the window has closed: {p.returncode} {p.stderr.read().decode(errors='replace')}")
-    p.kill()
-    print("window: opens")
+        song, log = os.path.join(tmp, f"{i}.vme"), log + "e"
+        o = os.path.join(tmp, "o" + str(i))
+        os.makedirs(o)
+        for args in (["vme", log, song, source], ["export", log, song, o, "64", "1"]):  # import and export of the editor
+            r = subprocess.run([exe(NAMES[1]), "--worker", *args], timeout=300).returncode
+            with open(log, encoding="utf-8") as f:
+                text = f.read()
+            if r or "Fehler" in text:
+                sys.exit(text or "no output")
+        print(f"{name}: editor", os.path.getsize(song), "bytes ->", *(f"{n} {len(x)} bytes" for n, x in content(o).items()))
+    for name in NAMES:
+        p = subprocess.Popen([exe(name)], env={**os.environ, "QT_QPA_PLATFORM": "offscreen"}, stderr=subprocess.PIPE)
+        time.sleep(15)
+        if p.poll() is not None:
+            sys.exit(f"the window of {name} has closed: {p.returncode} {p.stderr.read().decode(errors='replace')}")
+        p.kill()
+        print(f"window of {name}: opens")
 
 
 def pack(target):
-    if MAC:  # keeps links and rights
-        subprocess.run(["ditto", "-c", "-k", "--keepParent", APP, target], check=True)
-    elif WIN:
-        import shutil
+    import shutil
 
-        shutil.make_archive(target.removesuffix(".zip"), "zip", APPS, NAME)
+    folder = os.path.join(tempfile.mkdtemp(), "VMM Apps")
+    os.makedirs(folder)
+    for name in NAMES:
+        shutil.copytree(os.path.join(APPS, name + ENDING), os.path.join(folder, name + ENDING), symlinks=True)
+    if MAC:  # keeps links and rights
+        subprocess.run(["ditto", "-c", "-k", "--keepParent", folder, target], check=True)
+    elif WIN:
+        shutil.make_archive(target.removesuffix(".zip"), "zip", os.path.dirname(folder), "VMM Apps")
     else:
-        subprocess.run(["zip", "-qry", os.path.abspath(target), NAME], cwd=APPS, check=True)
+        subprocess.run(["zip", "-qry", os.path.abspath(target), "VMM Apps"], cwd=os.path.dirname(folder), check=True)
     print(target, os.path.getsize(target) // 1000000, "MB")
 
 
