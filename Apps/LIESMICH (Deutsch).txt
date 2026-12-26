@@ -1,4 +1,4 @@
-VMM Disk Studio 3.0       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 3.1       (2026) VMM - Vintage Micro Music
 ==========
 Frühere Namen: MC16 Disk Studio, VMM Studio.
 Für macOS, Windows und Linux.
@@ -127,12 +127,12 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
 - Neue Disketten enthalten DOS 3.3, ein Startmenü (HELLO), die Player als
   Dateien und deine Songs. Sie lassen sich mit üblichen Programmen
   kopieren. Ältere Disketten, die MP8 ohne DOS starten, wandelt
-  "Bearbeiten > In DOS-3.3-Diskette umwandeln" um; das braucht 54 Sektoren
+  "Bearbeiten > In DOS-3.3-Diskette umwandeln" um; das braucht 44 Sektoren
   mehr.
 - Der Player auf einer neuen Diskette hat die Sprache des Programms. Ändern
   lässt sie sich über der Dateiliste ("Player-Sprache").
 - Meldet das Programm einen älteren Player, bringt "Player erneuern" die
-  Diskette auf MP8.MC und AMP, die Songs bleiben. Komprimierte Songs
+  aktuellen Fassungen von MP8.MC und AMP auf die Diskette, die Songs bleiben. Komprimierte Songs
   und Songs für 48K oder 128K spielt nur der neue Player.
 - Bei älteren Demo-Disketten mit Titelbild (vor dem 26.12.2026) ist der
   erste Song die Titelmusik. Vor dem Löschen oder Ersetzen kommt eine

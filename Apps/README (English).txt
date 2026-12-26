@@ -1,4 +1,4 @@
-VMM Disk Studio 3.0       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 3.1       (2026) VMM - Vintage Micro Music
 ==========
 Earlier names: MC16 Disk Studio, VMM Studio.
 For macOS, Windows and Linux.
@@ -117,11 +117,11 @@ the old version stays next to it as ".dsk.bak".
 - New disks contain DOS 3.3, a start menu (HELLO), the players as files
   and your songs. Common programs can copy them. Older disks that start
   MP8 without DOS are converted with "Edit > Convert to a DOS 3.3 disk";
-  this needs 54 more sectors.
+  this needs 44 more sectors.
 - The player on a new disk uses the language of the program. You can change
   it above the list of files ("Player language").
-- If the program reports an earlier player, "Update player" changes the disk
-  to MP8.MC and AMP and keeps the songs. Only the new player plays compressed
+- If the program reports an earlier player, "Update player" puts the current
+  versions of MP8.MC and AMP on the disk and keeps the songs. Only the new player plays compressed
   songs and songs for 48K or 128K.
 - On older demo disks with a title picture (before 26 December 2026) the
   first song is the title music. The program warns you before it is deleted

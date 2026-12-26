@@ -14,7 +14,7 @@
   neu     DISK.dsk [en] [MP8.MC] [AMP] [ohne-dos]
                                             startfaehige Diskette mit DOS 3.3, Startmenue und Playern anlegen, ohne Songs.
                                             MP8.MC spielt Songs mit Samples, AMP originale ALF-Songs; ohne Angabe beide.
-                                            en = englisch; ohne-dos = der Player startet ohne DOS, 52 Sektoren mehr frei
+                                            en = englisch; ohne-dos = der Player startet ohne DOS, 44 Sektoren mehr frei
   neu     DISK [en] nur-songs               Diskette nur fuer Songs, ohne Player und Startmenue (DOS 3.3 oder ProDOS), fuer Laufwerk 2
   player  DISK [en] nur-songs               Player und Startmenue entfernen
   player  DISK [en] [MP8.MC] [AMP]          diese Player in neuester Fassung auf die Diskette, andere entfernen; ohne Angabe die,

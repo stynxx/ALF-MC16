@@ -68,14 +68,14 @@ The sources refer to these documents by number and section.
 
 ## State of testing
 
-The players have been confirmed on a real Apple IIe with 128 KB and three MC16 cards, and on an Apple II+ with 64 KB. The
-disks with MP8.MC 1.6 and AMP 1.0 start and can be copied there. For MP8 1.5, which was still one program, the tests included the start menu of the disks with DOS 3.3, "continue", stopping with a key,
-the way back to the menu and to BASIC, copying with FID and COPYA, the version for ProDOS and the disks in `Demos`.
+The players have been confirmed on a real Apple IIe with 128 KB and three MC16 cards, and on an Apple II+ with 64 KB. This
+includes the start menu of the disks with DOS 3.3, "continue", stopping with a key, the way back to the menu and to BASIC,
+copying with FID and COPYA, the versions for ProDOS, the disks in `Demos` and disks for songs only. MP8.MC 1.7 and AMP 1.1, which
+show the length of each file in the list, have so far been tested only in the emulator.
 Converted songs sound there like the preview on the Mac. VMM Studio, now called VMM Disk Studio, has been built and used on an
-Apple M1 with macOS 26 (versions up to 2.5), including the import of XM files and the conversion of older disks. Version 3.0 is
-built automatically for macOS, Windows and Linux with every pull request; the use of its window and its sound on Windows has not
-been tested yet. OctaMED files and disks for songs only have so far been tested only in the emulator. All versions for 48, 64 and 128 KB have also been
-checked in an emulator that models the head of a real disk drive and logs every write to the cards. Not yet tested on real
+Apple M1 with macOS 26 (versions up to 3.0), including the import of XM files and the conversion of older disks. It is built
+automatically for macOS, Windows and Linux with every pull request. OctaMED files have so far been tested only in the emulator.
+All versions for 48, 64 and 128 KB have also been checked in an emulator that models the head of a real disk drive and logs every write to the cards. Not yet tested on real
 hardware: 48 KB, and starting from a disk controller in a slot other than 6. Reports are welcome.
 
 **Older disks:** self-booting player disks from before 24 December 2026 can hang in real disk drives, because the boot

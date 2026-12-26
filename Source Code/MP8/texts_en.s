@@ -12,9 +12,9 @@ ZKANAL = $05D0+18
 ZFEHLT = $05D0+17
 TMENU  DW $0400
 ;#IF MP8
-       DB "MP8.MC V1.6 (2026) VMM                 K",0
+       DB "MP8.MC V1.7 (2026) VMM                 K",0
 ;#ELSE
-       DB "AMP V1.0 (2026) VMM                    K",0
+       DB "AMP V1.1 (2026) VMM                    K",0
 ;#END
        DW $0480
        DB "CARDS 3   SLOT 234  DISK S6 D1 CONT NO  ",0

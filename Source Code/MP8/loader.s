@@ -127,7 +127,7 @@ TSLH   = $FF00
 ;#END
 HDR    = $2300            ; song header while loading, afterwards silence again
 DIRMAX = 64
-; Directory DIR: track, sector, kind, 21 characters. Kinds: 0 song, $10 song for 48K, $20 song for 128K,
+; Directory DIR: track, sector, kind, 21 characters (bit 7 of the first nine: length of the file, see GROESS). Kinds: 0 song, $10 song for 48K, $20 song for 128K,
 ; 1 ALF song, 2 sample, 3 test song. A song must stay below page DIRG-1.
 ; ==================== Part 1 ====================
        ORG PROG

@@ -123,7 +123,10 @@ PR15   LDA BUF+6,X
        BNE PR15A
        LDA #32
        DEX
-PR15A  ORA #$80
+PR15A  STA TMP            ; bit 7 stays, see GROESS
+       LDA (PTR),Y
+       AND #$80
+       ORA TMP
        STA (PTR),Y
        INX
        INY
