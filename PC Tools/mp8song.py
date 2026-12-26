@@ -352,8 +352,10 @@ def notendaten(s, nummer, zusatz=True, ende=None):
             if stufung == 6:
                 raise
     spuren = [{} for _ in range(SPUREN)]
-    for x in schlaege:  # a sample starts at the pointer change after its entry
-        spuren[x.k][max(0, tk(x.t) - 1)] = Ereignis(NOTE + nummer[x.q])
+    # A sample starts at the pointer change after its entry. The most important track comes last: with fewer cards several tracks
+    # share a DAC, and if they start together, the last one is heard
+    for x in schlaege:
+        spuren[len(s.spuren) - 1 - x.k][max(0, tk(x.t) - 1)] = Ereignis(NOTE + nummer[x.q])
     _entzerre(stimmen)
     # ---- note lists: for every track the division into sections that needs least memory
     schon, folgen = {}, []
@@ -414,7 +416,7 @@ def datei(s, D, ticks, samples, system=None):
         raise Fehler("Titel und Beschreibung: nur Grossbuchstaben, Ziffern und Satzzeichen")
     sek = int(ticks * TICK)
     seite = lambda S, n: bytes("LMR".index(x) for x in S).ljust(n, b"\0")
-    kopf = NAME + bytes([KLASSEN.index(klasse), len(s.stereo), len(s.spuren)]) + seite(s.stereo, 9) + seite(s.spuren, 3)
+    kopf = NAME + bytes([KLASSEN.index(klasse), len(s.stereo), len(s.spuren)]) + seite(s.stereo, 9) + seite(s.spuren[::-1], 3)
     kopf += b"%d:%02d" % (min(9, sek // 60), sek % 60) + bytes([seiten, len(klang), bool(text)]) + titel.encode() + bytes(lang).ljust(16, b"\0")
     assert len(kopf) == KOPF
     return dos(kopf + druecke(b"", D) + bytes(ord(c) | 128 for z in text for c in z) + b"".join(druecke(b"", x) for x in klang))
@@ -433,7 +435,8 @@ def passt(seiten, lang, system):
 
 # ---------- Reading ----------
 class Datei:
-    """Content of a song file. nex, lev, dur, teiler: tables; samples: values for the DAC; stereo, spuren: sides, e.g. "LMR" """
+    """Content of a song file. nex, lev, dur, teiler: tables; samples: values for the DAC; stereo, spuren: sides, e.g. "LMR", in the order of the file:
+    voices with the most important one first, sample tracks with the most important one last"""
 
     def ereignisse(s, nr):
         """Entries of track nr (0-2 samples, from 3 on voices) in playing order: (tick, code, value); code INSTR, LAUT, LAGE, or

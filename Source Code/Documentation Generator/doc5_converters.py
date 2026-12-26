@@ -1,7 +1,13 @@
 # (2026) VMM - Vintage Micro Music
 """Text and figures of Document 5. build_docs.py turns it into a PDF."""
 
+import os
+import sys
+
 from layout import *
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "PC Tools"))
+import mp8song
 
 d = Doc(
     "5 Converters and Tools",
@@ -30,7 +36,7 @@ g.box(226, 266, 176, 56, ["mc16werkzeug.py", "disk and file tool", "PC, Python 3
 g.box(492, 14, 140, 56, ["SONG file", "with its samples", "for MP8"], T3, size=11.5)
 g.box(492, 110, 140, 46, ["ALF song", "M:NAME"], T3)
 g.box(492, 176, 140, 46, ["MIDI, MP3"], T3)
-g.box(492, 266, 140, 56, ["SAMPLE file,", "text form of songs,", "disk contents"], T3, bold=False, size=11.5)
+g.box(492, 266, 140, 56, ["SAMPLE file,", "songs as text,", "disk contents"], T3, bold=False, size=11.5)
 
 
 def A(*p, c=SUB):
@@ -67,7 +73,7 @@ d.table(
         ],
         ["MIDI to ALF directly on the Apple II", "<code>MIDI2ALF.dsk</code>"],
         [
-            "Create and manage player disks, edit songs as text, turn WAV files into samples",
+            "Create and manage player disks, show songs as text, turn WAV files into samples",
             "<code>mc16werkzeug.py</code>",
         ],
     ],
@@ -92,14 +98,13 @@ d.h2("The converter mc16konv.py")
 d.table(
     ["Option", "Meaning"],
     [
-        ["<code>--disk FILE.dsk</code>", "write the song with its samples to this disk image, compressed in one file"],
-        ["<code>--getrennt</code>", "write song and samples as separate, uncompressed files, for players before MP8 V1.2; chosen automatically if the disk contains such a player"],
-        ["<code>-o FOLDER</code>", "folder for the single files"],
+        ["<code>--disk FILE.dsk</code>", "write the song with its samples to this disk image"],
+        ["<code>-o FOLDER</code>", "folder for the song file"],
         ["<code>--wav</code>", "also write an audio preview"],
         ["<code>--titel TEXT</code>", "title and file name"],
         [
-            "<code>--ziel 48,64,128</code>",
-            "memory of the computer in KB, one or more versions; without this option 64. The player selects the best version (Document 4, section 2)",
+            "<code>--ziel 48,64</code>",
+            "memory of the computer in KB, 64 (also for more) without this option. Both versions differ only if the song does not fit into 48 KB; the player then selects the right one (Document 4, section 2)",
         ],
         [
             "<code>--karten 3</code>",
@@ -115,7 +120,7 @@ d.table(
         ["<code>--toene 2,5</code>", "MOD: play these instruments as square waves"],
         ["<code>--ohne-samples</code>", "use square waves only"],
         ["<code>--oktave N</code>", "move all square waves by N octaves (-3 to 3)"],
-        ["<code>--voller</code>, <code>--einfach</code>", "MOD: always use free voices as extra waves, or never"],
+        ["<code>--einfach</code>", "MOD: never use free voices as extra waves"],
         [
             "<code>--huelle auto</code>",
             "modules: <code>sample</code> follows the loudness of the sample, <code>adsr</code> gives samples of even loudness a classic envelope with accented start; <code>auto</code>: <code>sample</code> for MOD, <code>adsr</code> for the other formats",
@@ -132,7 +137,7 @@ d.table(
     widths=[30, 70],
 )
 d.p(
-    "All three kinds of source are first turned into the same intermediate form: timelines for up to nine voices and three sample tracks. The last stage fits this form into the memory of the Apple."
+    "All three kinds of source are first turned into the same intermediate form: timelines for up to nine voices and three sample tracks. Then notes and instruments are made from it, exactly as in VMM Editor (section 13), and the last stage writes the song file."
 )
 g = Svg(640, 214)
 for i, (a, b, c) in enumerate(
@@ -146,9 +151,9 @@ for i, (a, b, c) in enumerate(
     g.arrow((158, 38 + 66 * i), (182, 38 + 66 * i), (182, 104), (206, 104))
 g.box(208, 72, 124, 64, ["timelines", "up to 9 voices,", "3 sample tracks"], T1, size=11.5)
 g.arrow((332, 104), (352, 104))
-g.box(354, 72, 124, 64, ["fit to memory", "resolution, repeats,", "shortening"], T2, size=11.5)
+g.box(354, 72, 124, 64, ["notes", "one envelope for", "each instrument"], T2, size=11.5)
 g.arrow((478, 104), (498, 104))
-g.box(500, 72, 132, 64, ["song and samples", "slot-exact timing"], T3, size=11.5)
+g.box(500, 72, 132, 64, ["song file", "note lists, samples,", "fitted to the memory"], T3, size=11.5)
 d.fig(g, "Stages of the conversion.")
 d.h2("From MIDI")
 d.p("MIDI files of format 0 and 1 are accepted. The converter works in these steps:")
@@ -176,7 +181,7 @@ d.table(
 )
 d.h2("From modules: MOD, S3M, XM and OctaMED")
 d.p(
-    "A module contains note patterns and samples. MOD files come from the Amiga, S3M files from Scream Tracker 3 and XM files from FastTracker 2 on the PC, MED files from OctaMED on the Amiga. All are played by a simulation of the tracker and then take the same way; the options for MOD also apply to the other formats. The notes are easy to use.  The samples need a decision, because on the MC16 a sample always plays at its recorded pitch. A melody of samples would need a separate file for every pitch, and the memory of a computer with 64 KB holds only three seconds in total."
+    "A module contains note patterns and samples. MOD files come from the Amiga, S3M files from Scream Tracker 3 and XM files from FastTracker 2 on the PC, MED files from OctaMED on the Amiga. All are played by a simulation of the tracker and then take the same way; the options for MOD also apply to the other formats. The notes are easy to use.  The samples need a decision, because on the MC16 a sample always plays at its recorded pitch. A melody of samples would need a separate file for every pitch, and the whole memory for songs holds less than three seconds."
 )
 g = Svg(640, 328)
 g.box(200, 4, 240, 48, ["simulate the tracker tick by tick", "pitch, volume, effects, pattern jumps"], T1)
@@ -214,7 +219,7 @@ d.p(
     "The converter finds the pitch of a melodic instrument by autocorrelation: it searches for the shift at which the waveform matches itself best. For a recorded chord this shift belongs to a tone one to three octaves below the chord, which nobody hears. The spectrum therefore decides about the octave: if the found tone is missing in it, the lowest clear partial counts, and the other partials within the next octave are the chord tones. Notes below 27.5 Hz are raised by octaves. The loudness curve of the sample is measured in short steps and multiplied by the volume from the pattern. A plucked bass thus still sounds plucked, although it is now a square wave."
 )
 d.p(
-    "<b>Extra waves.</b> A square wave has only odd partials and sounds hollow. Voices that no channel needs can add a second wave: the other tones of a recorded chord, fifth and octave for a power chord, or a quiet octave for sounds with a strong second partial. By default as many voices do this as possible without making the song shorter; <code>--voller</code> always does it, <code>--einfach</code> never. The melodic instruments are also tuned to each other, because small errors of the original samples are more audible with square waves."
+    "<b>Extra waves.</b> A square wave has only odd partials and sounds hollow. Voices that no channel needs can add a second wave: the other tones of a recorded chord, fifth and octave for a power chord, or a quiet octave for sounds with a strong second partial. They are left out only if the song would otherwise not fit into memory, or with <code>--einfach</code>. The melodic instruments are also tuned to each other, because small errors of the original samples are more audible with square waves."
 )
 d.p(
     "<b>Samples from the module.</b> Noise and drums stay samples. Their memory is shared out by use and loudness, so a frequent snare may be long and a rare effect short. The least useful pairs of sample and pitch are replaced by a similar pitch or left out, which the program reports."
@@ -261,43 +266,31 @@ python3 mc16konv.py songs.1.po --song toccata --alf --disk MYDISK.dsk   unchange
 d.p("The second form copies a song without any change, for example from a ProDOS image to a DOS 3.3 disk.")
 d.h2("Fitting into memory")
 d.p(
-    "Song and samples share 182 pages of 256 bytes (45 KB) in a computer with 64 KB, 120 pages (30 KB) with 48 KB and 329 pages (82 KB) with 128 KB. In the last case the samples need their space twice, except for 33 pages. ALF songs are small because the player calculates the envelopes. In the new format every change of volume is a stored event, so songs are larger: 1.7 times for “BIGCITY”, more than ten times for “Peter Piper”. If a song does not fit, the converter tries these measures in turn and stops at the first success:"
+    f"Song data and samples share {sum(mp8song.SPEICHER[48])} pages of 256 bytes (25 KB) in a computer with 48 KB and {sum(mp8song.SPEICHER[64])} pages (38 KB) from 64 KB on. The song data are small, because a note needs only two bytes and the player calculates the envelopes. Most of the space belongs to the samples. If a song does not fit, the converter tries these measures in turn and stops at the first success:"
 )
 d.ul(
-    "Store equal sections once. For MOD files several section lengths are tried (64, 32 and 16 rows), for MIDI 1, 2, 4 and 8 bars.",
-    "Make fading notes coarser, in volume steps and in time (from 11 ms to 30 ms). The start of a note always stays accurate to 11 ms.",
-    "Reduce the samples taken from a module to about two thirds of their memory, leaving out the least important ones, and use two toms instead of four.",
-    "Make the fades coarser still, up to 80 ms.",
+    "Shorten the samples step by step and leave out the least important ones.",
+    "Leave out the extra waves.",
     "Cut the end of the song.",
     ol=True,
 )
-d.table(
-    ["Test song", "48 KB", "64 KB", "128 KB"],
-    [
-        ["BIGCITY (MIDI, 101 s)", "first 48 s, 118 pages, grid 40 ms", "complete, 176 pages, grid 80 ms", "complete, 323 pages, grid 16 ms"],
-        ["Ode to Joy (example, MIDI, 60 s)", "complete, 115 pages, grid 22 ms", "complete, 157 pages, grid 11 ms", "complete, 193 pages, grid 11 ms"],
-        ["Sternenflug (example, MOD, 77 s, many repeats)", "complete, 105 pages, grid 11 ms", "complete, 105 pages, grid 11 ms", "complete, 106 pages, grid 11 ms"],
-    ],
-    "Converted songs on the three kinds of computer: pages for song and samples, and time grid of the fades.",
-    widths=[31, 23, 23, 23],
-)
 d.p(
-    "The converter reports the result, for example <code>Speicher 176 von 182 Seiten</code> (memory: 176 of 182 pages) and <code>Raster 80 ms</code> (time grid for fades). A line with <code>gekuerzt</code> means that something was shortened. <code>Text:</code> shows the description."
-)
-d.h3("Compressed files")
-d.p(
-    "On the disk, a song and its samples form one compressed file (Document 2, section 4). The player unpacks it while loading, so the memory limits above stay the same; compression saves space on the disk and loading time. Converted modules shrink to between one third and two thirds, because patterns and envelopes repeat."
+    "Equal sections are stored once in every case. The converter tries several lengths of sections for every voice, for MOD files 64, 32 and 16 rows, for MIDI 1, 2, 4 and 8 bars, and takes the one that needs least memory."
 )
 d.table(
-    ["Song", "Separate files", "One compressed file"],
+    ["Song", "Song data", "Samples", "File"],
     [
-        ["module with 6 channels, 192 s, for 64 KB", "185 sectors", "69 sectors"],
-        ["module with 8 channels, 185 s, for 128 KB", "296 sectors", "98 sectors"],
-        ["MIDI file, 151 s, for 128 KB", "299 sectors", "120 sectors"],
-        ["module with 16 channels, 181 s, for 128 KB", "327 sectors", "191 sectors"],
+        ["Ode to Joy (example, MIDI, 60 s)", "13 pages", "64 pages", "15,825 bytes"],
+        ["Sternenflug (example, MOD, 77 s)", "18 pages", "16 pages", "5,306 bytes"],
+        ["module with 4 channels, 192 s", "37 pages", "43 pages", "14,456 bytes"],
+        ["module with 8 channels, 185 s", "34 pages", "55 pages", "17,570 bytes"],
+        ["module with 16 channels, 269 s; samples shortened", "70 pages", "84 pages", "28,155 bytes"],
     ],
-    "Space on the disk. A new disk with DOS 3.3 and MP8.MC has 437 free sectors.",
-    widths=[50, 25, 25],
+    "Converted songs for 64 KB. All are complete.",
+    widths=[46, 18, 18, 18],
+)
+d.p(
+    "The converter reports the result, for example <code>Speicher 34 von 154 Seiten, laeuft ab 48K</code> (memory: 34 of 154 pages, runs with 48 KB and more). A line with <code>gekuerzt</code> means that something was shortened. <code>Text:</code> shows the description."
 )
 d.h2("The tool mc16werkzeug.py")
 d.table(
@@ -310,7 +303,7 @@ d.table(
         ["<code>player DISK [en] nur-songs</code>", "remove the players and the start menu; <code>player</code> with names brings them back"],
         ['<code>ordner DISK.po "NAME"</code>', "ProDOS: create a directory"],
         ['<code>verschiebe DISK.po "NAME" [DIRECTORY]</code>', "ProDOS: move a file or directory to another directory, without DIRECTORY to the main one"],
-        ["<code>uebernimm DISK SOURCE [DIRECTORY]</code>", "add all songs of another disk, compressed. Both may be DOS 3.3 or ProDOS disks; a directory only with ProDOS"],
+        ["<code>uebernimm DISK SOURCE [DIRECTORY]</code>", "add all songs of another disk. Both may be DOS 3.3 or ProDOS disks; a directory only with ProDOS"],
         ["<code>dos DISK.dsk [en]</code>", "convert a disk without DOS to one with DOS 3.3 and start menu"],
         ["<code>liste DISK.dsk</code>", "show the directory and the free space"],
         ['<code>hole DISK.dsk "NAME" file</code>', "copy a file from the disk"],
@@ -319,9 +312,7 @@ d.table(
             "copy a file to the disk, replacing one of the same name",
         ],
         ['<code>loesche DISK.dsk "NAME"</code>', "delete a file"],
-        ["<code>packe DISK.dsk</code>", "compress all songs of a disk, each with its samples in one file"],
-        ["<code>text song.bin song.txt</code>", "turn a song into readable text"],
-        ["<code>song song.txt song.bin</code>", "turn the text back into a song"],
+        ["<code>text song.bin song.txt</code>", "show the note lists of a song as readable text (Document 2, section 4)"],
         ["<code>sample sound.wav sample.bin</code>", "turn a WAV file into a sample"],
         ["<code>wav sample.bin sound.wav</code>", "turn a sample into a WAV file"],
     ],
@@ -332,10 +323,10 @@ d.p(
     "DOS 3.3 and ProDOS belong to Apple. The program takes them from the disks <code>ALFMP8.dsk</code> and <code>MP8.po</code>, which it looks for in its own folder and in <code>Binaries</code>."
 )
 d.p(
-    "<b>ProDOS volumes</b> (<code>.po</code>, <code>.hdv</code>, <code>.2mg</code>) work with <code>liste</code>, <code>hole</code>, <code>setze</code> and <code>loesche</code> and with <code>--disk</code> of the converter. Songs have the same names as on a DOS 3.3 disk, if necessary with the directory in front, for example <code>ALF/M:SAINTS</code>. The converter writes into a directory with <code>--in-ordner NAME</code>. Names of ALF songs are cut to 15 characters, and only compressed songs are possible."
+    "<b>ProDOS volumes</b> (<code>.po</code>, <code>.hdv</code>, <code>.2mg</code>) work with <code>liste</code>, <code>hole</code>, <code>setze</code> and <code>loesche</code> and with <code>--disk</code> of the converter. Songs have the same names as on a DOS 3.3 disk, if necessary with the directory in front, for example <code>ALF/M:SAINTS</code>. The converter writes into a directory with <code>--in-ordner NAME</code>. Names of ALF songs are cut to 15 characters."
 )
 d.p(
-    "To use your own sound, convert it with <code>sample</code> and store it on the disk under the name <code>SAMPLE &lt;name&gt;</code>. If you use an existing name such as <code>SAMPLE SNARE</code>, all songs on this disk that are not compressed play the new sound. Compressed songs contain their own copy; convert with <code>--getrennt</code> to exchange a sample and compress afterwards with <code>packe</code>."
+    "To use your own drum sounds for MIDI files, convert them with <code>sample</code> and replace files in <code>PC Tools/Samples</code>, for example <code>SNARE.bin</code>. All songs converted afterwards contain the new sound. The command <code>wav</code> turns such a file back into a WAV file, to hear how the sound will be on the card."
 )
 d.h2("ALF songs, MIDI and MP3: alfconv.py")
 d.p("This older tool works with the original ALF format in both directions and supports both cards.")
@@ -399,16 +390,16 @@ d.table(
             "spectral similarity 0.987 to 1.0",
         ],
         ["The effects of MED files one by one, 36 short test files, compared with libxmp", "pitch and loudness follow the same course"],
-        ["Compressed songs unpacked by the PC program and by MP8 in the emulator", "identical to the original"],
-        ["Converted songs played by MP8.MC in the emulator", "every write to the cards as predicted"],
-        ["Song to text and back", "same events, repeats preserved"],
+        ["Song files unpacked by the PC program and by MP8.MC in the emulator", "identical to the original"],
+        ["Converted songs played by MP8.MC 2.0 in the emulator", "all tones, envelopes and samples as predicted"],
+        ["Song file read by VMM Editor and exported again", "same tones, samples and envelopes"],
         ["Player simulation for ALF songs", "30 songs within 39 ms of the original program"],
     ],
     None,
     widths=[52, 48],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> The checks above were made in simulations and in the emulator. Converted songs also play correctly on a real Apple IIe with 128 KB and three MC16 cards. This includes S3M files. Songs from XM and MED files have so far been played only in the emulator."
+    "<b>State of testing (December 2026).</b> The checks above were made in simulations and in the emulator. In the earlier format, converted songs also played correctly on a real Apple IIe with 128 KB and three MC16 cards; songs in the new format sounded nearly the same there with test disks. MED files have so far been played only in the emulator."
 )
 
 d.h2("Files in the repository")
@@ -438,10 +429,10 @@ d.table(
 
 d.h2("The VMM Editor and files .VME")
 d.p(
-    "VMM Editor in the folder <code>Apps</code> shows a song as notes. The converter first makes timelines of tones and volumes for every voice, independent of the memory (section 7). The editor takes them at this point, so that all notes and envelopes are still there. <code>PC Tools/vme.py</code> turns them into notes and back. The import shortens nothing: samples have their full length, and all extra voices are there. Only the export fits the song into the memory of 48, 64 or 128 KB, by the same rules as the converter: shorter samples, no extra voices, coarser fades, and as the last means a shorter song."
+    "VMM Editor in the folder <code>Apps</code> shows a song as notes. The converter first makes timelines of tones and volumes for every voice, independent of the memory (section 7). The editor takes them at this point, so that all notes and envelopes are still there. <code>PC Tools/vme.py</code> turns them into notes and back. The import shortens nothing: samples have their full length, and all extra voices are there. Only the export fits the song into the memory of 48 or 64 KB. The converter uses the same functions, so both give the same result (section 7)."
 )
 d.p(
-    "<b>Instruments.</b> Every instrument has one envelope. An imported source becomes one instrument; if some of its notes have a clearly different course, they get instruments of their own (B, C, D). Extra voices are marked with +. The import smooths the envelope: it takes the median of all notes, lets the curve rise once and fall once, and keeps at most five corner points if possible. Beats and tremolo of a sample disappear, because they sound restless as square waves and need much memory. A note then contains only its instrument and its loudness. With the choice “exactly as in the original” every note keeps its own course until somebody edits the envelope; the result then has the same notes as that of the converter."
+    "<b>Instruments.</b> Every instrument has one envelope. An imported source becomes one instrument; if some of its notes have a clearly different course, they get instruments of their own (B, C, D). Extra voices are marked with +. The import smooths the envelope: it takes the median of all notes, lets the curve rise once and fall once, and keeps at most five corner points if possible. Beats and tremolo of a sample disappear, because they sound restless as square waves and need much memory. A note then contains only its instrument and its loudness."
 )
 d.p(
     "<b>Loudness.</b> Envelopes and volume curves are linear in the amplitude. The editor multiplies the envelope of the instrument, the loudness of the note and the volume curve of the voice, and turns only the result into the nearly logarithmic volume steps of the card. Changes of less than 1 dB within a note are left out. The export calculates the envelope of a sample into its waveform, so the Apple II has nothing to do for it, and every sample is stored once. Sample tracks have no volume curve, because the player has no volume for samples; a softer version of a sample is a copy of its instrument with a lower envelope."
@@ -452,7 +443,7 @@ d.p(
 d.table(
     ["Entry in song.json", "Meaning"],
     [
-        ["<code>vme</code>", "version of the format, 3; files of the versions 1 and 2 (VMM Editor 1.0 and 1.1) can still be read"],
+        ["<code>vme</code>", "version of the format, 4; version 3 (VMM Editor 1.2) can be read, earlier ones cannot"],
         ["<code>titel, text</code>", "title and up to four lines of description"],
         ["<code>karten</code>", "number of cards"],
         ["<code>stereo, spuren</code>", "side (L, M, R) of every voice, the most important one first, and of every sample track"],
@@ -460,12 +451,12 @@ d.table(
         ["<code>teile, raster</code>", "places at which the song may be divided into sections, in several choices; grid of the original"],
         ["<code>instrumente</code>", "number, name, colour, envelope as [time, 0 to 1000], fade at the end, sample or null, does the envelope apply, extra voice, envelope as imported"],
         ["<code>kennlinien</code>", "volume curves: voice, points as [time, 0 to 1500], 1000 = unchanged"],
-        ["<code>noten</code>", "notes: voice, start, length, instrument, loudness, accuracy on the grid, tones as [time, divisor], own course as [time, 0 to 255] or null; the times count from the start of the note"],
+        ["<code>noten</code>", "notes: voice, start, length, instrument, loudness, tones as [time, divisor]; the times count from the start of the note"],
         ["<code>samples, schlaege</code>", "names of the samples in the order of the WAV files; strokes: track, start, instrument"],
     ],
     "Content of a file .VME.",
     widths=[26, 74],
 )
 d.p(
-    "<b>Reading songs for MP8.</b> MP8S and MP8C files contain only divisors and volume steps. The editor starts a note where the volume rises by more than 10 steps, or where the tone changes by more than 0.8 semitones; faster changes than every 70 ms count as an arpeggio within the note. Bars and instruments are missing, and there may be more notes than in the original. Use the original file whenever you have it."
+    "<b>Reading songs for MP8.MC.</b> The song file contains notes, instruments and samples, so the editor can go on with it. Names, bars, volume curves and the original length of shortened samples are missing. Keep the file <code>.VME</code> for further work."
 )

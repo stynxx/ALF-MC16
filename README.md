@@ -13,7 +13,7 @@ hardware. It also plays original ALF songs and converts MIDI files and tracker m
 | [`Apps`](Apps) | two programs with a window (German and English) for macOS, Windows and Linux, with build scripts: VMM Disk Studio (converter and disks) and VMM Editor (notes, envelopes and samples of a song) |
 | [`Demos`](Demos) | demo disks with title picture and music |
 | [`HOW-TO`](HOW-TO) | step-by-step guides in English and German |
-| [`Dokumentation`](Dokumentation) | five PDF documents in English |
+| [`Dokumentation`](Dokumentation) | five PDF documents in English, the song format also in German |
 | [`Schematics`](Schematics) | circuit and board of the card |
 | [`ALF Manuals`](ALF%20Manuals) | original manual |
 | [`Archiv`](Archiv) | earlier states of the project as ZIP files |
@@ -28,7 +28,7 @@ F plays one song after the other, O shows the options. Put `MC16SONGS.dsk` or a 
 disk with ALF songs into drive 2 and press D to switch the drive.
 
 **With ProDOS** (64 KB or more, 3.5-inch drive, hard disk or memory card): `Binaries/MP8.po` is a bootable volume of 800 KB with
-ProDOS, menu, player and songs. RETURN opens a folder, `..` leads back. The files `MP8.MC.SYSTEM` and `AMP.SYSTEM` and song folders can also be
+ProDOS, menu, players and songs. RETURN opens a folder, `..` leads back. The files `MP8.MC.SYSTEM` and `AMP.SYSTEM` and song folders can also be
 copied to a hard disk. Disk II drives need the disks with DOS 3.3.
 
 **With MIDI converter:** `Binaries/ALFMUSIC.dsk` is an English disk with a start menu, the MIDI converter, the player and a
@@ -54,14 +54,20 @@ python3 mc16werkzeug.py uebernimm MYDISK.po MYDISK.dsk      add all songs of ano
 python3 mc16werkzeug.py neu SONGS.dsk en nur-songs          disk for songs only, for drive 2
 ```
 
-`--ziel 48,64,128` makes versions for computers with 48, 64 or 128 KB. The player selects the best one.
-Song and samples are stored as one compressed file, which the player MP8 V1.2 unpacks while loading; `--getrennt` writes
-separate files for older players. `--karten 1` or `--karten 2` arranges a song for one or two cards instead of three.
+A song is one file with notes, instruments and samples. Most songs run from 48 KB on. If one does not, `--ziel 48,64` adds a shortened
+version for 48 KB, and the player selects the right one. `--karten 1` or `--karten 2` arranges a song for one or two cards instead of three.
+
+## New song format (MP8.MC 2.0)
+
+From version 2.0 on, MP8.MC plays songs in the format MC16SONG7: note lists and instruments instead of a list of all writes to the
+card. The song data need a quarter of the memory or less, and finished songs can be edited again. The player does **not** play songs made for
+earlier versions: convert the original files again. VMM Editor opens its own files (`.VME`) from version 1.2 on. The complete earlier state is in
+[`Archiv`](Archiv). Original ALF songs are not affected.
 
 ## Documentation
 
 1. [ALF Music File Format](Dokumentation/1%20ALF%20Music%20File%20Format.pdf)
-2. [MC16 Song and Sample Format](Dokumentation/2%20MC16%20Song%20and%20Sample%20Format.pdf), with the reasons for the sample rate of 13,790 Hz
+2. [MC16 Song and Sample Format](Dokumentation/2%20MC16%20Song%20and%20Sample%20Format.pdf), how the player makes sound from it, comparison with the earlier format, reasons for the sample rate of 13,790 Hz; also in [German](Dokumentation/2%20MC16%20Song-%20und%20Sample-Format%20%28Deutsch%29.pdf)
 3. [Playing Samples on the MC16](Dokumentation/3%20Playing%20Samples%20on%20the%20MC16.pdf)
 4. [MP8: Manual and Internals](Dokumentation/4%20MP8%20Manual%20and%20Internals.pdf)
 5. [Converters and Tools](Dokumentation/5%20Converters%20and%20Tools.pdf)
@@ -70,17 +76,15 @@ The sources refer to these documents by number and section.
 
 ## State of testing
 
-The players have been confirmed on a real Apple IIe with 128 KB and three MC16 cards, and on an Apple II+ with 64 KB. This
-includes the start menu of the disks with DOS 3.3, "continue", stopping with a key, the way back to the menu and to BASIC,
-copying with FID and COPYA, the versions for ProDOS, the disks in `Demos` and disks for songs only. The current versions MP8.MC 1.7 and
-AMP 1.1 have been confirmed, too.
-Converted songs sound there like the preview on the Mac. VMM Studio, now called VMM Disk Studio, has been built and used on an
-Apple M1 with macOS 26 (versions up to 3.0), including the import of XM files and the conversion of older disks. It is built
-automatically for macOS, Windows and Linux with every pull request. VMM Editor has been
-used on the same Mac; its songs have not been played on real hardware yet. OctaMED files have so far
-been tested only in the emulator.
-All versions for 48, 64 and 128 KB have also been checked in an emulator that models the head of a real disk drive and logs every write to the cards. Not yet tested on real
-hardware: 48 KB, and starting from a disk controller in a slot other than 6. Reports are welcome.
+**MP8.MC 2.0, AMP 1.2, VMM Disk Studio 4.0 and VMM Editor 2.0 have been checked in the emulator, but not yet on a real Apple II.** The emulator
+models the head of a real disk drive and logs every write to the cards. All songs of the disks were played with 48, 64 and 128 KB and with one, two and three
+cards: the spacing of the sample values, all tones, envelopes and samples were as predicted. Test disks with the same playback
+method have been compared with the previous version on a real Apple IIe with three MC16 cards and sounded nearly the same.
+
+The previous versions (MP8.MC 1.7, AMP 1.1, VMM Disk Studio 3.1, VMM Editor 1.2) have been confirmed on an Apple IIe with 128 KB and three cards and on an
+Apple II+ with 64 KB, including ProDOS, the disks in `Demos` and disks for songs only; the programs with a window on an Apple M1 with macOS 26.
+The programs are built automatically for macOS, Windows and Linux with every pull request. Not yet tested on real hardware: 48 KB, OctaMED files, and
+starting from a disk controller in a slot other than 6. Reports are welcome.
 
 **Older disks:** self-booting player disks from before 24 December 2026 can hang in real disk drives, because the boot
 sector left a magnet of the drive switched on. Use the current images, or renew the player with VMM Disk Studio.

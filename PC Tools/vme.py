@@ -558,7 +558,7 @@ class Song:
         k = mp8song.lies(f)
         s = cls()
         s.titel, s.text = k.titel, k.text
-        s.stereo, s.spuren = list(k.stereo), list(k.spuren)
+        s.stereo, s.spuren = list(k.stereo), list(k.spuren[::-1])
         s.karten = 3 if "M" in s.stereo + s.spuren and set(s.stereo + s.spuren) - {"M"} else 2 if set(s.stereo + s.spuren) & set("LR") else 1
         s.karten = max(s.karten, len(s.spuren), -(-(len(s.stereo) + len(s.spuren)) // 3))
         T = mp8song.TICK * 1e6
@@ -612,7 +612,7 @@ class Song:
             s.instr[q] = Instrument(x, q, sample=x)
             nr["s", j] = q
         for n in range(len(s.spuren)):
-            s.schlaege += [Schlag(n, round((t + 1) * T), nr["s", c - mp8song.NOTE]) for t, c, _ in k.ereignisse(n) if c >= mp8song.NOTE]
+            s.schlaege += [Schlag(len(s.spuren) - 1 - n, round((t + 1) * T), nr["s", c - mp8song.NOTE]) for t, c, _ in k.ereignisse(n) if c >= mp8song.NOTE]
         s.teile = [[0]]
         s.ordne()
         return s

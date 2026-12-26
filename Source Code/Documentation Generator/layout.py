@@ -158,7 +158,14 @@ class Doc:
     def note(s, t):
         s.add(f'<div class="note">{t}</div>')
 
-    def html(s):
+    def html(s, lang="en"):
+        h = s._html()
+        if lang == "de":
+            for a, b in (('<html lang="en">', '<html lang="de">'), ("<b>Figure ", "<b>Abbildung "), ("<b>Table ", "<b>Tabelle "), ('content:"Page "', 'content:"Seite "'), ('" of "', '" von "'), ("ALF MC16 on the Apple II", "ALF MC16 am Apple II"), (f"Document {s.nr} of 5", f"Dokument {s.nr} von 5")):
+                h = h.replace(a, b)
+        return h
+
+    def _html(s):
         return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{s.title}</title><style>{CSS.replace("@@T",s.title)}</style></head><body><header><div class="ser">ALF MC16 on the Apple II &nbsp;·&nbsp; Document {s.nr} of 5</div><h1>{s.title}</h1><p class="sub">{s.sub}</p></header>{"".join(s.b)}</body></html>"""
 
 

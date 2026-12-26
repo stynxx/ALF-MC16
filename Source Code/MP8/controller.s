@@ -2,7 +2,7 @@
 ; MP8.MC (Music Player 8) and AMP for the ALF MC16 - part 3: search for disk controllers
 ;
 ; Documentation: "4 MP8 Manual and Internals.pdf", section 6
-; Lies in the free space behind the engine ($0900-$1EFF), in main memory. Must not contain addresses of parts 1 and 2,
+; Lies directly behind the engine, in main memory. Must not contain addresses of parts 1 and 2,
 ; because these differ with 48K.
        ORG TEIL3
 ;#IF DOS

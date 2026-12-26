@@ -191,7 +191,7 @@ def noetig(D):
 def fehlt(D):
     """The players that are missing for the songs of a disk. A disk without any player is meant for the second drive"""
     P = player_auf(D)
-    alt = ("MP8.MC",) if alter_player(D) else ()
+    alt = ("MP8.MC",) if alter_player(D) and not eigenes_menue(D) else ()
     return () if not P else tuple(s for s in noetig(D) if s in alt or s not in P and (ALT not in P or s in alt))
 
 

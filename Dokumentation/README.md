@@ -3,7 +3,8 @@
 | Document | Content |
 |---|---|
 | [1 ALF Music File Format](1%20ALF%20Music%20File%20Format.pdf) | the original song format of the ALF cards MC1 and MC16 |
-| [2 MC16 Song and Sample Format](2%20MC16%20Song%20and%20Sample%20Format.pdf) | the format for songs with samples, and why the sample rate is 13,790 Hz |
+| [2 MC16 Song and Sample Format](2%20MC16%20Song%20and%20Sample%20Format.pdf) | the format for songs with samples, how the player turns it into sound, comparison with the earlier format, why the sample rate is 13,790 Hz |
+| [2 MC16 Song- und Sample-Format (Deutsch)](2%20MC16%20Song-%20und%20Sample-Format%20%28Deutsch%29.pdf) | the same document in German |
 | [3 Playing Samples on the MC16](3%20Playing%20Samples%20on%20the%20MC16.pdf) | circuit, method and timing of sample playback |
 | [4 MP8: Manual and Internals](4%20MP8%20Manual%20and%20Internals.pdf) | operation of the player and how it works |
 | [5 Converters and Tools](5%20Converters%20and%20Tools.pdf) | MIDI, Amiga modules and ALF songs |

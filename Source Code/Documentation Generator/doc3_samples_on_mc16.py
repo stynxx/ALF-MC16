@@ -205,12 +205,6 @@ d.p(
     "The processor must not miss a sample period, not even while it reads the next note. The playback program is therefore cut into <b>time slots of exactly 74 cycles</b>. Every slot sends one value to each of the three DACs and then performs one small, fixed step of the music. Longer tasks are spread over several slots. All branches of the program have the same length; unused time is filled with waiting instructions."
 )
 g = Svg(640, 184)
-steps = [
-    ("read event code", "T"),
-    ("read value,", "write register"),
-    ("advance", "position"),
-    ("read event code", "…"),
-]
 for i in range(4):
     x = 14 + 154 * i
     g.box(x, 34, 24, 46, "L", T3)
@@ -221,19 +215,19 @@ for i in range(4):
         34,
         78,
         46,
-        [("read code"), ("read value, write"), ("next position"), ("read code")][i],
+        [["level of the", "envelope"], ["add loudness", "of the note"], ["look up the", "volume"], ["write it to", "the voice"]][i],
         T2,
         size=10,
         bold=False,
     )
     g.text(x + 75, 24, f"slot {i+1}", 11, "middle", SUB)
-g.arrow((14 + 154 + 111, 80), (14 + 154 + 111, 108))
-g.box(180, 110, 190, 36, "loudness of a square-wave voice", T1, size=11.5, bold=False)
-g.text(395, 132, "one register write takes three slots (0.22 ms)", 11.5, color=SUB)
+g.arrow((14 + 462 + 111, 80), (14 + 462 + 111, 108))
+g.box(436, 110, 190, 36, "loudness of a square-wave voice", T1, size=11.5, bold=False)
+g.text(14, 132, "simplified; a new tone takes about 29 slots (2.1 ms)", 11.5, color=SUB)
 g.text(14, 172, "L, M, R: one sample value each, 19 cycles", 11.5, color=SUB)
-d.fig(g, "Sample output and music data share every time slot.")
+d.fig(g, "Sample output and music share every time slot. Example: the first volume of a note.")
 d.p(
-    "Reading memory across a 256-byte boundary would take one extra cycle or need an address calculation. The program avoids both with two sets of pointers. While one set is in use, the other is prepared for the next 128 values. New samples can start only at such a change, every 9.3 ms. When no sample plays on a track, its pointer leads to a page of silence, so the timing never varies."
+    "Reading memory across a 256-byte boundary would take one extra cycle or need an address calculation. The program avoids both with two sets of pointers. While one set is in use, the other is prepared for the next 128 values. New samples can start only at such a change, every 9.3 ms. The same interval is the clock of the music (Document 2, section 5). When no sample plays on a track, its pointer leads to a page of silence, so the timing never varies."
 )
 d.h2("A pitfall in the 8253")
 d.p(
@@ -326,7 +320,7 @@ d.p(
     "The emulator checks also confirm that the spacing of the sample values is exactly 74 cycles throughout, that every value sent to a DAC belongs to a sample or to silence, and that no divisor is interrupted by a control word."
 )
 d.note(
-    "<b>State of testing (December 2026).</b> Sample playback was confirmed on real cards in an Apple IIe with the first test disk, and again in the channel test of the second. The current player MP8 with the corrected handling of the 8253 has been confirmed on an Apple IIe with 128 KB and three cards."
+    "<b>State of testing (December 2026).</b> Sample playback was confirmed on real cards in an Apple IIe with the first test disk, and again in the channel test of the second. MP8.MC up to version 1.7, with the corrected handling of the 8253, has been confirmed on an Apple IIe with 128 KB and three cards. Test disks with the playback method of version 2.0, which reads notes instead of finished register writes, sounded nearly the same there."
 )
 d.h2("Limits of the method")
 d.ul(

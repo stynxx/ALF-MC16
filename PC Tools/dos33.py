@@ -132,9 +132,6 @@ class Diskette:
     def inhalt(s, e):
         """A file with its DOS header (types I and A: length; type B: address, length), without the rest of the last sector"""
         b = s.roh(e)
-        if b[4:13] == b"MC16SONG4":  # may be longer than the length in the DOS header can say
-            e = b.index(b"\rDATEN\r", 4) + 7
-            return b[: e + 3 + 256 + 512 * b[e] + (160 if b"\rINFO=" in b[:e] else 0)]
         if e[2] & 127 in (1, 2):
             return b[: 2 + struct.unpack("<H", b[:2])[0]]
         return b[: 4 + struct.unpack("<H", b[2:4])[0]]

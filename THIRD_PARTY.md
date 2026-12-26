@@ -10,7 +10,7 @@ and David Bolton (2010), which is published under the GNU General Public License
 Affected files:
 
 - `PC Tools/Samples/*.bin`
-- `Source Code/Demo Songs/Samples/BASS *.bin` and `KLAVIER *.bin`
+- the single notes of bass and piano in `Source Code/Demo Songs/*.vme`
 - the same samples on `MP8.dsk`, `MC16SONGS.dsk` and `ALFMUSIC.dsk` in `Binaries`, and in `Binaries/Examples/sternenflug.mod`
 - the same samples on `MP8.po`
 - the copy in the ZIP file of the Mac app (`programm/tools/Samples`), and the drum samples on the disks in `Demos` and on `ALFMP8.dsk`
@@ -18,7 +18,7 @@ Affected files:
 How they were made: single notes and piano chords rendered with FluidSynth without reverb and chorus, cut to 0.05 to 0.26 s, faded
 out, resampled to 13,790 Hz and coded for the DAC-76 (Document 2, section 3). General MIDI keys: bass drum 36, snare 38,
 clap 39, closed hi-hat 42, open hi-hat 46, cymbal 49, toms 50, 48, 45, 41. Bass: program 34, piano: program 1.
-The files `SYNTH *.bin` are not affected. `modsong.py` computes them from sawtooth waves.
+The synthesizer sounds in these songs are not affected. They were computed from sawtooth waves.
 
 ## ALF Products Inc.
 

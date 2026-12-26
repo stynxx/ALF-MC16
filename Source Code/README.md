@@ -20,19 +20,21 @@ exactly the files in `Binaries` and `Demos`.
 | Folder / file | Content | Documentation |
 |---|---|---|
 | **`MP8/`** | | |
-| `sample_engine.py` | generates the 6502 program that plays samples and voices with exact timing | 3, sections 4 to 6; 2, section 5 |
+| `sample_engine.py` | generates the 6502 program that plays samples and voices with exact timing | 3, sections 4 to 6; 2, sections 4 to 6 |
 | `boot.s` | boot sector and disk routine | 4, sections 6 and 7 |
-| `loader.s` | loading and unpacking, assignment to the cards, preparation of the events | 4, sections 4 to 6; 2, section 4 |
-| `clock.s` | table of times for the clock while a song plays, search for disk controllers | 4, section 2 |
+| `loader.s` | loading and unpacking, assignment to the cards | 4, sections 4 to 6; 2, section 3 |
+| `controller.s` | search for disk controllers | 4, section 6 |
 | `menu.s`, `texts_de.s`, `texts_en.s` | menu, directory, card test; screen texts | 4, section 2 |
-| `setup.s` | start: tests the memory (48, 64, 128 KB), puts the player into its place; also the start from DOS 3.3 | 4, sections 6 and 7 |
+| `setup.s` | start: tests the memory, unpacks the player and puts it into its place; also the start from DOS 3.3 | 4, sections 6 and 7 |
 | `boot_prodos.s`, `disk_prodos.s`, `dir_prodos.s` | version for ProDOS: blocks, files, directories | 4, section 7 |
 | `wechsel_dos.s`, `wechsel_prodos.s` | change to the other player without a restart | 4, section 3 |
 | `alf_player.s` | player for original ALF songs (AMP) | 1, sections 3 to 8; 4, section 3 |
 | `build_player.py` | assembles the players MP8.MC and AMP into `PC Tools/mp8mc_*.bin` and `amp_*.bin` | 4, sections 6 and 7 |
 | **`../PC Tools/`** | **the only copy of the programs for the PC**, also used by the Mac app, the tests and the build scripts | |
 | `mc16konv.py` | converter: MIDI, tracker modules (MOD, S3M, XM, OctaMED), ALF to songs with samples | 5, sections 3 to 7 |
-| `mc16werkzeug.py` | song and sample format, text form of songs, commands for disks | 2, sections 3 and 4; 5, section 8 |
+| `mp8song.py` | song format: writes and reads song files | 2, sections 3 to 5 |
+| `vme.py` | songs as notes, files of VMM Editor | 5, section 13 |
+| `mc16werkzeug.py` | commands for disks, songs as text | 5, section 8 |
 | `dos33.py` | reads and writes DOS 3.3 disk images | 5, section 8 |
 | `midifile.py` | reads and writes MIDI files | 5, section 4 |
 | `tracker.py` | reads MOD, S3M, XM and OctaMED files, plays them tick by tick | 5, section 5 |
@@ -45,7 +47,7 @@ exactly the files in `Binaries` and `Demos`.
 | **`MIDI2ALF/`** | converter on the Apple II: `midi2alf.bas.txt` (Applesoft), `kern.s` (6502), `diskette.py` (makes disks) | 5, section 10 |
 | **`DOS 3.3 Disk/`** | start menus `hello.bas.txt`, `hello_mp8.bas.txt` (song disks) and `hello_demo.bas.txt` (demo disks), description `README.TXT`, `build_dos_disk.py` (English disk; `--dos` makes it bootable) | 5, section 10 |
 | **`Demo Disks/`** | title of the disks in `../Demos`: `intro.s` and `intro2.s` (start, loading), pictures as PBM files, `build_demos.py` | 4, section 7 |
-| **`Demo Songs/`** | programs that create the demo songs and example files | 2, section 4 |
+| **`Demo Songs/`** | demo songs as files of VMM Editor, programs that create the example files | 5, section 13 |
 | **`Tests/`** | emulator and checks, see the README there | 4, section 8; 5, section 11 |
 | **`Common/`** | `asm6502.py`, the assembler | |
 | **`Documentation Generator/`** | text and figures of the PDF files in `Dokumentation` and `HOW-TO` | |
