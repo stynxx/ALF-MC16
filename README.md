@@ -57,10 +57,12 @@ The sources refer to these documents by number and section.
 
 ## State of testing
 
-The player MP8 has been confirmed on a real Apple IIe with 128 KB and three MC16 cards, and on an Apple II+ with 64 KB.
+The player MP8 has been confirmed on a real Apple IIe with 128 KB and three MC16 cards, and on an Apple II+ with 64 KB. For
+version 1.5 this includes the start menu of the disks with DOS 3.3, "continue", stopping with a key, the way back to the menu
+and to BASIC, and copying with FID and COPYA.
 Converted MOD and S3M songs sound there like the preview on the Mac. VMM Studio has been built and used on an Apple M1 with
-macOS 26 (versions up to 2.2), including the import of XM files. OctaMED files have so far been tested only in the emulator,
-and so have the function "continue" and the disks with DOS 3.3 of MP8 V1.5. All versions for 48, 64 and 128 KB have also been
+macOS 26 (versions up to 2.3), including the import of XM files and the conversion of older disks. OctaMED files have so far
+been tested only in the emulator, and so have the new disks in `Demos`. All versions for 48, 64 and 128 KB have also been
 checked in an emulator that models the head of a real disk drive and logs every write to the cards. Not yet tested on real
 hardware: 48 KB, and starting from a disk controller in a slot other than 6. Reports are welcome.
 

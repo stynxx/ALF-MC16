@@ -10,6 +10,7 @@ Binaries/MIDI2ALF.dsk       MIDI converter for the Apple II (no DOS)  Document 5
 Binaries/ALFMUSIC.dsk       English menu, MIDI2ALF, MP8 (no DOS)  Document 5, section 10
 Binaries/ALFMP8.dsk         the same with DOS 3.3, bootable           Document 5, section 10
 PC Tools/player_system*.bin the player for new disks                  Document 4
+Demos/                      demo disks with title picture and music   Document 4, section 7
 Binaries/Examples/          MIDI, MOD and ALF files to try
 """
 
@@ -26,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, "..", "PC Tools")
 sys.path[:0] = [
     os.path.join(HERE, d)
-    for d in ("MP8", "../PC Tools", "Demo Songs", "MIDI2ALF", "Common", "DOS 3.3 Disk")
+    for d in ("MP8", "../PC Tools", "Demo Songs", "MIDI2ALF", "Common", "DOS 3.3 Disk", "Demo Disks")
 ]
 sys.dont_write_bytecode = True
 
@@ -102,13 +103,21 @@ def files(root):
 
 
 def main():
+    import build_demos
+
     target = os.path.join(HERE, "..", "Binaries")
     new = os.path.join(tempfile.mkdtemp(), "Binaries")
     os.makedirs(new)
     with contextlib.redirect_stdout(io.StringIO()):
         build(new)
     different = 0
-    for f in files(new):
+    os.makedirs(os.path.join(new, "..", "Demos"))
+    with contextlib.redirect_stdout(io.StringIO()):
+        demos = build_demos.bauen()
+    for name, content in demos.items():
+        with open(os.path.join(new, "..", "Demos", name), "wb") as f:
+            f.write(content)
+    for f in files(new) + [os.path.join("..", "Demos", name) for name in demos]:
         old = os.path.join(target, f)
         same = os.path.exists(old) and filecmp.cmp(old, os.path.join(new, f), shallow=False)
         different += not same

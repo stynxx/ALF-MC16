@@ -58,6 +58,13 @@ def hello_mp8(lang):
     return len(b).to_bytes(2, "little") + b
 
 
+def hello_demo(gross):
+    """Start menu of the demo disks (../Demo Disks), as file content; gross: the title needs 128K"""
+    src = open(os.path.join(HERE, "hello_demo.bas.txt")).read()
+    b = REM(src.replace("{karte}", "(3 CARDS IN SLOTS 2-4, " + ("128K)" if gross else "48K)")))
+    return len(b).to_bytes(2, "little") + b
+
+
 def convert(folder, *args):
     """Run mc16konv.py; returns {disk file name: (type, content)} read back from a temporary player disk"""
     disk = os.path.join(folder, "t.dsk")

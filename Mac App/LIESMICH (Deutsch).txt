@@ -1,4 +1,4 @@
-VMM Studio 2.3            (2026) VMM - Vintage Micro Music
+VMM Studio 2.3.1          (2026) VMM - Vintage Micro Music
 ==========
 Früherer Name: MC16 Disk Studio.
 Wandelt MIDI-Dateien, Module (MOD, S3M, XM, MED) und ALF-Songs für die
@@ -116,8 +116,9 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
 - Meldet das Programm einen älteren Player, bringt "Player erneuern" die
   Diskette auf MP8, die Songs bleiben. Komprimierte Songs
   und Songs für 48K oder 128K spielt nur der neue Player.
-- Bei Demo-Disketten mit Titelbild ist der erste Song die Titelmusik. Vor
-  dem Löschen oder Ersetzen kommt eine Warnung.
+- Bei älteren Demo-Disketten mit Titelbild (vor dem 26.12.2026) ist der
+  erste Song die Titelmusik. Vor dem Löschen oder Ersetzen kommt eine
+  Warnung. Neuere haben den Titel in eigenen Dateien (INTRO).
 - Bearbeitet werden DOS-3.3-Abbilder mit 140 KB (.dsk, .do), keine
   ProDOS-Abbilder.
 - Die Vorschau ist berechnet. Echte Karten können etwas anders klingen.

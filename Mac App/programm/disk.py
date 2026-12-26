@@ -12,7 +12,7 @@ import texte
 from mc16werkzeug import Fehler, player
 
 ARTEN = (("SONG ", "song"), ("SONG48 ", "song"), ("SONG128 ", "song"), ("M:", "alf"), ("SAMPLE ", "sample"), ("TEST ", "test"), ("BILD ", "bild"))
-SYSTEM = ("HELLO", "MP8")
+SYSTEM = ("HELLO", "MP8", "INTRO", "INTRO DATA")  # start menu, player, title of the demo disks
 SEITEN48 = 122  # player of the demo disk "Sternenflug 48K"
 
 

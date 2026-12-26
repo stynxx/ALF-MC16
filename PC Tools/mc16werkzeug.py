@@ -117,7 +117,8 @@ def erneuere(D, sprache="de"):
         D.d[: len(p)] = p
         return
     D.schreibe("MP8", player_datei(sprache))
-    if any(D.name(e) == "HELLO" and e[2] & 127 == 2 and b"BRUN MP8" in D.roh(e) and b"MIDI2ALF" not in D.roh(e) for e in D.dateien()):
+    H = next((D.roh(e) for e in D.dateien() if D.name(e) == "HELLO" and e[2] & 127 == 2), b"")
+    if b"BRUN MP8" in H and b"MIDI2ALF" not in H and b"INTRO" not in H:  # other menus start more programs
         D.schreibe("HELLO", hello(sprache), 2)
 
 

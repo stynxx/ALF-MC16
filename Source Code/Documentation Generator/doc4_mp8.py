@@ -318,6 +318,10 @@ d.h3("Disk with DOS 3.3")
 d.p(
     "Tracks 0 to 2 contain DOS 3.3. The Applesoft program <code>HELLO</code> shows the start menu, and the player is a normal binary file, <code>MP8</code>, started from the menu or with <code>BRUN MP8</code>. All files can be copied, renamed and deleted with the usual programs, for example FID. An empty disk has 426 free sectors (106 KB). <code>ALFMUSIC.dsk</code> and <code>ALFMP8.dsk</code> use the same player. DOS loads it to $4000, where it contains the same data as the four tracks. The start program also rebuilds the decoding table that the controller ROM otherwise creates when booting. Then both versions work alike. DOS is overwritten, so ESC boots the disk again, which leads back to the menu."
 )
+d.h3("Demo disks with a title")
+d.p(
+    "The disks in the folder <code>Demos</code> contain two more files. The menu starts <code>INTRO</code>, which moves itself to the text page ($0400–$07FF), hidden behind the picture, and reads the file <code>INTRO DATA</code> through the directory with the disk routine of the player. This file holds pieces of memory that <code>build_demos.py</code> has prepared: the picture for the second hi-res page, the program for the samples, tables, samples, and the event stream with the addresses for three cards in slots 2, 3 and 4. The pieces are compressed like songs (Document 2, section 4). In front of each stand its first page, the number of pages and the kind: main memory, auxiliary memory, or copy from main to auxiliary memory. At the end of the music, or with any key, <code>INTRO</code> loads the file <code>MP8</code> and starts it as DOS does. The title of the disk for the IIe needs 128 KB; with less memory the player starts at once."
+)
 d.h2("Checks")
 d.p(
     "These tests ran in an emulator of the Apple II+ and IIe with simulated disk mechanics, which records every access to the cards with its processor cycle. An independent model of the file format predicts what should arrive at the cards, and a program compares the two lists."
@@ -339,6 +343,7 @@ d.table(
             "all writes as predicted, sample spacing always 74 cycles",
         ],
         ["Start from the player disk and from DOS 3.3 with 48, 64 and 128 KB; song disk at a second controller", "works"],
+        ["Title of the demo disks with 48 and 128 KB: picture, music, end and keys", "picture identical, all writes as predicted"],
         ["Clock compared with the processor cycles", "differs by 1 to 3 seconds at most"],
         ["39 ALF songs, most of them selected at random", "all pitches correct (divisor ±1)"],
         [
@@ -354,7 +359,7 @@ d.table(
     widths=[56, 44],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4 (versions before 1.2), and an Apple II+ with 64 KB. The function “continue” and the disks with DOS 3.3 and MP8 of version 1.5 have only been tested in the emulator. The start from a controller in a slot other than 6 has not been tested."
+    "<b>State of testing (December 2026).</b> MP8 has been confirmed on real hardware: an Apple IIe with 128 KB and three MC16 cards in slots 2, 3 and 4, and an Apple II+ with 64 KB. For version 1.5 this includes the start menu, “continue”, stopping with a key, the way back to the menu and to BASIC, and copying with FID and COPYA. The present title programs of the demo disks have only been tested in the emulator. The start from a controller in a slot other than 6 has not been tested."
 )
 
 d.h2("Files in the repository")
@@ -374,6 +379,7 @@ d.table(
         ["<code>…/alf_player.s</code>", "player for ALF songs (section 3)"],
         ["<code>…/sample_engine.py</code>", "generates the program for samples and voices (Document 3)"],
         ["<code>…/build_player.py</code>", "assembles the player"],
+        ["<code>Source Code/Demo Disks/</code>", "title of the disks in <code>Demos</code> (section 7)"],
         ["<code>Source Code/Tests/</code>", "emulator and checks (section 8)"],
     ],
     None,
