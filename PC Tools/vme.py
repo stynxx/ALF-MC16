@@ -432,7 +432,9 @@ class Song:
                 if d["vme"] > VERSION:
                     raise Fehler("Diese .VME-Datei braucht eine neuere Fassung des Programms")
                 w = sorted(n for n in z.namelist() if n.startswith("samples/"))
-                s.samples = {n: aus_wav(z.read(p)) for n, p in zip(d["samples"], w, strict=True)} if d["samples"] else {}
+                if len(w) != len(d["samples"]):
+                    raise ValueError("samples")
+                s.samples = {n: aus_wav(z.read(p)) for n, p in zip(d["samples"], w)}
             s.titel, s.text, s.karten, s.system, s.ende = str(d["titel"]), [str(x) for x in d["text"]][:4], int(d["karten"]), int(d["system"]), int(d["ende"])
             s.stereo, s.spuren = list(d["stereo"]), list(d["spuren"])
             s.dicht, s.gespart, s.info = bool(d["dicht"]), bool(d["gespart"]), d["info"]
@@ -448,8 +450,10 @@ class Song:
             raise
         except OSError:
             raise
-        except Exception:  # damaged, or something else
+        except zipfile.BadZipFile:
             raise Fehler(f"Keine .VME-Datei oder beschaedigt: {os.path.basename(pfad)}") from None
+        except Exception as x:  # the reason helps to find a fault of the program
+            raise Fehler(f"Keine .VME-Datei oder beschaedigt: {os.path.basename(pfad)} ({type(x).__name__}: {x})") from None
         return s
 
     # ---- sound ----

@@ -34,7 +34,7 @@ from spuren import FARBEN, Kurve, Spuren
 from texte import meldung, tr
 from vme import Fehler, Note, Schlag
 
-VERSION = "1.0"
+VERSION = "1.0.1"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 SYSTEME = (48, 64, 128)
 MAX_ALT = 200  # steps of undo

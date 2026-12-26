@@ -1,4 +1,4 @@
-VMM Disk Studio 3.1 and VMM Editor 1.0       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 3.1 and VMM Editor 1.0.1     (2026) VMM - Vintage Micro Music
 ==========
 Earlier names: MC16 Disk Studio, VMM Studio.
 For macOS, Windows and Linux.
