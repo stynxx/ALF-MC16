@@ -13,7 +13,7 @@ python3 build_all.py --check    build in a temporary folder and compare
 Python 3 is enough; the 6502 assembler is part of the sources. The build is reproducible: unchanged sources give
 exactly the files in `Binaries` and `Demos`.
 
-`pack_mac_app.py` packs VMM Studio with the tools as a ZIP file that works without the repository.
+`pack_app.py` packs VMM Disk Studio with the tools as a ZIP file that works without the repository.
 
 ## Overview
 

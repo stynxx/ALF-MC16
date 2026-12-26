@@ -7,7 +7,7 @@ spiele(M, seconds)  yields (seconds, [channel state], start of a pattern positio
                     the instrument, rate values per second, av volume 0-64, pos position in the sample, neu start position
                     if a note starts in this tick, otherwise None; w (MED) sample to be heard if not that of instrument i
 
-mc16konv.py makes songs from it, VMM Studio plays the original. Documentation: "5 Converters and Tools.pdf", section 5.
+mc16konv.py makes songs from it, VMM Disk Studio plays the original. Documentation: "5 Converters and Tools.pdf", section 5.
 """
 
 import math

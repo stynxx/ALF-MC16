@@ -15,6 +15,8 @@
                                             startfaehige Diskette mit DOS 3.3, Startmenue und Playern anlegen, ohne Songs.
                                             MP8.MC spielt Songs mit Samples, AMP originale ALF-Songs; ohne Angabe beide.
                                             en = englisch; ohne-dos = der Player startet ohne DOS, 52 Sektoren mehr frei
+  neu     DISK [en] nur-songs               Diskette nur fuer Songs, ohne Player und Startmenue (DOS 3.3 oder ProDOS), fuer Laufwerk 2
+  player  DISK [en] nur-songs               Player und Startmenue entfernen
   player  DISK [en] [MP8.MC] [AMP]          diese Player in neuester Fassung auf die Diskette, andere entfernen; ohne Angabe die,
                                             die ihre Songs brauchen
   neu     DISK.po [en] [1600]               dasselbe mit ProDOS, Zahl der Bloecke (1600 = 800 KB); laeuft ab 64K
@@ -23,6 +25,7 @@
   dos     DISK.dsk [en]                     Diskette ohne DOS in eine mit DOS 3.3 und Startmenue umwandeln
   liste   DISK.dsk                          Inhaltsverzeichnis zeigen
   hole    DISK.dsk "DATEINAME" ziel.bin     Datei aus der Diskette holen
+  verschiebe DISK.po "NAME" [ORDNER]        ProDOS: Datei in einen Ordner legen, ohne ORDNER ins Hauptverzeichnis
   setze   DISK.dsk "DATEINAME" quelle.bin   Datei auf die Diskette schreiben (ersetzt eine gleichnamige)
   loesche DISK.dsk "DATEINAME"              Datei loeschen
   packe   DISK.dsk                          alle Songs komprimieren, jeder mit seinen Samples in einer Datei
@@ -51,6 +54,11 @@ RATE = CPU / TAKTE
 UHR = 1782000
 SCHRITT, SCHRITT_GEPACKT = 3, 6  # distance of the sectors on the disk: measured, shortest loading time of the player
 PEGEL = [2 ** (v // 32) * (v % 32 + 33) - 33 for v in range(256)]
+
+
+def dateiname(titel):
+    """Title as file name for this computer; Windows does not allow these characters"""
+    return re.sub(r'[<>:"/\\|?*]', "-", titel).rstrip(" .") or "SONG"
 
 
 def teiler(f):
@@ -121,7 +129,9 @@ def oeffne(d):
 
 def neue_diskette(sprache="de", dos=True, spieler=tuple(SPIELER)):
     """Empty bootable disk: with DOS 3.3, start menu and these players, or without DOS. Then the first player starts from tracks 0-3,
-    and the others are files that it can load"""
+    and the others are files that it can load. Without players: only for songs, booting it shows a message"""
+    if not spieler:
+        return Diskette.neu(_lies(f"songdisk_{sprache}.bin"), ab=1)
     if dos:
         D = Diskette.neu(dos_spuren(), ab=3)
         D.schreibe("HELLO", hello(sprache, spieler), 2)
@@ -140,11 +150,22 @@ def hat_startplayer(D):
     return any(x in bytes(b & 127 for b in D.d[:256]) for x in (b"MP8 ", b"MC16-PLAYER", b"AMP WIRD", b"AMP IS"))
 
 
-def zu_dos(D, sprache="de"):
-    """Returns a disk with DOS 3.3, start menu, the players that its songs need, and the same files"""
-    neu = neue_diskette(sprache, spieler=noetig(D) or ("MP8.MC",))
+def startmenue(D):
+    """The start program HELLO of a DOS 3.3 disk"""
+    return next((D.roh(e) for e in D.dateien() if D.name(e) == "HELLO" and e[2] & 127 == 2), b"")
+
+
+def _unser_menue(H):
+    return b"BRUN MP8" in H or b"BRUN AMP" in H
+
+
+def zu_dos(D, sprache="de", spieler=None):
+    """Returns a disk with DOS 3.3, start menu, these players (None: those that its songs need) and the same files.
+    spieler=(): a disk for songs only"""
+    neu = neue_diskette(sprache, spieler=(noetig(D) or ("MP8.MC",)) if spieler is None else spieler)
+    menue = _unser_menue(startmenue(D))
     for e in D.dateien():
-        if D.name(e) in SPIELER:
+        if D.name(e) in (*SPIELER, ALT) or D.name(e) == "HELLO" and menue:
             continue
         b = D.roh(e)
         song = e[2] & 127 == 4 and D.name(e).startswith(("SONG", "SAMPLE "))
@@ -181,19 +202,23 @@ def fehlt(D):
 
 def eigenes_menue(D):
     """Disks with more programs in their start menu (demo disks, MIDI2ALF): it stays as it is"""
-    H = b"" if hasattr(D, "player") else next((D.roh(e) for e in D.dateien() if D.name(e) == "HELLO" and e[2] & 127 == 2), b"")
+    H = b"" if hasattr(D, "player") else startmenue(D)
     return b"MIDI2ALF" in H or b"INTRO" in H
 
 
 def setze_player(D, spieler, sprache="de"):
-    """Put the current version of these players on the disk, remove the others and adapt the start menu. The kind of disk stays"""
+    """Put the current version of these players on the disk, remove the others and adapt the start menu. The kind of disk stays.
+    Without players it becomes a disk for songs only, and back"""
     spieler = tuple(s for s in SPIELER if s in spieler)
-    if not spieler:
-        raise Fehler("Mindestens ein Player muss auf der Diskette bleiben")
     if hasattr(D, "player"):
         return D.setze_player(spieler, sprache)
     if eigenes_menue(D) and (ALT in player_auf(D) or set(player_auf(D)) != set(spieler)):
         raise Fehler("Diese Diskette hat ein eigenes Startmenue und behaelt ihre Player")
+    if D.nur_songs and not spieler:
+        return
+    if D.nur_songs or not spieler and (hat_startplayer(D) or _unser_menue(startmenue(D))):
+        D.d[:] = zu_dos(D, sprache, spieler).d
+        return
     vor = bytes(D.d)
     try:
         for n in (*SPIELER, ALT):
@@ -205,8 +230,7 @@ def setze_player(D, spieler, sprache="de"):
             spieler = spieler[1:]
         for n in spieler:
             D.schreibe(n, player_dos33(n, sprache))
-        H = next((D.roh(e) for e in D.dateien() if D.name(e) == "HELLO" and e[2] & 127 == 2), b"")
-        if (b"BRUN MP8" in H or b"BRUN AMP" in H) and not eigenes_menue(D):
+        if _unser_menue(startmenue(D)) and not eigenes_menue(D):
             D.schreibe("HELLO", hello(sprache, spieler), 2)
     except Fehler:
         D.d[:] = vor
@@ -911,6 +935,7 @@ def main(a):
     if len(a) > 1 and a[0] == "neu":
         sprache = "en" if "en" in a[2:] else "de"
         spieler = tuple(s for s in SPIELER if s in [x.upper() for x in a[2:]]) or tuple(SPIELER)
+        spieler = () if "nur-songs" in a[2:] else spieler
         if a[1].lower().endswith((".po", ".hdv", ".2mg")):
             import prodisk
 
@@ -923,7 +948,7 @@ def main(a):
         open(a[1], "wb").write(D.abbild())
         print(a[1], "angelegt,", frei_text(D))
         return 0
-    if len(a) < 2 or a[0] not in ("liste", "packe", "dos", "hole", "setze", "loesche", "ordner", "uebernimm", "player", "text", "song", "sample", "wav"):
+    if len(a) < 2 or a[0] not in ("liste", "packe", "dos", "hole", "setze", "loesche", "ordner", "verschiebe", "uebernimm", "player", "text", "song", "sample", "wav"):
         print(__doc__)
         return 1
     lies = lambda p: open(p, "rb").read()
@@ -933,9 +958,9 @@ def main(a):
         print(f"{p}: {len(b)} Bytes")
 
     b = a[0]
-    if b in ("liste", "packe", "dos", "hole", "setze", "loesche", "ordner", "uebernimm", "player"):
+    if b in ("liste", "packe", "dos", "hole", "setze", "loesche", "ordner", "verschiebe", "uebernimm", "player"):
         D = oeffne(lies(a[1]))
-        if b in ("packe", "dos") and hasattr(D, "player") or b == "ordner" and not hasattr(D, "player"):
+        if b in ("packe", "dos") and hasattr(D, "player") or b in ("ordner", "verschiebe") and not hasattr(D, "player"):
             raise Fehler(f'"{b}" gibt es fuer diese Art von Diskette nicht')
         if b == "liste":
             liste(D)
@@ -943,8 +968,9 @@ def main(a):
             hinweis(D)
         elif b == "player":
             N = [s for s in SPIELER if s in [x.upper() for x in a[2:]]] or noetig(D) or ["MP8.MC"]
+            N = [] if "nur-songs" in a[2:] else N
             setze_player(D, N, "en" if "en" in a[2:] else "de")
-            print("Player:", ", ".join(N), "-", frei_text(D))
+            print("Player:", ", ".join(N) or "keine", "-", frei_text(D))
             hinweis(D)
             schreib(a[1], D.abbild())
         elif b == "uebernimm":
@@ -958,6 +984,9 @@ def main(a):
             schreib(a[1], D.abbild())
         elif b == "ordner":
             D.neuer_ordner(a[2])
+            schreib(a[1], D.abbild())
+        elif b == "verschiebe":
+            D.verschiebe(a[2], a[3] if len(a) > 3 else "")
             schreib(a[1], D.abbild())
         elif b == "packe":
             print(packe_alle(D), "Songs komprimiert,", len(D.freie()), "Sektoren frei")

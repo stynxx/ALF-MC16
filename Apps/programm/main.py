@@ -1,5 +1,5 @@
 # (2026) VMM - Vintage Micro Music
-"""VMM Studio: window for the converters and disk images of the ALF MC16 player"""
+"""VMM Disk Studio: window for the converters and disk images of the ALF MC16 player"""
 import os
 import sys
 
@@ -33,10 +33,11 @@ import texte
 import tracker
 from texte import meldung, tr
 
-VERSION = "2.5"
+VERSION = "3.0"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
+FERTIG = (".bin", ".alf")  # files that go on the disk without a conversion
 ABBILD = (".dsk", ".do", ".po", ".hdv", ".2mg")
 
 
@@ -44,14 +45,17 @@ def zeit(s):
     return f"{int(s + 0.5) // 60}:{int(s + 0.5) % 60:02d}"
 
 
-def frage(eltern, text, knoepfe, zusatz=""):
-    """Question with our own button texts; returns the number of the button. The last button means 'cancel'."""
+def frage(eltern, text, knoepfe, zusatz="", haken=None):
+    """Question with our own button texts; returns the number of the button. The last button means 'cancel'.
+    haken: a tick box below the text"""
     m = QMessageBox(eltern)
     m.setIcon(QMessageBox.Icon.Question if len(knoepfe) > 1 else QMessageBox.Icon.Information)
     m.setWindowTitle(tr("titel"))
     m.setText(text)
     if zusatz:
         m.setInformativeText(zusatz)
+    if haken:
+        m.setCheckBox(haken)
     R = QMessageBox.ButtonRole
     B = [m.addButton(k, R.AcceptRole if i == 0 else R.RejectRole if i == len(knoepfe) - 1 else R.DestructiveRole)
          for i, k in enumerate(knoepfe)]
@@ -77,7 +81,7 @@ class Fassung:
         s.system = int(VOR.match(kopf)[2] or 64)
         m = re.search(r"Speicher (\d+) von (\d+)", kopf)
         s.seiten, s.alle = (int(m[1]), int(m[2])) if m else (0, 0)
-        s.datei = titel_von(s.song).replace("/", "-") + (f".{s.system}K" if s.system != 64 else "")
+        s.datei = dk.mw.dateiname(titel_von(s.song)) + (f".{s.system}K" if s.system != 64 else "")
         s.daten, s.samples, s.wav, s.dauer = b"", {}, None, 0
 
 
@@ -137,7 +141,6 @@ class Stueck:
         s.ziele = {64}  # memory of the computer: 48, 64 or 128; the same for all pieces, like the number of cards
         s.karten = 3
         s.huelle = "auto"  # loudness curve of the tones of a module: "auto", "sample" or "adsr"
-        s.tief = "auto"  # raise very low instruments of a module: "auto", or "0" to "3" octaves
         s.namen = {}
         s.vorgabe = {}
         s.ordner = None
@@ -197,8 +200,6 @@ class Stueck:
             a += ["--" + s.fuelle]
         if s.huelle != "auto" and s.art == "MOD":
             a += ["--huelle", s.huelle]
-        if s.tief != "auto" and s.art == "MOD":
-            a += ["--tief", s.tief]
         if s.karten != 3:
             a += ["--karten", str(s.karten)]
         if s.klang != "alf":
@@ -244,7 +245,7 @@ class Stueck:
                 f.daten = struct.pack("<H", len(roh)) + roh
             else:
                 f.daten = lies(p + ".song.bin")
-                f.samples = {n: lies(os.path.join(ordner, f"SAMPLE {n}.bin")) for n in dk.mw.song_lesen(f.daten)["samples"]}
+                f.samples = {n: lies(os.path.join(ordner, dk.mw.dateiname(f"SAMPLE {n}") + ".bin")) for n in dk.mw.song_lesen(f.daten)["samples"]}
             if os.path.exists(p + ".wav"):
                 f.wav = p + ".wav"
                 with wave.open(f.wav) as x:
@@ -281,14 +282,16 @@ class Stueck:
         return tr("erg_alf", dauer=zeit(s.dauer), kb=f"{len(s.daten) / 1024:.1f}".replace(".", "." if texte.sprache == "en" else ","))
 
 
+def selbst(*a):
+    """Program and arguments that run a command of arbeiter.py in a process of its own"""
+    return sys.executable, [*([] if getattr(sys, "frozen", False) else [os.path.join(HIER, "main.py")]), "--worker", *a]
+
+
 def starte(eltern, argumente, fertig):
     """Start the converter process; fertig(ok, log) is called at the end"""
     p = QProcess(eltern)
     fd, log = tempfile.mkstemp(".log")
     os.close(fd)
-    a = ["--worker", argumente[0], log, *argumente[1:]]
-    if not getattr(sys, "frozen", False):
-        a = [os.path.join(HIER, "main.py"), *a]
     erledigt = []
 
     def ende(*_):
@@ -305,7 +308,7 @@ def starte(eltern, argumente, fertig):
 
     p.finished.connect(ende)
     p.errorOccurred.connect(lambda e: ende() if e == QProcess.ProcessError.FailedToStart else None)
-    p.start(sys.executable, a)
+    p.start(*selbst(argumente[0], log, *argumente[1:]))
     return p
 
 
@@ -388,7 +391,7 @@ class Spieler(QWidget):
             if w:
                 return w, [*a, wav]
         if sys.platform == "win32":
-            return "powershell", ["-NoProfile", "-Command", "(New-Object Media.SoundPlayer $args[0]).PlaySync()", wav]
+            return selbst("ton", os.devnull, wav)
         return None
 
     def spiele(s, wav, titel, ab=0.0, stueck=None, versatz=0.0):
@@ -496,7 +499,7 @@ class Ablage(QFrame):
 class Fenster(QMainWindow):
     def __init__(s):
         super().__init__()
-        s.merk = QSettings("VMM", "VMM Studio")
+        s.merk = QSettings("VMM", "VMM Studio")  # the earlier name, so that the settings stay
         if not s.merk.allKeys():  # the program was called MC16 Disk Studio up to version 1.7: take over its settings
             alt = QSettings("MC16", "MC16 Disk Studio")
             for k in ("sprache", "ordner", "diskordner", "export", "ziel", "karten"):
@@ -558,10 +561,7 @@ class Fenster(QMainWindow):
         s.f_huelle = QComboBox()
         s.f_huelle.activated.connect(s.einstellung)
         s.f_huelle.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-        s.f_tief = QComboBox()
-        s.f_tief.activated.connect(s.einstellung)
-        s.f_tief.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-        s.l_oktave, s.l_fuelle, s.l_kanaele, s.l_huelle, s.l_tief = QLabel(), QLabel(), QLabel(), QLabel(), QLabel()
+        s.l_oktave, s.l_fuelle, s.l_kanaele, s.l_huelle = QLabel(), QLabel(), QLabel(), QLabel()
         s.f_karten = QComboBox()  # general settings, for all pieces: sound cards and memory
         for n, k in enumerate(KARTEN):
             s.f_karten.addItem(k, n + 1 if n < 3 else None)
@@ -615,7 +615,6 @@ class Fenster(QMainWindow):
         f.addRow(s.l_teil, s.f_teil)
         f.addRow(s.l_klang, s.f_klang)
         f.addRow(s.l_oktave, s.f_oktave)
-        f.addRow(s.l_tief, s.f_tief)
         f.addRow(s.l_fuelle, s.f_fuelle)
         f.addRow(s.l_huelle, s.f_huelle)
         f.addRow(s.l_kanaele, s.f_kanaele)
@@ -730,6 +729,13 @@ class Fenster(QMainWindow):
         r.addWidget(s.f_packen)
         r.addWidget(s.alles)
         r.addLayout(z4)
+        s.b_laden, s.b_versch, s.b_ordner = K(s.waehle_dateien), K(s.verschiebe), K(s.neuer_ordner)
+        z8 = QHBoxLayout()
+        z8.addWidget(s.b_laden)
+        z8.addStretch()
+        z8.addWidget(s.b_ordner)
+        z8.addWidget(s.b_versch)
+        r.addLayout(z8)
         r.addLayout(z5)
 
         teiler = QSplitter(childrenCollapsible=False)
@@ -742,7 +748,7 @@ class Fenster(QMainWindow):
         s.spieler.setContentsMargins(12, 0, 12, 6)
         oben = QHBoxLayout()
         oben.setContentsMargins(12, 6, 12, 0)
-        oben.addWidget(QLabel(f"VMM Studio {VERSION}  ·  (2026) VMM", enabled=False))
+        oben.addWidget(QLabel(f"VMM Disk Studio {VERSION}  ·  (2026) VMM", enabled=False))
         oben.addStretch()
         oben.addWidget(s.l_sprache)
         oben.addWidget(s.sprachwahl)
@@ -772,6 +778,8 @@ class Fenster(QMainWindow):
             (1, "widerruf", s.widerrufe, S.Undo, R.NoRole),
             (1, "umbenennen", s.benenne, None, R.NoRole),
             (1, "neuer_ordner", s.neuer_ordner, None, R.NoRole),
+            (1, "verschieben", s.verschiebe, None, R.NoRole),
+            (1, "laden", s.waehle_dateien, None, R.NoRole),
             (1, "uebernimm", s.uebernimm, None, R.NoRole),
             (1, "zu_dos", s.zu_dos, None, R.NoRole),
             (1, "loeschen", s.loesche, "Ctrl+Backspace", R.NoRole),
@@ -807,10 +815,10 @@ class Fenster(QMainWindow):
         s.setWindowTitle(tr("titel") + "[*]")
         for w, k in (
             (s.l_sprache, "sprache"), (s.kopf1, "kopf_musik"), (s.kopf2, "kopf_disk"), (s.kopf3, "kopf_bearb"), (s.l_leer, "leer"), (s.b_orig, "original"), (s.l_teil, "f_teil"), (s.l_bis, "bis"), (s.b_von, "hier"), (s.b_bis, "hier"), (s.b_wahl, "waehlen"), (s.b_weg, "entfernen"),
-            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_huelle, "f_huelle"), (s.l_tief, "f_tief"), (s.l_karten, "f_karten"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"), (s.b_wandel, "wandeln"), (s.b_alle, "alle_wandeln"),
+            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_huelle, "f_huelle"), (s.l_karten, "f_karten"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"), (s.b_wandel, "wandeln"), (s.b_alle, "alle_wandeln"),
             (s.b_auf, "auf_disk"), (s.b_neu, "neu"), (s.b_oeffnen, "oeffnen"), (s.b_sichern, "sichern"), (s.b_als, "sichern_als"),
             (s.l_psprache, "psprache"), (s.l_player, "l_player"), (s.alles, "samples_zeigen"), (s.f_packen, "packen"), (s.b_hoer2, "hoeren"), (s.b_name, "umbenennen"),
-            (s.b_export, "export"), (s.b_loesch, "loeschen"), (s.spieler.halt, "stopp"), (s.ablage1.hinweis, "hierher"),
+            (s.b_export, "export"), (s.b_loesch, "loeschen"), (s.b_laden, "laden"), (s.b_versch, "verschieben"), (s.b_ordner, "neuer_ordner"), (s.spieler.halt, "stopp"), (s.ablage1.hinweis, "hierher"),
             (s.ablage2.hinweis, "hierher_disk"),
         ):
             w.setText(tr(k))
@@ -818,10 +826,10 @@ class Fenster(QMainWindow):
         s.kasten_allg.setTitle(tr("einst_allg"))
         s.f_karten.setToolTip(tr("t_karten"))
         s.f_packen.setToolTip(tr("t_packen"))
+        s.b_laden.setToolTip(tr("t_laden"))
         for n in range(3, len(KARTEN)):
             s.f_karten.setItemText(n, f"{KARTEN[n]} – {tr('spaeter')}")
         s.f_huelle.setToolTip(tr("t_huelle"))
-        s.f_tief.setToolTip(tr("t_tief"))
         s.f_ziel.setToolTip(tr("t_ziel"))
         s.f_bis.setSpecialValueText(tr("ende"))
         s.f_bis.setValue(s.f_bis.value())
@@ -976,10 +984,6 @@ class Fenster(QMainWindow):
             s.f_text.setPlainText(x.beschreibung if x.notiz is None else x.notiz)
             for w in (s.f_text, s.l_text):
                 w.setVisible(x.art != "ALF" or x.klang != "alf")  # an ALF song keeps its own title lines
-            s.f_tief.clear()
-            for k in ("auto", "0", "1", "2", "3"):
-                s.f_tief.addItem(tr("ti_" + k), k)
-            s.f_tief.setCurrentIndex(s.f_tief.findData(x.tief))
             s.f_huelle.clear()
             for k in ("auto", "sample", "adsr"):
                 s.f_huelle.addItem(tr("hu_" + k), k)
@@ -988,7 +992,7 @@ class Fenster(QMainWindow):
                 w.setVisible(x.klang != "alf")
             for w in (s.f_kanaele, s.l_kanaele):
                 w.setVisible(bool(x.kanaele))
-            for w in (s.f_fuelle, s.l_fuelle, s.f_huelle, s.l_huelle, s.f_tief, s.l_tief):
+            for w in (s.f_fuelle, s.l_fuelle, s.f_huelle, s.l_huelle):
                 w.setVisible(x.art == "MOD")
             for w in (s.f_teil, s.l_teil):  # an ALF song is taken over unchanged
                 w.setVisible(x.art != "ALF" or x.klang != "alf")
@@ -1083,9 +1087,9 @@ class Fenster(QMainWindow):
         von, bis = round(s.f_von.value(), 1), round(s.f_bis.value(), 1)
         if bis and bis <= von:
             bis = 0.0  # to the end
-        neu = (s.f_titel.text().strip(), s.f_klang.currentData(), von, bis, s.f_oktave.currentData(), s.f_fuelle.currentData(), s.f_huelle.currentData(), s.f_tief.currentData())
-        if neu != (x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle, x.tief):
-            x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle, x.tief = neu
+        neu = (s.f_titel.text().strip(), s.f_klang.currentData(), von, bis, s.f_oktave.currentData(), s.f_fuelle.currentData(), s.f_huelle.currentData())
+        if neu != (x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle):
+            x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle = neu
             s.nochmal(x)
 
     def veraltet(s, x):
@@ -1243,11 +1247,13 @@ class Fenster(QMainWindow):
     def neu(s):
         if not s.darf_weg():
             return
-        w = frage(s, tr("f_neu"), [tr("neu_dos"), tr("neu_prodos"), tr("abbrechen")], tr("f_neu_text"))
+        mit = QCheckBox(tr("mit_player"), checked=True)
+        mit.setToolTip(tr("t_mit_player"))
+        w = frage(s, tr("f_neu"), [tr("neu_dos"), tr("neu_prodos"), tr("abbrechen")], tr("f_neu_text") + "\n\n" + tr("t_mit_player"), haken=mit)
         if w == 2:
             return
         try:
-            s.setze_disk((dk.DiskP if w else dk.Disk).neu(texte.sprache))
+            s.setze_disk((dk.DiskP if w else dk.Disk).neu(texte.sprache, mit.isChecked()))
         except dk.Fehler as e:
             s.hinweis(meldung(str(e)))
 
@@ -1266,13 +1272,59 @@ class Fenster(QMainWindow):
             s.setze_disk(d)
 
     def nimm_disk(s, L):
-        """files dropped on the disk side: images are opened, music goes to the list"""
+        """files dropped on the disk side: images are opened, finished songs go on the disk, other music to the list"""
         B = [p for p in L if p.lower().endswith(ABBILD)]
         if B:
             s.oeffne(B[0])
-        M = [p for p in L if p not in B]
+        F = [p for p in L if p.lower().endswith(FERTIG)]
+        if F:
+            s.lade(F)
+        M = [p for p in L if p not in B + F]
         if M:
             s.nimm_musik(M)
+
+    def waehle_dateien(s):
+        L, _ = QFileDialog.getOpenFileNames(s, tr("laden"), s.ordner("export"), f"{tr('filter_laden')} (*{' *'.join(FERTIG)})")
+        if L:
+            s.merk.setValue("export", os.path.dirname(L[0]))
+            s.lade(L)
+
+    def lade(s, L):
+        """put finished files on the disk"""
+        if not s.disk:
+            s.setze_disk(dk.Disk.neu(texte.sprache))
+        darf = lambda n: frage(s, tr("f_ersetzen", name=n), [tr("ersetzen"), tr("abbrechen")]) == 0
+        gut = []
+        for p in L:
+            try:
+                n = s.disk.lade(p, s.f_packen.isChecked(), darf)
+                gut += [n] if n else []
+            except (dk.Fehler, OSError) as e:
+                s.hinweis(meldung(str(e)))
+        s.zeige_disk()
+        if gut:
+            s.melde(tr("zugefuegt", namen=", ".join(gut)))
+
+    def verschiebe(s):
+        """move the selected files to another folder"""
+        N = [n for n, _ in s.markiert()]
+        if not s.b_versch.isEnabled():
+            return
+        d = s.disk
+        selbst = {d.D.finde(n).eintrag.pfad for n, a in s.markiert() if a == "ordner"}
+        O = [o for o in ["", *d.alle_ordner()] if o != d.ordner and not any((o + "/").startswith(x + "/") for x in selbst)]
+        if not O:
+            return s.neuer_ordner()  # there is no folder yet
+        T = [("/" + o) if o else tr("hauptordner") for o in O]
+        t, ok = QInputDialog.getItem(s, tr("verschieben"), tr("f_verschieben"), T, 0, False)
+        if not ok:
+            return
+        try:
+            d.verschiebe(N, O[T.index(t)])
+            s.melde(tr("verschoben", namen=", ".join(N)))
+        except dk.Fehler as e:
+            s.hinweis(meldung(str(e)))
+        s.zeige_disk()
 
     def sichere(s):
         if not s.disk:
@@ -1327,10 +1379,8 @@ class Fenster(QMainWindow):
         """the user has clicked one of the players"""
         N = [n for n, b in s.playerknoepfe.items() if b.isChecked()]
         try:
-            if not N:
-                raise dk.Fehler(tr("player_einer"))
             s.disk.waehle_player(N, texte.sprache)
-            s.melde(tr("player_ok", namen=", ".join(N)))
+            s.melde(tr("player_ok", namen=", ".join(N)) if N else tr("player_keiner"))
         except dk.Fehler as e:
             s.hinweis(meldung(str(e)))
         s.zeige_disk()
@@ -1476,10 +1526,13 @@ class Fenster(QMainWindow):
             (s.b_sichern, bool(d and (d.geaendert or not d.pfad))), (s.b_als, bool(d)),
             (s.b_hoer2, len(B) == 1 and B[0][1] in ("song", "alf", "sample", "test")),
             (s.b_name, len(B) == 1 and B[0][1] in ("song", "alf", "ordner") and B[0][0] != ".."), (s.b_export, bool(B) and all(a != "ordner" for _, a in B)),
-            (s.b_loesch, bool(B)),
+            (s.b_loesch, bool(B)), (s.b_ordner, bool(d and d.prodos)),
+            (s.b_versch, bool(d and d.prodos and B) and all(n not in dk.prodisk.SYSTEM for n, _ in B)),
         ):
             b.setEnabled(ja)
-        z = dict(wandeln=s.b_wandel.isEnabled(), sichern=s.b_sichern.isEnabled(), sichern_als=bool(d), umbenennen=s.b_name.isEnabled(), zu_dos=bool(d and not d.mit_dos() and not d.hat_bild()), loeschen=bool(B), neuer_ordner=bool(d and d.prodos), uebernimm=bool(d))
+        for b in (s.b_ordner, s.b_versch):
+            b.setToolTip("" if d and d.prodos else tr("nur_prodos"))
+        z = dict(verschieben=s.b_versch.isEnabled(), wandeln=s.b_wandel.isEnabled(), sichern=s.b_sichern.isEnabled(), sichern_als=bool(d), umbenennen=s.b_name.isEnabled(), zu_dos=bool(d and not d.mit_dos() and not d.hat_bild()), loeschen=bool(B), neuer_ordner=bool(d and d.prodos), uebernimm=bool(d))
         for a, k in s.aktionen:
             if k in z:
                 a.setEnabled(z[k])
@@ -1511,7 +1564,7 @@ class Fenster(QMainWindow):
                 a = ["song", q, o, w]
                 b, S = dk.mw.entpacke_datei(b)
                 for n, x in (S if S is not None else {n: s.disk.lies("SAMPLE " + n) for n in s.disk.braucht(name)}).items():
-                    with open(os.path.join(o, f"SAMPLE {n}.bin"), "wb") as f:
+                    with open(os.path.join(o, dk.mw.dateiname(f"SAMPLE {n}") + ".bin"), "wb") as f:
                         f.write(x)
             with open(q, "wb") as f:
                 f.write(b)
@@ -1565,7 +1618,7 @@ class Fenster(QMainWindow):
         try:
             for name, art in B:
                 b = s.disk.rohdaten(name)
-                n = re.sub(r"^M:", "", name).replace("/", "-").replace(":", "-")
+                n = dk.mw.dateiname(re.sub(r"^M:", "", name))
                 ziel = os.path.join(o, n + (".alf" if art == "alf" else ".bin"))
                 if os.path.exists(ziel) and frage(s, tr("f_ersetzen_datei", name=os.path.basename(ziel)), [tr("ersetzen"), tr("abbrechen")]):
                     continue
@@ -1610,7 +1663,7 @@ class Fenster(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("VMM Studio")
+    app.setApplicationName("VMM Disk Studio")
     app.setApplicationVersion(VERSION)
     if sys.platform != "darwin":
         app.setStyle("Fusion")

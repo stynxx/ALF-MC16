@@ -3,6 +3,7 @@
 *.s text eol=lf linguist-language=Assembly
 *.sh text eol=lf
 *.command text eol=lf
+*.bat text eol=crlf
 *.[dD][sS][kK] binary
 *.woz binary
 *.bin binary
@@ -11,3 +12,6 @@
 *.[mM][iI][dD] binary
 *.pdf binary
 *.icns binary
+*.ico binary
+*.png binary
+*.po binary

@@ -10,7 +10,7 @@ hardware. It also plays original ALF songs and converts MIDI files and tracker m
 | [`Binaries`](Binaries) | disk images for the Apple II and example files |
 | [`PC Tools`](PC%20Tools) | converter and tools for a computer with Python 3, with the drum samples |
 | [`Source Code`](Source%20Code) | commented sources, build script, emulator and tests |
-| [`Mac App`](Mac%20App) | VMM Studio: converter and disk editor with a window (German and English), with build script |
+| [`Apps`](Apps) | VMM Disk Studio: converter and disk editor with a window (German and English) for macOS, Windows and Linux, with build scripts |
 | [`Demos`](Demos) | demo disks with title picture and music |
 | [`HOW-TO`](HOW-TO) | step-by-step guides in English and German |
 | [`Dokumentation`](Dokumentation) | five PDF documents in English |
@@ -33,8 +33,10 @@ copied to a hard disk. Disk II drives need the disks with DOS 3.3.
 **With MIDI converter:** `Binaries/ALFMUSIC.dsk` is an English disk with a start menu, the MIDI converter, the player and a
 description. Boot DOS 3.3, insert the disk and type `RUN HELLO`. `build_dos_disk.py --dos` makes a bootable copy.
 
-**On the Mac with a window:** open Terminal, type `bash`, drag `Mac App/build.command` into the window and press
-Return. The script builds `VMM Studio.app`. Details: [README (English).txt](Mac%20App/README%20(English).txt).
+**With a window:** VMM Disk Studio runs on macOS, Windows and Linux and needs Python 3.9 to 3.14. On a Mac open Terminal, type
+`bash`, drag `Apps/build.command` into the window and press Return; on Linux run the same file with `bash`; on Windows
+double-click `Apps/build.bat`. The files `start.command` and `start.bat` start the program without building an app.
+Details: [README (English).txt](Apps/README%20(English).txt).
 
 **On the PC with commands** (Python 3, no other packages):
 
@@ -47,6 +49,7 @@ python3 mc16konv.py song.xm --disk MYDISK.dsk
 
 python3 mc16werkzeug.py neu MYDISK.po en                    800 KB with ProDOS
 python3 mc16werkzeug.py uebernimm MYDISK.po MYDISK.dsk      add all songs of another disk
+python3 mc16werkzeug.py neu SONGS.dsk en nur-songs          disk for songs only, for drive 2
 ```
 
 `--ziel 48,64,128` makes versions for computers with 48, 64 or 128 KB. The player selects the best one.
@@ -65,19 +68,20 @@ The sources refer to these documents by number and section.
 
 ## State of testing
 
-The players have been confirmed on a real Apple IIe with 128 KB and three MC16 cards, and on an Apple II+ with 64 KB. For
-MP8 1.5, which was still one program, this includes the start menu of the disks with DOS 3.3, "continue", stopping with a key,
+The players have been confirmed on a real Apple IIe with 128 KB and three MC16 cards, and on an Apple II+ with 64 KB. The
+disks with MP8.MC 1.6 and AMP 1.0 start and can be copied there. For MP8 1.5, which was still one program, the tests included the start menu of the disks with DOS 3.3, "continue", stopping with a key,
 the way back to the menu and to BASIC, copying with FID and COPYA, the version for ProDOS and the disks in `Demos`.
-Converted MOD and S3M songs sound there like the preview on the Mac. VMM Studio has been built and used on an Apple M1 with
-macOS 26 (versions up to 2.4), including the import of XM files and the conversion of older disks. OctaMED files have so far
-been tested only in the emulator, and so has the division into MP8.MC 1.6 and AMP 1.0. All versions for 48, 64 and 128 KB have also been
+Converted songs sound there like the preview on the Mac. VMM Studio, now called VMM Disk Studio, has been built and used on an
+Apple M1 with macOS 26 (versions up to 2.5), including the import of XM files and the conversion of older disks. Version 3.0 is
+built automatically for macOS, Windows and Linux with every pull request; the use of its window and its sound on Windows has not
+been tested yet. OctaMED files and disks for songs only have so far been tested only in the emulator. All versions for 48, 64 and 128 KB have also been
 checked in an emulator that models the head of a real disk drive and logs every write to the cards. Not yet tested on real
 hardware: 48 KB, and starting from a disk controller in a slot other than 6. Reports are welcome.
 
 **Older disks:** self-booting player disks from before 24 December 2026 can hang in real disk drives, because the boot
-sector left a magnet of the drive switched on. Use the current images, or renew the player with the Mac app.
+sector left a magnet of the drive switched on. Use the current images, or renew the player with VMM Disk Studio.
 
-`ALFMUSIC.dsk`, `ALFMP8.dsk`, the Mac app and disks made with the option `en` have English texts. `MP8.dsk` and
+`ALFMUSIC.dsk`, `ALFMP8.dsk`, VMM Disk Studio and disks made with the option `en` have English texts. `MP8.dsk` and
 `MC16SONGS.dsk` show German texts, and the options and messages of the PC programs are German; Documents 4 and 5
 translate them.
 
