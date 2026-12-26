@@ -73,6 +73,8 @@ class ProDiskette:
                 k = s.v.block(s.v._bloecke(e)[0][0])
                 if mw.ist_song(k):
                     n = mw.songname(k[31:61].decode("ascii", "replace").rstrip(), mp8song.KLASSEN[k[9]])
+                elif k[:8] == b"MC16SONG":  # earlier format, cannot be played any more
+                    n = "SONG " + e.name
             if n in da:  # two files with the same title
                 n += f" ({e.name})"
             da.add(n)

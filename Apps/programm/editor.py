@@ -20,8 +20,8 @@ import tempfile
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QCursor, QIcon, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
-    QAbstractItemView, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView,
-    QLabel, QLineEdit, QMainWindow, QMenu, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTreeWidget,
+    QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView,
+    QLabel, QLineEdit, QMainWindow, QMenu, QPushButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -36,9 +36,9 @@ from spuren import Spuren, farbe
 from texte import meldung, tr
 from vme import Fehler, Instrument, Note, Schlag
 
-VERSION = "1.2"
+VERSION = "2.0"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
-SYSTEME = (48, 64, 128)
+SYSTEME = (48, 64)
 MAX_ALT = 200  # steps of undo
 FELDER = ("noten", "schlaege", "stereo", "spuren", "samples", "titel", "text", "instr", "kenn")  # what an edit can change in a song
 
@@ -462,15 +462,12 @@ class Fenster(QMainWindow):
 
     @staticmethod
     def lies_mp8(p):
-        S = {}
-        for q in glob.glob(os.path.join(glob.escape(os.path.dirname(p) or "."), "SAMPLE *.bin")):
-            S[os.path.basename(q)[7:-4]] = arbeiter._lies(q)
         try:
-            return vme.Song.aus_datei(arbeiter._lies(p), S)
+            return vme.Song.aus_datei(arbeiter._lies(p))
         except Fehler:
             raise
         except Exception:  # not a song
-            raise Fehler("Keine Song-Datei der Version 3") from None
+            raise Fehler("Kein Song fuer MP8.MC ab Version 2") from None
 
     def importiere(s, p):
         """settings of the import, then the converter in a process of its own"""
@@ -498,10 +495,8 @@ class Fenster(QMainWindow):
         f.addRow(tr("f_teil"), z)
         mehr = []
         if modul:
-            mehr.append(wahl("f_fuelle", [(tr("fu_"), []), (tr("fu_voller"), ["--voller"]), (tr("fu_einfach"), ["--einfach"])]))
+            mehr.append(wahl("f_fuelle", [(tr("fu_"), []), (tr("fu_einfach"), ["--einfach"])]))
             mehr.append(wahl("f_huelle", [(tr("hu_" + k), ["--huelle", k]) for k in ("auto", "sample", "adsr")]))
-        mehr.append(wahl("f_genau", [(tr("genau_nein"), []), (tr("genau_ja"), ["--genau"])]))
-        mehr[-1].setToolTip(tr("t_genau"))
         b = QDialogButtonBox()
         b.addButton(tr("imp_ok"), QDialogButtonBox.ButtonRole.AcceptRole).clicked.connect(d.accept)
         b.addButton(tr("abbrechen"), QDialogButtonBox.ButtonRole.RejectRole).clicked.connect(d.reject)
@@ -575,13 +570,8 @@ class Fenster(QMainWindow):
         l.addWidget(QLabel(tr("exp_fuer")))
         Z = {}
         for z in SYSTEME:
-            Z[z] = QCheckBox(s.speicher[z].text(), checked=z == (s.system() or 128))
+            Z[z] = QCheckBox(s.speicher[z].text(), checked=z == (s.system() or 64))
             l.addWidget(Z[z])
-        g = QButtonGroup(d)
-        c, e = QRadioButton(tr("exp_c"), checked=True), QRadioButton(tr("exp_s"))
-        for w in (c, e):
-            g.addButton(w)
-            l.addWidget(w)
         b = QDialogButtonBox()
         ok = b.addButton(tr("exportieren"), QDialogButtonBox.ButtonRole.AcceptRole)
         ok.clicked.connect(d.accept)
@@ -594,9 +584,9 @@ class Fenster(QMainWindow):
         o = QFileDialog.getExistingDirectory(s, tr("exportieren"), s.ordner("export"))
         if o:
             s.merk.setValue("export", o)
-            s.exportiere_nach(o, [z for z, w in Z.items() if w.isChecked()], c.isChecked())
+            s.exportiere_nach(o, [z for z, w in Z.items() if w.isChecked()])
 
-    def exportiere_nach(s, o, systeme, packen):
+    def exportiere_nach(s, o, systeme):
         aus = os.path.join(s.tmp.name, "export.vme")
         s.song.sichere(aus)
 
@@ -605,7 +595,7 @@ class Fenster(QMainWindow):
             L = [tr("exp_kurz", z=r["system"], t=zeit(r["ende"])) for r in R if r["gekuerzt"]] + [tr("exp_spart", z=r["system"]) for r in R if r["gespart"]] + [tr("exp_ohne", z=r["system"]) for r in R if r["ohne_zusatz"]]
             s.hinweis(tr("exportiert", pfad=o), "\n".join([tr("exp_fertig"), *(os.path.basename(n) for n in N), *([""] + L if L else [])]))
 
-        s.arbeite(["export", aus, o, ",".join(map(str, systeme)), "1" if packen else "0"], tr("exp_laeuft"), fertig)
+        s.arbeite(["export", aus, o, ",".join(map(str, systeme))], tr("exp_laeuft"), fertig)
 
     # ---------------- memory ----------------
     def stoppe_speicher(s):
@@ -627,7 +617,7 @@ class Fenster(QMainWindow):
                 return
             s.passt = {}
             s.song.sichere(os.path.join(s.tmp.name, "passt.vme"))
-            offen = [64, 48, 128]
+            offen = [64, 48]
         s.zeige_speicher()
         if not offen:
             return
@@ -664,7 +654,7 @@ class Fenster(QMainWindow):
                 l.setText("⚠︎ " + tr("sp_nicht", z=z))
             else:
                 l.setText("⚠︎ " + tr("sp_kurz", z=z, t=zeit(r["ende"])) if r["gekuerzt"] else ("⚠︎ " if r["gespart"] else "✓ ") + tr("sp_passt", z=z, seiten=r["seiten"], alle=r["alle"]))
-                l.setToolTip(tr("t_passt", seiten=r["seiten"], alle=r["alle"], samples=r["samples"], raster=round(r["raster"] * 1000)) + ("\n" + tr("t_gespart") if r["gespart"] else "") + ("\n" + tr("t_ohne") if r["ohne_zusatz"] else ""))
+                l.setToolTip(tr("t_passt", seiten=r["seiten"], alle=r["alle"], samples=r["samples"]) + ("\n" + tr("t_gespart") if r["gespart"] else "") + ("\n" + tr("t_ohne") if r["ohne_zusatz"] else ""))
 
     # ---------------- sound ----------------
     def halte_an(s):
@@ -785,7 +775,7 @@ class Fenster(QMainWindow):
         i = s.song.instr.get(q) if s.song else None
         if i and not s.zeigt:
             W = s.noten() if i.s is None else s.schlaege()
-            s.ersetze({x: x.kopie(q=q, laut=None) if i.s is None else x.kopie(q=q) for x in W if x.q != q})
+            s.ersetze({x: x.kopie(q=q) for x in W if x.q != q})
 
     def eigene_samples(s):
         """names of the supplied samples"""
@@ -802,7 +792,7 @@ class Fenster(QMainWindow):
             m.addAction(tr("i_alle"), lambda q=s.nummer(): s.waehle_aus([x for x in (*s.song.noten, *s.song.schlaege) if x.q == q]))
             m.addSeparator()
         if i:
-            m.addAction(tr("i_kopie", name=i.n), lambda: s.lege_an(i.kopie(n=i.n[:36] + " *", eigen=True, x=False, orig=None)))
+            m.addAction(tr("i_kopie", name=i.n), lambda: s.lege_an(i.kopie(n=i.n[:36] + " *", x=False, orig=None)))
         if s.song:
             m.addAction(tr("i_neuton"), lambda: s.lege_an(Instrument(tr("instrument"), h=vme.adsr(0, 0.1, 0.6), aus=40000)))
             u = m.addMenu(tr("i_neusample"))
