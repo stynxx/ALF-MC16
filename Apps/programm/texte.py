@@ -195,6 +195,7 @@ T = {
     "wartet": ("wartet …", "waiting …"),
     "rechnet": ("wird umgewandelt …", "converting …"),
     "fehler": ("Fehler", "Error"),
+    "erg_kurz": ("{dauer} von {ganz}, gekürzt", "{dauer} of {ganz}, shortened"),
     "erg_song": ("{dauer} · Speicher {seiten} von {max}", "{dauer} · memory {seiten} of {max}"),
     "erg_alf": ("{dauer} · {kb} KB", "{dauer} · {kb} KB"),
     "altes_format": ("früheres Format", "earlier format"),
@@ -274,7 +275,7 @@ T = {
 
 # messages of the converters (German) -> English
 M = [
-    (r"zu lang fuer (\d+)K: auf (\d+) von (\d+) s gekuerzt", r"too long for \1K: shortened to \2 of \3 s"),
+    (r"zu lang fuer (\d+)K: auf ([\d:]+) von ([\d:]+) gekuerzt", r"too long for \1K: shortened to \2 of \3"),
     (r"passt nicht in den Speicher", "does not fit into the memory"),
     (r"(\d+) Schlaege weggelassen, weil beide Sample-Spuren mit wichtigeren belegt sind", r"\1 drum hits left out, because both sample tracks play more important ones"),
     (r"(\d+) Schlaege weggelassen, weil die Sample-Spur belegt ist", r"\1 drum hits left out, because the sample track is busy"),
@@ -299,6 +300,7 @@ M = [
     (r"FLT8-Module werden nicht unterstuetzt", "FLT8 modules are not supported"),
     (r"leeres Modul", "empty module"),
     (r"ohne Zusatzwellen, sonst waere der Song zu gross", "without extra waves, otherwise the song would be too large"),
+    (r"nach einer Stunde abgebrochen", "stopped after one hour"),
     (r"Samples gekuerzt, damit der Song passt", "samples shortened to make the song fit"),
     (r"Kein Song fuer MP8.MC ab Version 2\.1 \(frueheres Format\)", "not a song for MP8.MC 2.1 (earlier format)"),
     (r"Kein Song fuer MP8.MC ab Version 2\.1", "not a song for MP8.MC 2.1"),

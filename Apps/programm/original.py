@@ -23,11 +23,11 @@ def schreibe(x, ziel):
     schreibe_wav(ziel, 2, R, (x * (30000 / s)).astype("<i2").tobytes())
 
 
-def mod(pfad, ziel, maxs=600):
+def mod(pfad, ziel, maxs=3600):
     schreibe(mische_mod(pfad, maxs), ziel)
 
 
-def mische_mod(pfad, maxs=600):
+def mische_mod(pfad, maxs=3600):
     """The module as array (values, 2) with R values per second"""
     with open(pfad, "rb") as f:
         M = tracker.lies(f.read())
@@ -94,7 +94,7 @@ KLANG = [
 TAFEL = 2048
 
 
-def midi(pfad, ziel, maxs=600):
+def midi(pfad, ziel, maxs=3600):
     import midi2alf as m
 
     div, ev = m.read_midi(pfad)

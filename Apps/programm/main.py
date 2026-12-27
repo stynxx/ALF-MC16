@@ -32,7 +32,7 @@ import tracker
 from gemeinsam import Ablage, Spieler, Textfeld, Zeitfeld, anwendung, Zeile, frage, starte, zeit
 from texte import meldung, tr
 
-VERSION = "4.2"
+VERSION = "4.3"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
@@ -58,6 +58,7 @@ class Fassung:
         s.seiten, s.alle = (int(m[1]), int(m[2])) if m else (0, 0)
         s.datei = dk.mw.dateiname(titel_von(s.song))
         s.daten, s.wav, s.dauer = b"", None, 0
+        s.ganz = ""  # length of the piece as text, if the end had to be left out
 
 
 def art_von(x):
@@ -204,6 +205,9 @@ class Stueck:
         s.song, s.daten, s.wav, s.dauer, s.seiten, s.alle = f.song, f.daten, f.wav, f.dauer, f.seiten, f.alle
         for i, (f, L) in enumerate(zip(s.fassungen, info)):
             for z in L:
+                k = re.match(r"zu lang fuer \d+K: auf [\d:]+ von ([\d:]+) ", z)
+                if k:
+                    f.ganz = k[1]
                 if z.startswith("Instrumente: "):
                     I = re.findall(r"(\d+):(Sample|Ton)(?: ([LMR+]+))?", z)
                     s.vorgabe = {int(a): b for a, b, _ in I}
@@ -217,7 +221,7 @@ class Stueck:
 
     def kurz(s):
         """text for the list"""
-        return zeit(s.dauer) if s.stand == "fertig" else tr("fehler" if s.stand == "fehler" else s.stand + "_kurz")
+        return ("⚠︎ " if s.fassungen and s.fassungen[-1].ganz else "") + zeit(s.dauer) if s.stand == "fertig" else tr("fehler" if s.stand == "fehler" else s.stand + "_kurz")
 
     def text(s):
         if s.stand == "fehler":
@@ -227,7 +231,8 @@ class Stueck:
         if len(s.fassungen) > 1:
             return " · ".join(f"{f.system}K {zeit(f.dauer)}" for f in s.fassungen)
         if s.song.startswith("SONG"):
-            return tr("erg_song", dauer=zeit(s.dauer), seiten=s.seiten, max=s.alle)
+            g = s.fassungen[-1].ganz
+            return tr("erg_song", dauer=tr("erg_kurz", dauer=zeit(s.dauer), ganz=g) if g else zeit(s.dauer), seiten=s.seiten, max=s.alle)
         return tr("erg_alf", dauer=zeit(s.dauer), kb=f"{len(s.daten) / 1024:.1f}".replace(".", "." if texte.sprache == "en" else ","))
 
 
@@ -587,7 +592,7 @@ class Fenster(QMainWindow):
         s.instr.horizontalHeaderItem(3).setToolTip(tr("t_i_stumm"))
         # columns with changing texts keep their width; longer texts are in the tool tip
         for w, i, T in (
-            (s.liste, 2, [tr("sp_ergebnis"), "00:00", tr("fehler")] + [tr(k + "_kurz") for k in ("alt", "offen", "wartet", "rechnet")]),
+            (s.liste, 2, [tr("sp_ergebnis"), "⚠︎ 00:00", tr("fehler")] + [tr(k + "_kurz") for k in ("alt", "offen", "wartet", "rechnet")]),
             (s.inhalt, 3, [tr("sp_hinweis"), "⚠︎ " + tr("altes_kurz"), tr("gesperrt")]),
         ):
             w.header().resizeSection(i, max(map(w.fontMetrics().horizontalAdvance, T)) + 18)

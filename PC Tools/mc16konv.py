@@ -129,6 +129,7 @@ class Stueck:
         s.sampletitel = {}
         s.raster = []
 
+LAENGSTE = 3600  # seconds of a file that are read at most; modules and ALF songs may never end
 SEITEN = {1: "M", 2: "LR", 3: "LMR"}  # sides of the cards
 
 
@@ -841,7 +842,7 @@ def aus_mod(pfad, o):
     I = M["ins"]
     st = Stueck(sauber(M["titel"] or os.path.splitext(os.path.basename(pfad))[0])[:30] or M["art"], o.karten)
     st.text = text_mod(M["ins"])
-    maxs = min(o.bis, o.von + 420)
+    maxs = min(o.bis, o.von + LAENGSTE)
     A = []
     pos = []
     for t, K, p in tracker.spiele(M, maxs):
@@ -864,6 +865,8 @@ def aus_mod(pfad, o):
             pos.append((t, p))
     if not A:
         raise Fehler("leeres Modul")
+    if A[-1][0] > o.von + LAENGSTE - 1:
+        st.info.append("nach einer Stunde abgebrochen")
     if o.von:
         A = [x for x in A if x[0] >= o.von - 1e-6]
         if not A:
@@ -1260,7 +1263,7 @@ def aus_alf(d, name, o):
     i["card"] = "mc16"
     st = Stueck(sauber(name)[:30], o.karten)
     st.text = [zeile(x)[:40] for x in i["titles"]] if "titles" in i else []
-    maxs = min(o.bis, o.von + 400)
+    maxs = min(o.bis, o.von + LAENGSTE)
     n = i["n"]
     tick = None
     schl = []
@@ -1516,7 +1519,8 @@ def main():
                 )
                 [print("   " + x) for x in s.info]
                 if r["gekuerzt"]:
-                    print(f"   zu lang fuer {z}K: auf {r['ende']:.0f} von {st.ende:.0f} s gekuerzt")
+                    zeit = lambda s: f"{int(s + 0.5) // 60}:{int(s + 0.5) % 60:02d}"
+                    print(f"   zu lang fuer {z}K: auf {zeit(r['ende'])} von {zeit(st.ende)} gekuerzt")
                 if r["gespart"]:
                     print("   Samples gekuerzt, damit der Song passt")
                 if r["ohne_zusatz"]:
