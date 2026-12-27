@@ -1213,6 +1213,17 @@ def aus_mod(pfad, o):
         )
         stimmen = [stimmen[i] for i in o_]
         st.stereo = seiten_verteilen(st, [seite.get(c, 0.5) for c in stimmen])
+    # sides where the main notes and samples of every instrument are heard; the additional waves are left out
+    ort = defaultdict(Counter)
+    for _, v, i in st.anschlag:
+        if isinstance(i, int):
+            ort[i][st.stereo[v]] += 1
+    von = {n: [q[0] for q in k[1:]] if k[0] == "mix" else [k[0]] for k, n in nr.items()}
+    for _, j, n in st.spiel:
+        for i in von[n]:
+            ort[i][st.spuren[j]] += 1
+    seiten = {str(i): "+".join(x for x in "LMR" if z[x]) for i, z in ort.items()}
+    art = [f"{x} {seiten[x.split(':')[0]]}" if x.split(":")[0] in seiten else x for x in art]
     st.quellen = {i: I[i]["name"].strip() for i in sorted(ton)}
     st.raster = [t for t, _ in pos]
     st.ende = ende + 0.1

@@ -29,10 +29,10 @@ import arbeiter
 import disk as dk
 import texte
 import tracker
-from gemeinsam import Ablage, Spieler, Textfeld, Zeitfeld, anwendung, frage, starte, zeit
+from gemeinsam import Ablage, Spieler, Textfeld, Zeitfeld, anwendung, Zeile, frage, starte, zeit
 from texte import meldung, tr
 
-VERSION = "4.1"
+VERSION = "4.2"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
@@ -80,7 +80,9 @@ class Stueck:
         s.original = None  # WAV of the file itself, made when it is heard for the first time
         s.oktave = 0
         s.fuelle = ""  # "" or "einfach": option of the converter
-        s.instr = {}  # number -> "sample"/"ton"/"weg"
+        s.instr = {}  # number -> "sample"/"ton"
+        s.ohne = set()  # instruments to leave out
+        s.lagen = {}  # number -> sides where it is heard, such as "L+R"
         s.kanaele = {}  # channels of the file: number -> name
         s.stumm = set()  # channels to leave out
         s.notiz = None  # description changed by the user; None: from the file
@@ -154,11 +156,11 @@ class Stueck:
             a += ["--text", "|".join(s.notiz.split("\n"))]
         if s.stumm:
             a += ["--ohne-kanaele", ",".join(map(str, sorted(s.stumm)))]
-        n = sorted(i for i, x in s.instr.items() if x == "weg")
+        n = sorted(s.ohne)
         if n:
             a += ["--ohne-instrumente", ",".join(map(str, n))]
         for w, k in (("sample", "--samples"), ("ton", "--toene")):
-            n = sorted(i for i, x in s.instr.items() if x == w)
+            n = sorted(i for i, x in s.instr.items() if x == w and i not in s.ohne)
             if n and s.klang == "samples":
                 a += [k, ",".join(map(str, n))]
         return a
@@ -203,7 +205,9 @@ class Stueck:
         for i, (f, L) in enumerate(zip(s.fassungen, info)):
             for z in L:
                 if z.startswith("Instrumente: "):
-                    s.vorgabe = {int(a): b for a, b in re.findall(r"(\d+):(Sample|Ton)", z)}
+                    I = re.findall(r"(\d+):(Sample|Ton)(?: ([LMR+]+))?", z)
+                    s.vorgabe = {int(a): b for a, b, _ in I}
+                    s.lagen = {i: q for i, q in s.lagen.items() if i in s.ohne} | {int(a): q for a, _, q in I}
                 elif all(z in M for M in info):
                     if i == 0:
                         s.info.append(z)
@@ -213,7 +217,7 @@ class Stueck:
 
     def kurz(s):
         """text for the list"""
-        return zeit(s.dauer) if s.stand == "fertig" else tr({"alt": "alt_kurz", "offen": "offen_kurz"}[s.stand]) if s.stand in ("alt", "offen") else s.text()
+        return zeit(s.dauer) if s.stand == "fertig" else tr("fehler" if s.stand == "fehler" else s.stand + "_kurz")
 
     def text(s):
         if s.stand == "fehler":
@@ -265,8 +269,8 @@ class Fenster(QMainWindow):
         s.liste.setColumnCount(3)
         s.liste.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         s.liste.header().setStretchLastSection(False)
-        for i in (1, 2):
-            s.liste.header().setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
+        s.liste.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        s.liste.header().setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
         s.liste.itemSelectionChanged.connect(s.gewaehlt)
         s.liste.itemDoubleClicked.connect(lambda *_: s.hoere_stueck())
         s.ablage1 = Ablage(s.liste)
@@ -277,6 +281,7 @@ class Fenster(QMainWindow):
         z1.addWidget(s.b_weg)
         z1.addStretch()
 
+        s.instr_von = None  # the piece whose instruments are shown
         s.kasten = QGroupBox()
         s.f_titel = QLineEdit(maxLength=21)
         s.f_titel.editingFinished.connect(s.einstellung)
@@ -332,14 +337,17 @@ class Fenster(QMainWindow):
             w.editingFinished.connect(s.einstellung)
             w.setMinimumWidth(80)
         s.l_titel, s.l_klang, s.l_teil, s.l_instr = QLabel(), QLabel(), QLabel(), QLabel()
-        s.instr = QTableWidget(0, 2, showGrid=False, selectionMode=QAbstractItemView.SelectionMode.NoSelection)
+        s.instr = QTableWidget(0, 4, showGrid=False, selectionMode=QAbstractItemView.SelectionMode.NoSelection)
         s.instr.verticalHeader().hide()
-        s.instr.horizontalHeader().hide()
+        s.instr.horizontalHeader().setSectionsClickable(False)
         s.instr.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        s.instr.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        s.instr.setFixedHeight(100)
+        for i in (1, 2, 3):
+            s.instr.horizontalHeader().setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
+        s.instr.setMinimumHeight(110)
         s.info = QLabel(wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse)
-        f = QFormLayout(s.kasten)
+        k = QVBoxLayout(s.kasten)
+        f = QFormLayout()
+        k.addLayout(f)
         f.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         f.addRow(s.l_titel, s.f_titel)
         f.addRow(s.l_text, s.f_text)
@@ -349,12 +357,13 @@ class Fenster(QMainWindow):
         f.addRow(s.l_fuelle, s.f_fuelle)
         f.addRow(s.l_huelle, s.f_huelle)
         f.addRow(s.l_kanaele, s.f_kanaele)
-        f.addRow(s.l_instr)
-        f.addRow(s.instr)
-        s.meldungen = QScrollArea(widgetResizable=True, frameShape=QFrame.Shape.NoFrame)  # several versions have many messages
+        k.addWidget(s.l_instr)
+        k.addWidget(s.instr, 3)  # the list and the messages share the free height
+        s.meldungen = QScrollArea(widgetResizable=True)  # several versions have many messages
         s.meldungen.setWidget(s.info)
         s.info.setAlignment(Qt.AlignmentFlag.AlignTop)
-        f.addRow(s.meldungen)
+        s.info.setMargin(4)
+        k.addWidget(s.meldungen, 2)
         s.b_wandel, s.b_alle = K(s.wandle), K(lambda: s.wandle(s.stuecke))
         s.b_hoer1, s.b_auf = K(s.hoere_stueck), K(s.auf_disk)
         s.b_auf.setDefault(True)
@@ -376,7 +385,7 @@ class Fenster(QMainWindow):
         l.addLayout(z0)
         mitte_ = QWidget()
         l = QVBoxLayout(mitte_)
-        s.l_ergebnis = QLabel()  # result of the conversion
+        s.l_ergebnis = Zeile()  # result of the conversion
         s.l_ergebnis.setStyleSheet("font-weight:600;")
         s.l_leer = QLabel(alignment=Qt.AlignmentFlag.AlignCenter, wordWrap=True)
         s.l_leer.setStyleSheet("color:palette(placeholder-text);font-size:15px;")
@@ -390,6 +399,7 @@ class Fenster(QMainWindow):
         l.addWidget(s.l_leer, 1)
         l.addWidget(s.kasten)
         l.addStretch()
+        s.mitte = l
         l.addLayout(z2)
 
         # right: disk
@@ -398,7 +408,7 @@ class Fenster(QMainWindow):
         for b in (s.b_neu, s.b_oeffnen, s.b_sichern, s.b_als):
             z3.addWidget(b)
         z3.addStretch()
-        s.l_disk, s.l_start = QLabel(), QLabel()
+        s.l_disk, s.l_start = Zeile(), Zeile()
         s.l_disk.setStyleSheet("font-weight:600;")
         s.warnung = QFrame()
         s.warnung.setStyleSheet("QFrame#w{background:rgba(255,170,0,45);border-radius:6px;}")
@@ -411,8 +421,9 @@ class Fenster(QMainWindow):
         s.inhalt.setColumnCount(4)
         s.inhalt.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         s.inhalt.header().setStretchLastSection(False)
-        for i in (1, 2, 3):
+        for i in (1, 2):
             s.inhalt.header().setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
+        s.inhalt.header().setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
         s.inhalt.itemSelectionChanged.connect(s.knoepfe)
         s.inhalt.itemDoubleClicked.connect(lambda i, _: s.oeffne_eintrag(i))
         s.ablage2 = Ablage(s.inhalt)
@@ -570,6 +581,16 @@ class Fenster(QMainWindow):
         s.f_text.setPlaceholderText(tr("text_leer"))
         s.liste.setHeaderLabels([tr("sp_titel"), tr("sp_art"), tr("sp_ergebnis")])
         s.inhalt.setHeaderLabels([tr("sp_titel"), tr("sp_art"), tr("sp_bloecke" if s.disk and s.disk.prodos else "sp_sektoren"), tr("sp_hinweis")])
+        s.instr.setHorizontalHeaderLabels([tr("i_name"), tr("i_seite"), tr("i_klang"), tr("i_stumm")])
+        s.instr.horizontalHeaderItem(0).setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        s.instr.horizontalHeaderItem(1).setToolTip(tr("t_i_seite"))
+        s.instr.horizontalHeaderItem(3).setToolTip(tr("t_i_stumm"))
+        # columns with changing texts keep their width; longer texts are in the tool tip
+        for w, i, T in (
+            (s.liste, 2, [tr("sp_ergebnis"), "00:00", tr("fehler")] + [tr(k + "_kurz") for k in ("alt", "offen", "wartet", "rechnet")]),
+            (s.inhalt, 3, [tr("sp_hinweis"), "⚠︎ " + tr("altes_kurz"), tr("gesperrt")]),
+        ):
+            w.header().resizeSection(i, max(map(w.fontMetrics().horizontalAdvance, T)) + 18)
         for m, k in zip(s.menues, ("m_datei", "m_bearb", "sprache", "m_hilfe")):
             m.setTitle(tr(k))
         for a, k in s.aktionen:
@@ -661,8 +682,7 @@ class Fenster(QMainWindow):
             t = titel_von(x.song) if x.song else x.titel or x.name
             i = QTreeWidgetItem([t, art_von(x), x.kurz()])
             i.setToolTip(0, x.pfad)
-            if x.stand == "fehler":
-                i.setToolTip(2, x.fehler)
+            i.setToolTip(2, x.fehler if x.stand == "fehler" else x.text())
             s.liste.addTopLevelItem(i)
             i.setSelected(id(x) in w)
         if neu and s.stuecke:
@@ -725,30 +745,54 @@ class Fenster(QMainWindow):
                 w.setVisible(x.art == "MOD")
             for w in (s.f_teil, s.l_teil):  # an ALF song is taken over unchanged
                 w.setVisible(x.art != "ALF" or x.klang != "alf")
-            I = sorted(set(x.vorgabe or x.namen) | {i for i, w in x.instr.items() if w == "weg"})  # left out: must stay in the list
+            I = sorted(set(x.vorgabe or x.namen) | x.ohne)  # left out: must stay in the list
+            rolle = s.instr.verticalScrollBar().value() if s.instr_von is x else 0
+            s.instr_von = x
             for z in range(s.instr.rowCount()):
-                s.instr.cellWidget(z, 1).hide()  # they are deleted a little later
+                for n in (2, 3):
+                    s.instr.cellWidget(z, n).hide()  # they are deleted a little later
             s.instr.setRowCount(0)
             s.instr.setRowCount(len(I))
             for z, i in enumerate(I):
                 it = QTableWidgetItem(f"{i}  {x.namen.get(i) or tr('ohne_namen')}")
                 it.setFlags(Qt.ItemFlag.ItemIsEnabled)
+                it.setToolTip(it.text())
                 s.instr.setItem(z, 0, it)
+                q = QTableWidgetItem(x.lagen.get(i) or "–")
+                q.setFlags(Qt.ItemFlag.ItemIsEnabled if i not in x.ohne else Qt.ItemFlag.NoItemFlags)
+                q.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                q.setToolTip(tr("t_i_seite"))
+                s.instr.setItem(z, 1, q)
+                if i in x.ohne:
+                    it.setFlags(Qt.ItemFlag.NoItemFlags)
                 c = QComboBox()
                 v = tr("i_sample") if x.vorgabe.get(i) == "Sample" else tr("i_ton")
                 c.addItem(tr("i_auto") + (f" ({v})" if i in x.vorgabe and i not in x.instr else ""), None)
-                for k in ("sample", "ton", "weg") if x.klang == "samples" else ("weg",):
+                for k in ("sample", "ton") if x.klang == "samples" else ():
                     c.addItem(tr("i_" + k), k)
                 c.setCurrentIndex(max(0, c.findData(x.instr[i])) if i in x.instr else 0)
                 c.activated.connect(lambda _, i=i, c=c, x=x: s.instrument(x, i, c.currentData()))
-                s.instr.setCellWidget(z, 1, c)
+                c.setEnabled(i not in x.ohne and x.klang == "samples")
+                s.instr.setCellWidget(z, 2, c)
+                h = QCheckBox(checked=i in x.ohne)
+                h.setToolTip(tr("t_i_stumm"))
+                h.clicked.connect(lambda an, i=i, x=x: s.stumm(x, i, an))
+                w = QWidget()  # centres the box
+                m = QHBoxLayout(w)
+                m.setContentsMargins(0, 0, 0, 0)
+                m.addWidget(h, 0, Qt.AlignmentFlag.AlignCenter)
+                s.instr.setCellWidget(z, 3, w)
+            s.instr.verticalScrollBar().setValue(rolle)
             for w in (s.instr, s.l_instr):
                 w.setVisible(bool(I))
             s.info.setText(x.fehler if x.stand == "fehler" else "\n".join("• " + (meldung(z) if isinstance(z, str) else f"{z[0]}K: {meldung(z[1])}") for z in x.info))
             if x.stand == "fehler":
                 s.info.setText("⚠︎ " + meldung(x.roh_fehler))
             s.meldungen.setVisible(bool(s.info.text()))
-            s.meldungen.setFixedHeight(min(84, s.info.heightForWidth(max(200, s.kasten.width() - 60)) + 8))
+            h = s.info.heightForWidth(max(200, s.kasten.width() - 60)) + 8
+            s.meldungen.setMinimumHeight(min(60 if I else 200, h))
+            s.meldungen.setMaximumHeight(h if I else min(200, h))
+            s.mitte.setStretchFactor(s.kasten, 1 if I else 0)  # a list of instruments takes all the height
         s.still = False
         s.knoepfe()
 
@@ -757,6 +801,10 @@ class Fenster(QMainWindow):
             x.instr[i] = wert
         else:
             x.instr.pop(i, None)
+        s.nochmal(x)
+
+    def stumm(s, x, i, an):
+        (x.ohne.add if an else x.ohne.discard)(i)
         s.nochmal(x)
 
     def kanal(s, n, an):
@@ -982,7 +1030,7 @@ class Fenster(QMainWindow):
         if w == 2:
             return
         try:
-            s.setze_disk((dk.DiskP if w else dk.Disk).neu(texte.sprache, mit.isChecked()))
+            s.setze_disk((dk.DiskP if w else dk.Disk).neu(texte.sprache, mit.an))
         except dk.Fehler as e:
             s.hinweis(meldung(str(e)))
 
@@ -1198,13 +1246,13 @@ class Fenster(QMainWindow):
                 if not s.alles.isChecked() and f.art not in ("song", "alf", "ordner"):
                     continue
                 h = [tr("gesperrt")] if f.gesperrt else []
-                marke = "MP8  " + (f.vor[4:6] or "64") + "K" if f.art == "song" else tr("a_" + f.art)
+                marke = "MP8  " + (f.vor[4:6].strip() or "64") + "K" if f.art == "song" else tr("a_" + f.art)
                 if f.name in alt:
                     marke = "MP8"
-                    h.append("⚠︎ " + tr("altes_format"))
+                    h.insert(0, "⚠︎ " + tr("altes_kurz"))
                 i = QTreeWidgetItem([f.titel, marke, str(f.sektoren), ", ".join(h)])
                 i.setTextAlignment(2, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                i.setToolTip(3, tr("t_altes_format") if f.name in alt else "")
+                i.setToolTip(3, f"{tr('altes_format')}: {tr('t_altes_format')}" if f.name in alt else ", ".join(h))
                 i.setData(0, Qt.ItemDataRole.UserRole, f.name)
                 i.setData(1, Qt.ItemDataRole.UserRole, f.art)
                 s.inhalt.addTopLevelItem(i)

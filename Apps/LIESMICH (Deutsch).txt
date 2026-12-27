@@ -1,4 +1,4 @@
-VMM Disk Studio 4.1 und VMM Editor 2.1       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 4.2 und VMM Editor 2.1       (2026) VMM - Vintage Micro Music
 ==========
 Frühere Namen: MC16 Disk Studio, VMM Studio.
 Für macOS, Windows und Linux.
@@ -86,8 +86,10 @@ Einstellungen für die gewählte Datei:
                nicht verschmelzen
   Kanäle       bei Modulen und MIDI: Kanäle ohne Häkchen werden
                weggelassen
-  Instrumente  bei Modulen: jedes Instrument als Sample, als Ton oder gar
-               nicht ("weglassen")
+  Instrumente  bei Modulen: jedes Instrument als Sample oder als Ton. Ein
+               Häkchen bei "Stumm" lässt es weg. "Position" zeigt nach dem
+               Umwandeln, wo es zu hören ist: L links, M Mitte, R rechts,
+               "L+R" auf beiden Seiten.
 Änderungen gelten ab dem nächsten "Umwandeln". Bis dahin steht in der Liste
 "geändert": Das letzte Ergebnis lässt sich noch anhören, aber nicht auf die
 Diskette legen.
@@ -97,8 +99,8 @@ aus und kannst sie unverändert übernehmen.
 
 Song und Samples stehen immer gepackt in einer Datei. Die Art der Dateien steht
 in der Liste wie im Player: MP8 mit 48K oder 64K (der kleinste Speicher, der
-reicht) oder ALF für originale ALF-Songs. Songs mit dem Hinweis "früheres
-Format" stammen aus der Zeit vor MP8.MC 2.1. Der jetzige Player spielt sie
+reicht) oder ALF für originale ALF-Songs. Songs mit dem Hinweis "alt"
+stammen aus der Zeit vor MP8.MC 2.1. Der jetzige Player spielt sie
 nicht: Wandle die Musikdatei neu um. Der frühere Player und die früheren
 Programme liegen im Ordner "Archiv" des Projekts.
 

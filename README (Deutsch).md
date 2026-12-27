@@ -68,7 +68,7 @@ Version 1.2. Der vollständige frühere Stand liegt in [`Archiv`](Archiv). Origi
 
 ## Stand der Tests
 
-**MP8.MC 2.1, AMP 1.2, VMM Disk Studio 4.1 und VMM Editor 2.1 sind im Emulator geprüft, aber noch nicht auf einem echten Apple II.** Der Emulator
+**MP8.MC 2.1, AMP 1.2, VMM Disk Studio 4.2 und VMM Editor 2.1 sind im Emulator geprüft, aber noch nicht auf einem echten Apple II.** Der Emulator
 bildet den Kopf eines echten Laufwerks nach und protokolliert jeden Schreibzugriff auf die Karten. Alle Songs der Disketten liefen mit 48, 64 und
 128 KB und mit einer, zwei und drei Karten wie geplant. Die vorigen Versionen (MP8.MC 1.7, AMP 1.1) sind auf einem Apple IIe mit 128 KB und drei Karten
 und auf einem Apple II+ mit 64 KB bestätigt. Auf echter Hardware nicht getestet: 48 KB, OctaMED-Dateien und der Start von einem Controller in einem
