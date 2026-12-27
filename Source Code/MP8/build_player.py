@@ -24,7 +24,7 @@ import sample_engine as dk
 import asm6502
 import mp8song
 
-N = 74  # cycles per sample value (Document 2, section 6)
+N = mp8song.TAKTE  # cycles per sample value (Document 2, section 6)
 ALF = 0x2500  # AMP: address of the ALF song
 UHR = (0x5DC, 0x5DB, 0x5D9)  # places of the clock on the screen: seconds, tens, minutes (ZUHR in menu.s)
 HOCH = 0x8000  # setup.s unpacks the parts for the language card to this address
@@ -65,7 +65,7 @@ def quelle(name, system="DOS", player="MP8"):
 
 def engine_fuer_mp8():
     """The engine for the MC16 with default addresses: (first address, code, symbols, table for the returns)"""
-    code, kreuz = dk.lege(dk.engine(N, [(0xC090, 0), (0xC0A0, 1), (0xC0B0, 2)], UHR), 0x965)
+    code, kreuz = dk.lege(dk.engine(N, [(0xC090, 0), (0xC0A0, 1)], UHR), 0x965)
     org, c, sym, lst = asm6502.assemble("\n".join(code))
     m = [z.split()[0] for z in code if z[:1].isalpha() and "=" not in z]
     assert len(m) == len(set(m)), ("label defined twice", {x for x in m if m.count(x) > 1})
@@ -75,7 +75,7 @@ def engine_fuer_mp8():
     e = bytes(c)
     while i < len(e) - 5:
         if e[i] == 0x8E and e[i + 3] == 0x8D:
-            assert e[i + 1] == (0x90, 0xA1, 0xB2)[n % 3] and e[i + 4] == (0x97, 0xA7, 0xB7)[n % 3]
+            assert e[i + 1] == (0x90, 0xA1)[n % 2] and e[i + 4] == (0x97, 0xA7)[n % 2]
             n += 1
             i += 6
         else:
@@ -108,7 +108,7 @@ def assemble(lang, system="DOS", player="MP8"):
     q = zeile(dict(DATEN=dk.SONG * 256, STILLE=dk.SIL, NXT=dk.NXP * 256, ORD=ALF, CT0=dk.CTP * 256, TABX=dk.TAB * 256, **ZEIT))
     if player == "MP8":
         org, c, sym, tab = engine_fuer_mp8()
-        namen = ("GO", "QNA", "QNB", "EVA", "EVB", "HFA", "HFB", "HZA", "HZB", *(f"PV{v}" for v in range(9)))
+        namen = ("GO", "QNA", "QNB", *(f"PV{v}{c}" for c in "AB" for v in range(9)))
         q += zeile(dict(ENG0=org, **{n: sym[n] for n in namen}))
     else:
         org, c, tab = 0x900, b"", b""

@@ -4,7 +4,7 @@ Title picture with music for three ALF MC16 cards in slots 2, 3 and 4, and the p
 
 | Disk | Title | Songs |
 |---|---|---|
-| [STERNENFLUG.DSK](STERNENFLUG.DSK) | Apple IIe with 128 KB: 560 × 192 points, three sample tracks and six voices | "Sternenflug", 7 ALF songs |
+| [STERNENFLUG.DSK](STERNENFLUG.DSK) | Apple IIe with 128 KB: 560 × 192 points, two sample tracks and seven voices | "Sternenflug", 7 ALF songs |
 | [STERNENPLUS.DSK](STERNENPLUS.DSK) | Apple II+ or IIe with 48 KB: 280 × 192 points, one sample track and eight voices | "Sternenflug", 10 ALF songs |
 
 Both are normal disks with DOS 3.3. After booting, a menu appears. Without a key the title starts after about 5 seconds. Any

@@ -1,4 +1,4 @@
-VMM Disk Studio 4.0 und VMM Editor 2.0       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 4.1 und VMM Editor 2.1       (2026) VMM - Vintage Micro Music
 ==========
 Frühere Namen: MC16 Disk Studio, VMM Studio.
 Für macOS, Windows und Linux.
@@ -98,7 +98,7 @@ aus und kannst sie unverändert übernehmen.
 Song und Samples stehen immer gepackt in einer Datei. Die Art der Dateien steht
 in der Liste wie im Player: MP8 mit 48K oder 64K (der kleinste Speicher, der
 reicht) oder ALF für originale ALF-Songs. Songs mit dem Hinweis "früheres
-Format" stammen aus der Zeit vor MP8.MC 2.0. Der jetzige Player spielt sie
+Format" stammen aus der Zeit vor MP8.MC 2.1. Der jetzige Player spielt sie
 nicht: Wandle die Musikdatei neu um. Der frühere Player und die früheren
 Programme liegen im Ordner "Archiv" des Projekts.
 
@@ -121,12 +121,15 @@ Datei öffnen oder in das Fenster ziehen:
     Instrument bekommt eine geglättete Hüllkurve.
   - .VME: deine Arbeit im Format des Editors. Sichere in diesem Format, um
     später weiterzumachen. Lesbar sind Dateien ab Version 1.2.
-  - .bin: fertige Songs für MP8.MC ab Version 2.0. Sie enthalten Noten,
+  - .bin: fertige Songs für MP8.MC ab Version 2.1. Sie enthalten Noten,
     Instrumente und Samples, aber nicht die Namen der Instrumente.
 
 Jede Stimme ist eine Spur, jeder Balken eine Note. Darin stehen Ton,
 Instrument und Lautstärkeverlauf; "~" heißt, dass sich der Ton in der Note ändert
-(Arpeggio, Gleiten). Darunter liegen die Sample-Spuren.
+(Arpeggio, Gleiten). Darunter liegen die Sample-Spuren, höchstens zwei. Der
+Import legt sie nach links und rechts; ein Klick auf L, M oder R im Spurkopf
+legt eine Spur auf eine andere Karte. Aus älteren Dateien mit drei Sample-
+Spuren werden beim Öffnen zwei.
   Klick          auswählen; mit Umschalt mehrere; aus dem Leeren einen Rahmen
                  ziehen
   Ziehen         verschieben, auch in eine andere Stimme; am rechten Rand: Länge
@@ -171,7 +174,7 @@ Fassung.
 
 4. Gut zu wissen
 ----------------
-- "Speicher 80 von 154": So viele Speicherseiten braucht der Song auf dem
+- "Speicher 80 von 177": So viele Speicherseiten braucht der Song auf dem
   Apple II. Zu lange Songs kürzt das Programm und zeigt es an.
 - Es gibt zwei Player: MP8.MC spielt Songs mit Samples, AMP
   spielt originale ALF-Songs. Auf eine neue Diskette kommen von selbst die,

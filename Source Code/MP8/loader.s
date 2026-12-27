@@ -89,7 +89,7 @@ ZT1    = $28              ; clock digits, as in the engine: seconds, tens, minut
 ZT2    = $29
 ZT3    = $2A
 ; Tables in front of the sample engine ($0900-$0964). DACT, PRT, PRV and SEK are read by the engine: sample_engine.py
-HPOS   = $0900            ; from the song: sides of the voices (9) and of the tracks (3), 0 = left, 1 = middle, 2 = right
+HPOS   = $0900            ; from the song: sides of the voices (9) and of the sample tracks (2), 0 = left, 1 = middle, 2 = right
 VPOS   = $090C            ; per voice: card (0 = left)
 TPOS   = $0915            ; per track: card
 TDAC   = $0918            ; per track: DAC
@@ -104,9 +104,9 @@ CPORT  = $094D            ; per channel: volume port
 CHO    = $0956            ; per channel: voice, $FF = none
 ; Zero page of the engine, index = track * 2: see sample_engine.py
 ORDL   = $36
-PTL    = $4E
-CNT1   = $66
-POS1   = $7E
+PTL    = $4C
+CNT1   = $62
+POS1   = $78
 ;#IF DOS
 TSL    = $0200
 ;#ELSE
@@ -117,14 +117,14 @@ HDR    = STILLE*256       ; first 256 bytes of the song file while loading, afte
 ; Header of a song file: offsets
 KKLASS = HDR+KO+9         ; memory class
 KVN    = HDR+KO+10        ; voices, tracks
-KSEIT  = HDR+KO+12        ; sides: 9 voices, 3 tracks
-KZEIT  = HDR+KO+24        ; length m:ss
-KPAG   = HDR+KO+28        ; pages of the song data
-KNS    = HDR+KO+29        ; samples
-KTEXT  = HDR+KO+30        ; <>0: text behind the song data
-KTITEL = 31               ; title, 30 characters
-KSPL   = HDR+KO+61        ; pages of each sample
-KLANG  = 77               ; length of the header
+KSEIT  = HDR+KO+12        ; sides: 9 voices, 2 tracks
+KZEIT  = HDR+KO+23        ; length m:ss
+KPAG   = HDR+KO+27        ; pages of the song data
+KNS    = HDR+KO+28        ; samples
+KTEXT  = HDR+KO+29        ; <>0: text behind the song data
+KTITEL = 30               ; title, 30 characters
+KSPL   = HDR+KO+60        ; pages of each sample
+KLANG  = 76               ; length of the header
 DIRMAX = 64
 ; Directory DIR: track, sector, kind, 21 characters (bit 7 of the first nine: length of the file, see GROESS). Kinds: 0 song, $10 song for 48K,
 ; 1 ALF song. A song must stay below page DIRG-1.
@@ -578,7 +578,7 @@ HO3    LDA KTEXT
        STA VN
        LDA KVN+1
        STA TN
-       LDX #11
+       LDX #10
 HO4    LDA KSEIT,X
        STA HPOS,X
        DEX
@@ -678,7 +678,7 @@ SL1    LDA NP
        STA MP
 SL2    TXA
        LDY SN
-       STA NXT+9,Y        ; first page, see slot T0 of the engine
+       STA NXT+9,Y        ; first page, see slot TX of the engine
        STA ZIEL+1
        LDA #0
        STA ZIEL
@@ -832,7 +832,7 @@ KO18   TAY
 KO19   LDX T1
        INX
        BNE KO15
-KO20   LDX #2             ; DAC of each track, for the engine
+KO20   LDX #1             ; DAC of each track, for the engine
 KO20B  TXA
        ASL A
        TAY
@@ -915,30 +915,26 @@ ZU4    TXA
        JSR ZUSCHR
        INX
        BNE ZU1
-ZU6    TXA                ; number of tracks for the engine
+ZU6    TXA                ; number of tracks for the engine, * 2
        CLC
-       ADC #3
+       ADC #2
        ASL A
        STA QNA+1
        STA QNB+1
-       LDY #1             ; more than six voices: the engine has to serve the envelopes of 6-8, too
-       CPX #7
-       BCS ZU7
-       LDY #3
-ZU7    LDA EVZA,Y
-       STA EVA+2
-       LDA EVZB,Y
-       STA EVB+2
-       DEY
-       LDA EVZA,Y
-       STA EVA+1
-       LDA EVZB,Y
-       STA EVB+1
        RTS
-EVZA   DB <HFA,>HFA,<HZA,>HZA
-EVZB   DB <HFB,>HFB,<HZB,>HZB
-; Volume port $YYAA for the envelopes of voice X
-ZUSCHR PHA
+; Volume port $YYAA for the envelopes of voice X, in both copies of the engine
+ZUSCHR STX TMP
+       JSR ZUS1
+       PHA
+       TXA
+       CLC
+       ADC #9
+       TAX
+       PLA
+       JSR ZUS1
+       LDX TMP
+       RTS
+ZUS1   PHA
        LDA VADL,X
        STA PTR
        LDA VADH,X
@@ -946,16 +942,23 @@ ZUSCHR PHA
        TYA
        LDY #1
        STA (PTR),Y
-       DEY
+       TAY
        PLA
-       STA (PTR),Y
+       PHA
+       STX C
+       LDX #0
+       STA (PTR,X)
+       LDX C
+       PLA
        RTS
-VADL   DB <PV0+1,<PV1+1,<PV2+1,<PV3+1,<PV4+1,<PV5+1,<PV6+1,<PV7+1,<PV8+1
-VADH   DB >PV0+1,>PV1+1,>PV2+1,>PV3+1,>PV4+1,>PV5+1,>PV6+1,>PV7+1,>PV8+1
+VADL   DB <PV0A+1,<PV1A+1,<PV2A+1,<PV3A+1,<PV4A+1,<PV5A+1,<PV6A+1,<PV7A+1,<PV8A+1
+       DB <PV0B+1,<PV1B+1,<PV2B+1,<PV3B+1,<PV4B+1,<PV5B+1,<PV6B+1,<PV7B+1,<PV8B+1
+VADH   DB >PV0A+1,>PV1A+1,>PV2A+1,>PV3A+1,>PV4A+1,>PV5A+1,>PV6A+1,>PV7A+1,>PV8A+1
+       DB >PV0B+1,>PV1B+1,>PV2B+1,>PV3B+1,>PV4B+1,>PV5B+1,>PV6B+1,>PV7B+1,>PV8B+1
 ; Zero page of the engine: pointers to the lists of sections, all envelopes silent
 NULL   LDA VN
        CLC
-       ADC #3
+       ADC #2
        ASL A
        TAX
 NU1    DEX
@@ -963,7 +966,7 @@ NU1    DEX
        LDA DATEN+$502,X
        STA ORDL,X
        JMP NU1
-NU2    LDX #22
+NU2    LDX #20
 NU3    LDA #0             ; a byte 0 on the page of silence: every track starts with its first section
        STA PTL,X
        LDA #STILLE
@@ -990,9 +993,9 @@ NU5    LDA SEKT,X
        STA ZT2
        STA ZT3
        RTS
-SEKT   DB 108,108,107,108,108,107,108,108,107,108
-; Patch the engine: addresses of the three sample DACs and control word tables
-EINST  LDX #2
+SEKT   DB 125,125,124,125,124,125,124,125,124,125
+; Patch the engine: addresses of the two sample DACs and control word tables
+EINST  LDX #1
 EI1    LDA MC,X
        BMI EI2
        CLC
@@ -1060,7 +1063,7 @@ EI6    LDY #0             ; pattern: STX adr / STA adr
        LDA AHI,X
        STA (PTR),Y
        INX
-       CPX #3
+       CPX #2
        BCC EI7
        LDX #0
 EI7    LDA #6
@@ -1126,7 +1129,7 @@ OUT1   STA $C0A0
        RTS
 CTL    DB $36,$76,$B6
 ;#IF MP8
-KENN   DB "MC16SONG7"
+KENN   DB "MC16SONG8"
 KSPUR  DB 0,0,0,0,0,1,0,1,2      ; card for each position: tracks, 1/2/3 cards
 KSTIM  DB 0,0,0,0,1,1,0,1,2      ; the same for voices
 ;#END

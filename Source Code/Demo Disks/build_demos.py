@@ -27,7 +27,7 @@ import sample_engine as dk
 BUF = 0x3F00  # disk buffer of the intro
 ZPB = 0x3E  # page with the zero page of the sample engine
 # Pages of the engine: behind the picture ($4000-$5FFF). The player itself has them in front of its songs
-LAGE = dict(TAB=0x60, MAP=0x62, CTP=0x63, SIL=0x66, NXP=0x67, SONG=0x68, CODEENDE=ZPB << 8)
+LAGE = dict(TAB=0x60, MAP=0x62, CTP=0x63, SIL=0x65, NXP=0x66, SONG=0x67, CODEENDE=ZPB << 8)
 SLOT = 2  # first card
 SONGS = {True: "sternenflug", False: "sternenflug 8 voices"}
 # Left out, no room: these ALF songs are on STERNENPLUS.DSK
@@ -68,7 +68,7 @@ def speicher(song, doppelt):
         k = "LMR".index(x)
         smp.append((0xC080 + 16 * (SLOT + k), benutzt[k]))
         benutzt[k] += 1
-    smp += [(0x02F0, 0)] * (3 - len(smp))
+    smp += [(0x02F0, 0)] * (dk.K - len(smp))
     kanal = [(k, c) for k in range(3) for c in range(benutzt[k], 3)]
     port = []
     for x in s.stereo:
@@ -103,20 +103,18 @@ def speicher(song, doppelt):
         H[a >> 8][a & 255] = v
 
     for x in "AB":
-        poke(sym["QN" + x] + 1, 2 * (3 + len(port)))
-        if len(port) > 6:
-            poke(sym["EV" + x] + 1, sym["HF" + x] & 255)
-            poke(sym["EV" + x] + 2, sym["HF" + x] >> 8)
+        poke(sym["QN" + x] + 1, 2 * (dk.K + len(port)))
     for v, p in enumerate(port):
-        poke(sym[f"PV{v}"] + 1, p)
-        poke(sym[f"PV{v}"] + 2, 0xC0)
+        for x in "AB":
+            poke(sym[f"PV{v}{x}"] + 1, p)
+            poke(sym[f"PV{v}{x}"] + 2, 0xC0)
         poke(dk.PRV + 2 * v, p)
         poke(dk.PRT + 2 * v, p + 4)
-    for v in range(9):
+    for v in range(dk.STIMMEN):
         poke(dk.TIM + 2 * v, 1)
-    for n in range(3):
+    for n in range(dk.K):
         poke(dk.DACT + 2 * n, 2 * n)
-    for n, x in enumerate((108, 108, 107, 108, 108, 107, 108, 108, 107, 108)):
+    for n, x in enumerate((125, 125, 124, 125, 124, 125, 124, 125, 124, 125)):
         poke(dk.SEK + n, x)
     # song data: addresses count from their start
     D = bytearray(s.daten)
@@ -126,8 +124,8 @@ def speicher(song, doppelt):
     setze(LAGE["SONG"], D)
     # zero page of the engine from ORDL on
     zp = bytearray(90)
-    zp[: 2 * (3 + len(port))] = D[0x502 : 0x502 + 2 * (3 + len(port))]
-    for n in range(12):
+    zp[: 2 * (dk.K + len(port))] = D[0x502 : 0x502 + 2 * (dk.K + len(port))]
+    for n in range(dk.K + dk.STIMMEN):
         zp[dk.PTL - dk.ORDL + 2 * n + 1] = LAGE["SIL"]
         zp[dk.CNT - dk.ORDL + 2 * n] = 1
     setze(ZPB, zp)

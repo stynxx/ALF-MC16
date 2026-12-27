@@ -13,7 +13,7 @@ documentation use it as well. Documentation: [Document 5](../Dokumentation/5%20C
 | `prodos.py`, `prodisk.py` | library: ProDOS volumes, and songs on them |
 | `midifile.py` | library: reads and writes MIDI files |
 | `tracker.py` | library: reads MOD, S3M, XM and OctaMED files and plays them tick by tick |
-| `mp8song.py` | library: the song format MC16SONG7, writes and reads song files |
+| `mp8song.py` | library: the song format MC16SONG8, writes and reads song files |
 | `vme.py` | library: songs as notes for VMM Editor, files `.VME` |
 | `midi2alf.py` | library: notes, voices, ALF songs from MIDI |
 | `alf.py`, `alfdrums.py` | library: ALF format, model of the original player, drums |

@@ -1,4 +1,4 @@
-VMM Disk Studio 4.0 and VMM Editor 2.0       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 4.1 and VMM Editor 2.1       (2026) VMM - Vintage Micro Music
 ==========
 Earlier names: MC16 Disk Studio, VMM Studio.
 For macOS, Windows and Linux.
@@ -90,7 +90,7 @@ use them unchanged.
 Song and samples are always one compressed file. The list shows the kind of
 each file as the player does: MP8 with 48K or 64K (the smallest memory that is
 enough), or ALF for original ALF songs. Songs marked "earlier format" are from
-versions before MP8.MC 2.0. The present player does not play them: convert the
+versions before MP8.MC 2.1. The present player does not play them: convert the
 music file again. The earlier player and programs are in the folder "Archiv"
 of the project.
 
@@ -112,12 +112,14 @@ Open a file or drop it on the window:
     instrument gets one smoothed envelope.
   - .VME: your work in the format of the editor. Save in this format to
     continue later. Files from version 1.2 on can be read.
-  - .bin: finished songs for MP8.MC from version 2.0 on. They contain the notes,
+  - .bin: finished songs for MP8.MC from version 2.1 on. They contain the notes,
     instruments and samples, but not the names of the instruments.
 
 Every voice is a lane, every bar a note. It shows the name of the tone, the
 instrument and the volume; "~" means that the tone changes within the note (arpeggio,
-slide). The sample tracks are below.
+slide). The sample tracks are below, at most two. The import puts them on the
+left and on the right; click L, M or R at the beginning of a track to move it to
+another card. Older files with three sample tracks get two when they are opened.
   Click          select; with Shift several; from empty space draw a frame
   Drag           move, also to another voice; at the right end: length
   Double click   into empty space: new note, on a note: hear it
@@ -158,7 +160,7 @@ Loading your own WAV files and editing samples will come in a later version.
 
 4. Good to know
 ---------------
-- "memory 80 of 154" is the number of memory pages the song needs on the
+- "memory 80 of 177" is the number of memory pages the song needs on the
   Apple II. Songs that are too long are shortened, and the program says so.
 - There are two players: MP8.MC plays songs with samples, AMP
   plays original ALF songs. A new disk gets those that your songs need. You

@@ -72,7 +72,7 @@ class ProDiskette:
             elif e.typ == prodos.BIN and e.art in (1, 2):
                 k = s.v.block(s.v._bloecke(e)[0][0])
                 if mw.ist_song(k):
-                    n = mw.songname(k[31:61].decode("ascii", "replace").rstrip(), mp8song.KLASSEN[k[9]])
+                    n = mw.songname(k[mp8song.TITEL : mp8song.TITEL + 30].decode("ascii", "replace").rstrip(), mp8song.KLASSEN[k[9]])
                 elif k[:8] == b"MC16SONG":  # earlier format, cannot be played any more
                     n = "SONG " + e.name
             if n in da:  # two files with the same title
@@ -144,9 +144,10 @@ class ProDiskette:
             titel, t, daten = n[2:], prodos.INT, daten[2:]
         elif m:
             if not mw.ist_song(daten):
-                raise Fehler("Kein Song fuer MP8.MC ab Version 2")
+                raise Fehler("Kein Song fuer MP8.MC ab Version 2.1")
             titel = m[2] + (f".{m[1]}" if m[1] else "")
-            daten = daten[4:35] + m[2][:30].ljust(30).encode("ascii") + daten[65:]
+            k = 4 + mp8song.TITEL
+            daten = daten[4:k] + m[2][:30].ljust(30).encode("ascii") + daten[k + 30 :]
         else:
             titel = n
         with s.v.ganz():

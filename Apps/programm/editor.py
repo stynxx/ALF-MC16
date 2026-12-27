@@ -36,7 +36,7 @@ from spuren import Spuren, farbe
 from texte import meldung, tr
 from vme import Fehler, Instrument, Note, Schlag
 
-VERSION = "2.0"
+VERSION = "2.1"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 SYSTEME = (48, 64)
 MAX_ALT = 200  # steps of undo
@@ -467,7 +467,7 @@ class Fenster(QMainWindow):
         except Fehler:
             raise
         except Exception:  # not a song
-            raise Fehler("Kein Song fuer MP8.MC ab Version 2") from None
+            raise Fehler("Kein Song fuer MP8.MC ab Version 2.1") from None
 
     def importiere(s, p):
         """settings of the import, then the converter in a process of its own"""
@@ -1071,9 +1071,9 @@ class Fenster(QMainWindow):
 
     def spur_dazu(s, art):
         x = s.song
-        if len(x.stereo) + len(x.spuren) >= 3 * x.karten or art == "k" and len(x.spuren) >= x.karten:
+        if len(x.stereo) + len(x.spuren) >= 3 * x.karten or art == "k" and len(x.spuren) >= min(vme.mp8song.SPUREN, x.karten):
             return s.hinweis(tr("voll_spuren", n=x.karten))
-        L = "MLR" if x.karten == 3 else vme.mk.SEITEN[x.karten]
+        L = vme.mk.SEITEN[x.karten] if art == "v" else vme.mk.SEITEN[min(2, x.karten)]  # samples left and right
         f = x.stereo if art == "v" else x.spuren
         neu = min(L, key=f.count)
         s.aendere(lambda y: (y.stereo if art == "v" else y.spuren).append(neu))

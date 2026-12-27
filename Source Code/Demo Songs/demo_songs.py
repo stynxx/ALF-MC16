@@ -1,9 +1,9 @@
 # (2026) VMM - Vintage Micro Music
 """The demo songs of the player disks. They are files of VMM Editor in this folder and can be changed with it.
 
-  sternenflug.vme              "star flight", original piece in the style of an Amiga MOD: 6 voices, 3 sample tracks
+  sternenflug.vme              "star flight", original piece in the style of an Amiga MOD: 7 voices, 2 sample tracks
   sternenflug 8 voices.vme     the same for 48K: 8 voices, one sample track
-  drei samples.vme             "three samples": drums, bass and piano chords on the three DACs of one card
+  zwei samples.vme             "two samples": drums and piano chords on two DACs, bass as square wave; needs only one card
 
 Documentation: "2 MC16 Song and Sample Format.pdf"; "5 Converters and Tools.pdf", section 13
 """
@@ -25,7 +25,7 @@ def lied(name, system=64):
 
 def all_files():
     """{name on the disk: content} of the songs on MP8.dsk"""
-    return dict(lied(n) for n in ("sternenflug", "drei samples"))
+    return dict(lied(n) for n in ("sternenflug", "zwei samples"))
 
 
 if __name__ == "__main__":

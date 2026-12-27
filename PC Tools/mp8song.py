@@ -1,5 +1,5 @@
 # (2026) VMM - Vintage Micro Music
-"""The song format of the player MP8.MC (MC16SONG7): note lists, instruments with envelopes, and samples in one compressed file.
+"""The song format of the player MP8.MC (MC16SONG8): note lists, instruments with envelopes, and samples in one compressed file.
 
 Documentation: "2 MC16 Song and Sample Format.pdf"
   file, song data                 section 3
@@ -18,24 +18,25 @@ import struct
 from dos33 import Fehler
 
 CPU = 1020484
-TAKTE = 74
+TAKTE = 64  # cycles of the processor for one sample value
 RATE = CPU / TAKTE
 UHR = 1782000
 PEGEL = [2 ** (v // 32) * (v % 32 + 33) - 33 for v in range(256)]
 AMP = [p / PEGEL[255] for p in PEGEL]  # volume byte of the card -> amplitude 0-1
 
-NAME = b"MC16SONG7"
-KOPF = 77  # length of the header
+NAME = b"MC16SONG8"
+KOPF = 76  # length of the header
+TITEL = 30  # place of the title in the header, 30 characters
 TICK = 128 / RATE  # seconds: the unit of all durations
 DB = 0.4  # loudness: one step of a level in decibels
 LEISE = 127  # sums of level and loudness up to this one are silent
 RUHE, NOTE = 8, 9  # codes in the note lists: rest, first tone or sample
 INSTR, LAUT, LAGE, ENDE = 1, 3, 4, 0  # instrument, loudness, position in the envelope tables, end of the section
 BINDUNG = 128  # added to a duration: the tone changes, the envelope goes on
-SPUREN = 3  # the first tracks play samples, the others are voices
+SPUREN = 2  # the first tracks play samples, the others are voices
 KLASSEN = (48, 64)  # memory classes 0 and 1
 # Pages for song data and samples: (main memory, language card), see build_player.py
-SPEICHER = {48: (101, 0), 64: (121, 33)}
+SPEICHER = {48: (124, 0), 64: (144, 33)}
 
 
 def code(a):
@@ -141,7 +142,7 @@ class ZuGross(Fehler):
 
 
 class Huellen:
-    """The tables NEX, LEV and DUR: every envelope is a chain. Position p has the level lev[p] for dur[p] steps of 18.6 ms, then nex[p]
+    """The tables NEX, LEV and DUR: every envelope is a chain. Position p has the level lev[p] for dur[p] ticks, then nex[p]
     follows; the last one points to itself. Chains with the same end share it. Position 0 is silence"""
 
     def __init__(s):
@@ -201,10 +202,6 @@ class Ereignis:
     def __init__(s, ton=RUHE, ins=None, laut=None, bindung=False):
         s.ton, s.ins, s.laut, s.lage, s.bindung = ton, ins, laut, None, bindung
 
-    def aufwand(s):
-        """Time slots that the player needs, about"""
-        return 14 if s.ton == RUHE else 26 if s.bindung else 36
-
 
 def teilertabelle(D):
     """At most 247 different tones: (tone -> code, divisors); very similar ones are put together"""
@@ -222,25 +219,25 @@ def teilertabelle(D):
     return {d: NOTE + i for i, g in enumerate(G) for d in g}, [round(math.exp(sum(map(math.log, g)) / len(g))) for g in G]
 
 
-def _stimmen(s, tk, H, zusatz, stufung):
-    """Voices of a song: ([{tick: Ereignis}], divisors)"""
+def _stimmen(s, tk, H, zusatz, stufung, dauer):
+    """Voices of a song: ([{tick: Ereignis}], divisors). stufung, dauer: the envelopes have steps of so many levels and ticks"""
     fein = lambda a: 127 - stufung * round((127 - einheit(a)) / stufung) if einheit(a) else 0
     E = [{} for _ in s.stereo]
     gilt = lambda n: zusatz or not s.instr[n.q].x
-    schritt = 2 * TICK * 1e6  # every voice gets a new level with every second tick
+    schritt = TICK * 1e6  # every voice gets a new level with every tick
     nr, teiler = teilertabelle({d for n in s.noten if gilt(n) for _, d in n.ton})
     pos = {}
     for q, kurve in sorted({(n.q, bool(s.kenn.get(n.v))) for n in s.noten if gilt(n)}):  # a volume curve is heard at the next entry
         i = s.instr[q]
-        pos[q, kurve] = H.lege([fein(i.pegel(k * schritt) / 1000) for k in range(math.ceil(i.h[-1][0] / schritt) + 1)], 4 if kurve else 255)
+        pos[q, kurve] = H.lege([fein(i.pegel(k * dauer * schritt) / 1000) for k in range(math.ceil(i.h[-1][0] / schritt / dauer) + 1) for _ in range(dauer)], 8 if kurve else 255)
 
     def ausklang(i, ab, d):
         """Position of a table that fades from the level at time ab to silence at d"""
         a = i.pegel(ab) / 1000
         g = 3 + stufung  # start on a coarser grid: fewer different tables
         a = 10 ** (-(127 - g * round(einheit(a) / g)) * DB / 20) if einheit(a) < 125 else 1
-        n = max(1, round((d - ab) / schritt))
-        return H.lege([max(0, fein(a * (1 - (k + 0.5) / n))) for k in range(n)] + [0])
+        n = max(1, round((d - ab) / schritt / 2))  # two ticks for each level: half as many entries, and nobody hears the difference
+        return H.lege([max(0, fein(a * (1 - (k + 0.5) / n))) for k in range(n) for _ in (0, 1)] + [0])
 
     for v, N in enumerate(s.stimmen()):
         N = [(n, e) for n, e in N if gilt(n) and e > n.t]
@@ -284,31 +281,6 @@ def _stimmen(s, tk, H, zusatz, stufung):
     return E, teiler
 
 
-def _entzerre(E):
-    """The player starts one tone after the other, about 2 ms each. Where many things happen at the same tick, the fades and half of the
-    tones move to the tick before: then no tone is much too late"""
-
-    def frueher(L, y):
-        if not y or y - 1 in L:
-            return 0
-        L[y - 1] = L.pop(y)
-        return 1
-
-    for y in sorted({y for L in E for y in L}):
-        M = [L for L in E if y in L]
-        if sum(L[y].aufwand() for L in M) <= 72:
-            continue
-        for L in M:
-            if L[y].ton == RUHE:
-                frueher(L, y)
-        M = [L for L in M if y in L and L[y].ton != RUHE]
-        n = 0
-        for L in reversed(M):
-            if n >= len(M) // 2:
-                break
-            n += frueher(L, y)
-
-
 def _abschnitt(L, zeiten, a, b):
     """Entries of one track from tick a to b. Instrument and loudness are repeated at the start, so that a section can follow any other"""
     B = bytearray()
@@ -332,7 +304,8 @@ def _abschnitt(L, zeiten, a, b):
         while d > 127:
             d -= 127
             B += bytes([RUHE, min(d, 127)])
-    return bytes(B + bytes([ENDE]))
+    B.append(ENDE)
+    return bytes(B + bytes(len(B) % 2))  # entries begin at even addresses
 
 
 def notendaten(s, nummer, zusatz=True, ende=None):
@@ -342,21 +315,20 @@ def notendaten(s, nummer, zusatz=True, ende=None):
     tk = Raster(s.teile, ende)
     schlaege = [x for x in s.schlaege if x.t < ende]
     if len(s.stereo) > 9 or len(s.spuren) > SPUREN or set(s.stereo + s.spuren) - set("LMR"):
-        raise Fehler("Hoechstens 9 Stimmen und 3 Sample-Spuren")
-    for stufung in (2, 3, 4, 5, 6):  # coarser levels if there are too many different envelopes
+        raise Fehler("Hoechstens 9 Stimmen und 2 Sample-Spuren")
+    for stufung, dauer in ((2, 1), (3, 1), (3, 2), (4, 2), (5, 2), (6, 2), (6, 4)):  # coarser levels and times if there are too many different envelopes
         H = Huellen()
         try:
-            stimmen, teiler = _stimmen(s, tk, H, zusatz, stufung)
+            stimmen, teiler = _stimmen(s, tk, H, zusatz, stufung, dauer)
             break
         except ZuGross:
-            if stufung == 6:
+            if dauer == 4:
                 raise
     spuren = [{} for _ in range(SPUREN)]
     # A sample starts at the pointer change after its entry. The most important track comes last: with fewer cards several tracks
     # share a DAC, and if they start together, the last one is heard
     for x in schlaege:
         spuren[len(s.spuren) - 1 - x.k][max(0, tk(x.t) - 1)] = Ereignis(NOTE + nummer[x.q])
-    _entzerre(stimmen)
     # ---- note lists: for every track the division into sections that needs least memory
     schon, folgen = {}, []
     for nr, L in enumerate(spuren + stimmen):
@@ -364,7 +336,7 @@ def notendaten(s, nummer, zusatz=True, ende=None):
         best = None
         for g in tk.wahl:
             g = [tk(x) for x in g]
-            for k, vor in ((1, 1), (1, 0), (2, 1), (2, 0), (4, 1), (4, 0)):  # vor: one tick earlier, because entries may have moved
+            for k, vor in ((1, 1), (1, 0), (2, 1), (2, 0), (4, 1), (4, 0)):  # vor: one tick earlier, for the starts of samples
                 G = sorted({max(0, x - vor) for x in g[::k] if x < tk.ende} | {tk.ende})
                 T = [_abschnitt(L, zeiten, a, b) for a, b in zip(G, G[1:])]
                 n = sum(len(x) for x in set(T) - set(schon)) + 2 * len(T)
@@ -416,7 +388,7 @@ def datei(s, D, ticks, samples, system=None):
         raise Fehler("Titel und Beschreibung: nur Grossbuchstaben, Ziffern und Satzzeichen")
     sek = int(ticks * TICK)
     seite = lambda S, n: bytes("LMR".index(x) for x in S).ljust(n, b"\0")
-    kopf = NAME + bytes([KLASSEN.index(klasse), len(s.stereo), len(s.spuren)]) + seite(s.stereo, 9) + seite(s.spuren[::-1], 3)
+    kopf = NAME + bytes([KLASSEN.index(klasse), len(s.stereo), len(s.spuren)]) + seite(s.stereo, 9) + seite(s.spuren[::-1], SPUREN)
     kopf += b"%d:%02d" % (min(9, sek // 60), sek % 60) + bytes([seiten, len(klang), bool(text)]) + titel.encode() + bytes(lang).ljust(16, b"\0")
     assert len(kopf) == KOPF
     return dos(kopf + druecke(b"", D) + bytes(ord(c) | 128 for z in text for c in z) + b"".join(druecke(b"", x) for x in klang))
@@ -439,7 +411,7 @@ class Datei:
     voices with the most important one first, sample tracks with the most important one last"""
 
     def ereignisse(s, nr):
-        """Entries of track nr (0-2 samples, from 3 on voices) in playing order: (tick, code, value); code INSTR, LAUT, LAGE, or
+        """Entries of track nr (0 and 1 samples, from 2 on voices) in playing order: (tick, code, value); code INSTR, LAUT, LAGE, or
         the code of a rest, tone or sample with its duration, where BINDUNG may be added"""
         D, t = s.daten, 0
         wort = lambda p: D[p] | D[p + 1] << 8
@@ -475,13 +447,11 @@ class Datei:
             warte = 1
             alt = None
             for t in range(s.ende):
-                neu = False
-                if t % 2 == (v in (3, 4, 5, 7)):  # copy A of the engine serves the voices 0-2, 6 and 8, copy B the others
-                    warte -= 1
-                    if not warte:
-                        lage = s.nex[lage]
-                        warte = s.dur[lage]
-                        neu = True
+                warte -= 1  # at the start of every tick: the envelopes
+                neu = not warte
+                if neu:
+                    lage = s.nex[lage]
+                    warte = s.dur[lage]
                 for c, w in E.get(t, ()):
                     if c == INSTR:
                         ins = w
@@ -504,21 +474,21 @@ class Datei:
 def lies(f):
     f = f[4:] if f[4:13] == NAME else f
     if f[:9] != NAME:
-        raise Fehler("Kein Song fuer MP8.MC ab Version 2" + (" (frueheres Format)" if f[:8] == b"MC16SONG" or f[4:12] == b"MC16SONG" else ""))
+        raise Fehler("Kein Song fuer MP8.MC ab Version 2.1" + (" (frueheres Format)" if f[:8] == b"MC16SONG" or f[4:12] == b"MC16SONG" else ""))
     s = Datei()
     s.system = KLASSEN[f[9]]
     s.stereo = "".join("LMR"[x] for x in f[12 : 12 + f[10]])
     s.spuren = "".join("LMR"[x] for x in f[21 : 21 + f[11]])
-    s.zeit = f[24:28].decode("ascii")
-    s.seiten = f[28]
-    s.titel = f[31:61].decode("ascii").rstrip()
-    s.daten, i = loese(b"", f, KOPF, 256 * f[28])
+    s.zeit = f[23:27].decode("ascii")
+    s.seiten = f[27]
+    s.titel = f[TITEL : TITEL + 30].decode("ascii").rstrip()
+    s.daten, i = loese(b"", f, KOPF, 256 * f[27])
     s.text = []
-    if f[30]:
+    if f[29]:
         s.text = [bytes(c & 127 for c in f[j : j + 40]).decode("ascii").rstrip() for j in range(i, i + 160, 40)]
         i += 160
     s.samples = []
-    for n in f[61 : 61 + f[29]]:
+    for n in f[60 : 60 + f[28]]:
         b, i = loese(b"", f, i, 256 * n)
         s.samples.append(bytes(b))
     s.nex, s.lev, s.dur = s.daten[:256], s.daten[256:512], s.daten[512:768]

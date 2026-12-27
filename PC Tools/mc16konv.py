@@ -57,7 +57,7 @@ import mc16werkzeug as mw
 import tracker
 from mc16werkzeug import Fehler, teiler
 import mp8song
-from mp8song import PEGEL, RATE, UHR, code
+from mp8song import PEGEL, RATE, SPUREN, UHR, code
 from midifile import frequenz
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -138,11 +138,8 @@ def stimmen_frei(st):
 
 
 def seiten_verteilen(st, wunsch):
-    """Map wanted sides (0 left .. 1 right) to the cards; three cards get equal numbers of voices, if possible"""
-    if st.karten == 3:
-        frei = dict.fromkeys("LMR", 2 if len(st.spuren) == 3 else 3)
-    else:
-        frei = {c: 3 - st.spuren.count(c) for c in SEITEN[st.karten]}
+    """Map wanted sides (0 left .. 1 right) to the channels that are free on the cards"""
+    frei = {c: 3 - st.spuren.count(c) for c in SEITEN[st.karten]}
     out = []
     for w in wunsch:
         c = min((c for c in frei if frei[c]), key=lambda c: abs({"L": 0.15, "M": 0.5, "R": 0.85}[c] - w))
@@ -168,7 +165,7 @@ def lib(name):
     return open(p, "rb").read()
 
 
-# ---------------- Drums: General MIDI key -> (sample, track); track 0 middle, 1 left, 2 right (Document 5, table 2) ----------------
+# ---------------- Drums: General MIDI key -> (sample, wanted side); 0 middle, 1 left, 2 right (Document 5, table 2) ----------------
 TROMMEL = {
     35: ("BASSDRUM", 0),
     36: ("BASSDRUM", 0),
@@ -199,78 +196,149 @@ TROMMEL = {
 }
 
 
-def trommeln_zusammen(st, namen):
-    """One track for each card: with one card everything, with two cards the hi-hats and cymbals have their own track.
-    Simultaneous strokes become one of the ready-made mixtures, or the more important one is played."""
-    ord_ = list(dict.fromkeys(x[0] for x in TROMMEL.values()))
-    spur = lambda sp: 1 if st.karten == 2 and sp == 2 else 0
-    G = defaultdict(list)
-    for t, sp, n in st.spiel:
-        G[t, spur(sp)].append(n)
-    alt = {}  # track -> (time, sample)
-    out = []
-    verl = 0
-    for (t, sp), N in sorted(G.items()):
-        N.sort(key=ord_.index)
-        n = N[0]
-        rest = len(N) - 1
-        if rest and N[0] in ("BASSDRUM", "SNARE") and "HIHAT" in N:
-            n += "+HIHAT"
-            rest -= 1
-        verl += rest
-        if n == "HIHAT" and sp in alt and alt[sp][1] != "HIHAT" and t - alt[sp][0] < 0.09:
-            verl += 1  # would cut off the stroke before
+def huelle_db(x):
+    """Course of the level of a sample: loudness of every block of 128 values, 0 where it cannot be heard any more"""
+    h = [math.sqrt(sum(y * y for y in x[a : a + 128]) / len(x[a : a + 128])) for a in range(0, len(x), 128)]
+    while len(h) > 1 and h[-1] < 0.03 * max(h):
+        h.pop()
+    return h
+
+
+def verteile(schlaege, klang, wunsch, spuren):
+    """Give every stroke the sample track where it disturbs least (Document 5, section 5). Returns (strokes (time, track, sound), side
+    that the sounds of each track want, number of strokes left out, number that go to the other track).
+
+    schlaege: (time, sound, strength, seconds until the source stops the sound); klang: {sound: (level of every block from huelle_db(),
+    importance)}; wunsch: {sound: wanted side 0 left .. 1 right}
+
+    1. Every sound has a home track. Sounds that often sound together get different ones.
+    2. A stroke goes to the other track only if its own one still sounds clearly and the other one is quieter.
+    3. If both are busy, the stroke replaces the sound that has faded most. If the new one is much weaker than that, it is left out.
+    The result depends only on what sounds at the moment, so equal bars get equal tracks and are stored once."""
+    B = 128 / RATE
+    schlaege = sorted(schlaege, key=lambda x: (round(x[0] / 0.008), -x[2] * klang[x[1]][1], str(x[1])))
+    zahl = Counter(x[1] for x in schlaege)
+    dauer = lambda k, d: min(d, len(klang[k][0]) * B)
+    # ---- 1: how much of the weaker sound would be lost if two sounds had the same track
+    stoert = Counter()
+    offen = []
+    for t, k, a, d in schlaege:
+        offen = [x for x in offen if x[0] > t + 0.004]
+        for bis, q, b in offen:
+            if q != k:
+                stoert[frozenset((k, q))] += min(a * klang[k][1], b * klang[q][1])
+        offen.append((t + dauer(k, d), k, a))
+    folge = sorted(zahl, key=lambda k: (-sum(w for p, w in stoert.items() if k in p), -zahl[k], str(k)))
+    heim = {}
+    last = [0] * spuren
+    kosten = lambda k, j: sum(stoert[frozenset((k, q))] for q, i in heim.items() if i == j and q != k)
+    for k in folge:
+        heim[k] = min(range(spuren), key=lambda j: (kosten(k, j), last[j]))
+        last[heim[k]] += zahl[k]
+    besser = spuren > 1
+    while besser:
+        besser = False
+        for k in folge:
+            j = min(range(spuren), key=lambda j: (round(kosten(k, j), 6), j != heim[k]))
+            if j != heim[k]:
+                heim[k] = j
+                besser = True
+    # ---- 2 and 3
+    spielt = [None] * spuren  # (start, sound, strength, end)
+    aus = []
+    weg = wechsel = 0
+    zuletzt = [-1.0] * spuren
+    for t, k, a, d in schlaege:
+        kraft = a * klang[k][1] * max(klang[k][0])
+
+        def pegel(j):
+            """Loudness of what still sounds on track j"""
+            x = spielt[j]
+            if not x or x[3] <= t + 0.004 or (x[1] == k and t > x[0] + 0.02):
+                return 0
+            h = klang[x[1]][0]
+            return x[2] * klang[x[1]][1] * h[min(len(h) - 1, int((t - x[0]) / B))]
+
+        h = heim[k]
+        frei = [j for j in range(spuren) if abs(zuletzt[j] - t) > 0.008]  # one start per tick
+        if not frei:
+            weg += 1
             continue
-        alt[sp] = (t, n)
-        out.append((t, sp, n))
-    st.spiel = out
-    namen[:] = sorted({n for _, _, n in out})
-    return verl
+        j = h if h in frei and pegel(h) < 0.4 * kraft else min(frei, key=lambda j: (pegel(j), j != h))  # a new stroke covers a faint rest
+        if pegel(j) > 1.5 * kraft:
+            weg += 1
+            continue
+        wechsel += j != h
+        spielt[j] = (t, k, a, t + dauer(k, d))
+        zuletzt[j] = t
+        aus.append((t, j, k))
+    seite = []
+    for j in range(spuren):
+        L = [(wunsch[k], zahl[k]) for k in heim if heim[k] == j]
+        seite.append(sum(a * n for a, n in L) / sum(n for _, n in L) if L else 0.5)
+    return aus, seite, weg, wechsel
+
+
+def spuren_legen(st, schlaege, klang, wunsch, spuren):
+    """Distribute the strokes and set the sides of the tracks: left and right, with one card the middle"""
+    aus, seite, weg, wechsel = verteile(schlaege, klang, wunsch, spuren)
+    genutzt = sorted({j for _, j, _ in aus}, key=lambda j: j)
+    if len(genutzt) == 2 and seite[genutzt[0]] > seite[genutzt[1]]:
+        genutzt.reverse()
+    st.spuren = "LR" if len(genutzt) == 2 else "" if not genutzt else "M" if st.karten != 2 else "L"
+    if weg:
+        st.info.append(f"{weg} Schlaege weggelassen, weil beide Sample-Spuren mit wichtigeren belegt sind" if spuren > 1 else f"{weg} Schlaege weggelassen, weil die Sample-Spur belegt ist")
+    # the most important track first: the one with the strongest strokes
+    kraft = Counter()
+    for t, j, k in aus:
+        kraft[j] += klang[k][1] * max(klang[k][0])
+    o = sorted(genutzt, key=lambda j: -kraft[j])
+    st.spuren = "".join(st.spuren[genutzt.index(j)] for j in o)
+    return [(t, o.index(j), k) for t, j, k in aus]
+
+
+def trommeln_zusammen(H, ord_):
+    """One card, one track: simultaneous strokes become one of the ready-made mixtures"""
+    G = defaultdict(list)
+    for t, n, sp, a in H:
+        G[round(t / 0.008)].append((t, n, sp, a))
+    out = []
+    for _, L in sorted(G.items()):
+        N = {x[1]: x for x in sorted(L, key=lambda x: x[3])}
+        for n in ("BASSDRUM", "SNARE"):
+            if n in N and "HIHAT" in N:
+                t, _, sp, a = N.pop(n)
+                del N["HIHAT"]
+                N[n + "+HIHAT"] = (t, n + "+HIHAT", sp, a)
+        out += N.values()
+    return out
+
+
+WICHTIG = {"BASSDRUM": 1.6, "SNARE": 1.6, "BASSDRUM+HIHAT": 1.6, "SNARE+HIHAT": 1.6, "HIHAT": 0.6}  # importance of the drums, others 1
 
 
 def trommeln(st, schlaege):
     """schlaege: strokes as (seconds, key, strength 0..1)"""
     weg = Counter()
-    namen = []
     H = []
     ord_ = list(dict.fromkeys(x[0] for x in TROMMEL.values()))
-    alle = sorted({TROMMEL[k][1] for _, k, a in schlaege if k in TROMMEL})
-    verl = 0
     for t, k, a in sorted(schlaege):
         if a < 0.03:
             continue
         if k not in TROMMEL:
             weg[k] += 1
         else:
-            H.append((t,) + TROMMEL[k])
-    i = 0
-    while i < len(H):  # spread simultaneous strokes over free tracks
-        j = i
-        while j < len(H) and H[j][0] < H[i][0] + 0.008:
-            j += 1
-        belegt = {}
-        G = sorted(set((n, sp) for _, n, sp in H[i:j]), key=lambda x: ord_.index(x[0]))
-        for n, sp in G:
-            if sp in belegt:
-                sp = next((q for q in alle if q not in belegt and q not in [x[1] for x in G]), None)
-            if sp is None:
-                verl += 1
-                continue
-            belegt[sp] = n
-            if n not in namen:
-                namen.append(n)
-            st.spiel.append((H[i][0], sp, n))
-        i = j
-    if st.karten < 3 and st.spiel:
-        verl += trommeln_zusammen(st, namen)
-    if verl:
-        st.info.append(f"{verl} gleichzeitige Schlaege ohne freie Spur weggelassen")
-    namen.sort(key=lambda n: (ord_.index(n.split("+")[0]), n))
-    genutzt = sorted({x[1] for x in st.spiel})
-    st.spuren = "".join(("MLR" if st.karten == 3 else SEITEN[st.karten])[i] for i in genutzt)
-    st.samples = namen
-    st.spiel = [(t, genutzt.index(sp), namen.index(n)) for t, sp, n in st.spiel]
-    st.daten = {n: lib(n) for n in namen}
+            H.append((t,) + TROMMEL[k] + (a,))
+    H = list({(round(t / 0.008), n): (t, n, sp, a) for t, n, sp, a in H}.values())
+    if st.karten == 1:
+        H = trommeln_zusammen(H, ord_)
+    st.daten = {n: lib(n) for n in {x[1] for x in H}}
+    klang = {n: (huelle_db([-PEGEL[v] if v & 1 else PEGEL[v] for v in mw.sample_lesen(b)]), WICHTIG.get(n, 1)) for n, b in st.daten.items()}
+    wunsch = {n: (0.5, 0.15, 0.85)[sp] for _, n, sp, _ in H}
+    aus = spuren_legen(st, [(t, n, 1, 9) for t, n, _, _ in H], klang, wunsch, min(SPUREN, st.karten))
+    st.samples = sorted({n for _, _, n in aus}, key=lambda n: (ord_.index(n.split("+")[0]), n))
+    st.daten = {n: st.daten[n] for n in st.samples}
+    st.spiel = [(t, sp, st.samples.index(n)) for t, sp, n in aus]
     if weg:
         st.info.append(
             f'{sum(weg.values())} Schlaege ohne passendes Sample weggelassen (Tasten {", ".join(map(str,sorted(weg)))})'
@@ -1012,51 +1080,20 @@ def aus_mod(pfad, o):
         x, g = roh[k]
         st.daten[st.samples[n]] = mw.sample_datei(kodiere(x, g))
 
-    # ---- Sample tracks: channels with the most strokes get fixed tracks ----
-    heim = {c: j for j, (c, _) in enumerate(Counter(s[1] for s in schlaege if s[2] in nr).most_common(st.karten))}
-    spk = [0.0] * st.karten
-    verl = 0
-    if st.karten < 3:  # few tracks: the loudest of simultaneous strokes, and a weak one never cuts off a strong one
-        kraft = {k: sum(wert[k][:6]) / zahl[k] ** (0.6 if fein else 0.4) for k in nr}
-        G = defaultdict(list)
-        for x in schlaege:
-            if x[2] in nr:
-                G[round(x[0] / 0.015)].append(x)
-        alt = [(-9.0, 0.0)] * st.karten
-        for _, L in sorted(G.items()):
-            frei = set(range(st.karten))
-            for t, c, k, *_ in sorted(L, key=lambda x: -kraft[x[2]]):
-                j = min(frei, key=lambda j: (alt[j][0] > t - 0.12 and alt[j][1] > 1.5 * kraft[k], heim.get(c) != j, alt[j][0]), default=None)
-                if j is None or (alt[j][0] > t - 0.12 and alt[j][1] > 1.5 * kraft[k]):
-                    verl += 1
-                    continue
-                frei.discard(j)
-                alt[j] = (t, kraft[k])
-                st.spiel.append((t, j, nr[k]))
-        schlaege = []
-    for t, c, k, _, v, r in sorted(schlaege, key=lambda s: (s[0], heim.get(s[1], 9))):
-        if k not in nr:
-            continue
-        j = heim.get(c)
-        if j is None:
-            j = min(range(3), key=lambda j: spk[j])
-            if spk[j] > t + 0.01:
-                verl += 1
-                continue
-        spk[j] = t + len(roh[k][0]) / RATE
-        st.spiel.append((t, j, nr[k]))
-    if verl:
-        st.info.append(f"{verl} Samples ohne freie Spur weggelassen")
-    T = max([j for _, j, _ in st.spiel], default=-1) + 1
+    # ---- Sample tracks ----
     pan = lambda c: M["pan"][c]
-    pl = [""] * T
-    frei = SEITEN[st.karten]
-    for c, j in sorted(heim.items(), key=lambda x: x[1]):
-        if j < T:
-            q = min(frei, key=lambda s: abs({"L": 0.15, "M": 0.5, "R": 0.85}[s] - pan(c)))
-            frei = frei.replace(q, "")
-            pl[j] = q
-    st.spuren = "".join(x or frei[0] for x in pl)
+    g_ = Counter()
+    wunsch = Counter()
+    for t, c, k, d, v, r in schlaege:
+        if k in nr:
+            g_[k] += 1
+            wunsch[k] += pan(c)
+    # the values of a sample already contain its loudness: roh[k] = (values, value that is the full level)
+    klang_ = {k: (huelle_db([y / roh[k][1] for y in roh[k][0]]), 1.6 if k[0] == "mix" else 1.0) for k in g_}
+    st.spiel = [
+        (t, j, nr[k])
+        for t, j, k in spuren_legen(st, [(t, k, 1, d) for t, c, k, d, v, r in schlaege if k in nr], klang_, {k: wunsch[k] / n for k, n in g_.items()}, min(SPUREN, st.karten))
+    ]
     # ---- Square-wave voices: one per channel ----
     nv = min(M["kan"], stimmen_frei(st))
     # Chord samples: voices that no channel needs play the other chord tones (at most two per channel)

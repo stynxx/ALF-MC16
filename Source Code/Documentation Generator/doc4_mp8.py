@@ -10,7 +10,7 @@ d = Doc(
     4,
 )
 d.p(
-    "Two programs for the Apple II play the music of this project. <b>MP8.MC</b> (Music Player 8 for the MC16) plays songs with samples in the format MC16SONG7 (Document 2). <b>AMP</b> (ALF Music Player) plays original ALF songs (Document 1). They look alike and come from the same sources. Below, MP8 stands for MP8.MC, and “the player” for both. The first part of this document is a manual, the second explains how the player works. This text describes MP8.MC 2.0 and AMP 1.2. MP8.MC does not play songs in the earlier formats MC16SONG3 to 6; they must be converted again, or played with MP8.MC 1.7 from the folder <code>Archiv</code>."
+    "Two programs for the Apple II play the music of this project. <b>MP8.MC</b> (Music Player 8 for the MC16) plays songs with samples in the format MC16SONG8 (Document 2). <b>AMP</b> (ALF Music Player) plays original ALF songs (Document 1). They look alike and come from the same sources. Below, MP8 stands for MP8.MC, and “the player” for both. The first part of this document is a manual, the second explains how the player works. This text describes MP8.MC 2.1 and AMP 1.2. MP8.MC does not play songs in the earlier formats MC16SONG3 to 6; they must be converted again, or played with MP8.MC 1.7 from the folder <code>Archiv</code>. Document 6 explains the change."
 )
 d.h2("Requirements")
 d.table(
@@ -38,13 +38,13 @@ d.p(
 )
 d.screen(
     [
-        "MP8.MC V2.0 (2026) VMM               64K",
+        "MP8.MC V2.1 (2026) VMM               64K",
         "CARDS 3   SLOT 234  DISK S6 D1 CONT NO",
         "O:OPTIONS  L:READ DISK  A:AMP  ESC:QUIT",
         "-" * 40,
         "",
-        "  80 MP8  STERNENFLUG (MOD)         48K",
-        "  93 MP8  DREI SAMPLES              64K",
+        "  59 MP8  STERNENFLUG (MOD)         48K",
+        "  78 MP8  ZWEI SAMPLES              48K",
         "",
         "",
         "",
@@ -101,8 +101,8 @@ d.h3("Memory of the computer")
 d.table(
     ["File", "Runs with", "Pages for song data and samples"],
     [
-        ["<code>SONG48 NAME</code>", "48 KB and more", "up to 101 (25 KB)"],
-        ["<code>SONG NAME</code>", "64 KB and more", "up to 154 (38 KB)"],
+        ["<code>SONG48 NAME</code>", "48 KB and more", "up to 124 (31 KB)"],
+        ["<code>SONG NAME</code>", "64 KB and more", "up to 177 (44 KB)"],
     ],
     "Names of the songs on a disk with DOS 3.3. A page has 256 bytes.",
     widths=[34, 26, 40],
@@ -135,15 +135,15 @@ d.p(
 d.table(
     ["", "Songs with samples", "ALF songs"],
     [
-        ["Timing", "every slot has exactly 74 cycles", "time periods with a delay loop, as in the original"],
+        ["Timing", "every slot has exactly 64 cycles", "time periods with a delay loop, as in the original"],
         [
             "Envelopes",
-            "tables in the song file, one step every 18.6 ms",
+            "tables in the song file, one step every 8 ms",
             "calculated in real time from ATTACK, DECAY and so on",
         ],
         ["Song data", "note lists, read while playing", "commands, interpreted while playing"],
-        ["Channels", "9 in total, up to 3 of them with samples", "up to 9 square-wave parts"],
-        ["Size of the song", "25 or 38 KB with samples, depending on the computer", "up to 37 KB"],
+        ["Channels", "9 in total, up to 2 of them with samples", "up to 9 square-wave parts"],
+        ["Size of the song", "31 or 44 KB with samples, depending on the computer", "up to 37 KB"],
     ],
     None,
     widths=[20, 40, 40],
@@ -164,7 +164,7 @@ C = [
     ("load the samples", "language card first, if there is one"),
     ("assign cards and channels", "from side and importance"),
     ("insert ports into the program", "sample DACs and voices"),
-    ("play", "74 cycles per slot"),
+    ("play", "64 cycles per slot"),
 ]
 for i, (a, b) in enumerate(C):
     g.box(20, 176 + 42 * i, 270, 35, [a, b], T3, size=11.5)
@@ -210,21 +210,21 @@ def card(x, y, t, ch):
 S_ = ("samples", T3)
 V_ = ("voice", T1)
 g.text(20, 22, "3 cards", 12.5, weight=600)
-for i, (s, v) in enumerate((("left", "snare"), ("middle", "bass drum"), ("right", "hi-hat"))):
-    card(20 + 104 * i, 46, s, [(v, T3), V_, V_])
+for i, (s, L_) in enumerate((("left", [("bass drum", T3), V_, V_]), ("middle", [V_, V_, V_]), ("right", [("hi-hat", T3), V_, V_]))):
+    card(20 + 104 * i, 46, s, L_)
 g.text(372, 22, "2 cards", 12.5, weight=600)
-card(372, 46, "left", [("drum + snare", T3), V_, V_])
+card(372, 46, "left", [("bass drum", T3), V_, V_])
 card(476, 46, "right", [("hi-hat", T3), V_, V_])
 g.text(20, 142, "1 card", 12.5, weight=600)
 g.box(84, 128, 96, 21, "all drums", T3, size=10.5, bold=False, rx=2)
 g.box(84, 152, 96, 21, "voice", T1, size=10.5, bold=False, rx=2)
 g.box(84, 176, 96, 21, "voice", T1, size=10.5, bold=False, rx=2)
-g.text(210, 146, "The song has six voices and three sample tracks. With three", 11.5, color=SUB)
+g.text(210, 146, "The song has seven voices and two sample tracks. With three", 11.5, color=SUB)
 g.text(210, 162, "cards everything is played. With two cards four channels remain", 11.5, color=SUB)
 g.text(210, 178, "for the voices, with one card two.", 11.5, color=SUB)
-d.fig(g, "Result for a song with six voices and three sample tracks (“Peter Piper”, one of the test songs).")
+d.fig(g, "Result for a song with seven voices and two sample tracks.")
 d.p(
-    "With two cards the middle position does not exist. Sample tracks from the middle go to the left, voices from the middle to the right."
+    "With two cards the middle position does not exist. Sample tracks from the middle go to the left, voices from the middle to the right. The converter puts the samples on the left and on the right; in VMM Editor every track can be moved to another card."
 )
 d.p(
     "<b>Several sample tracks on one DAC.</b> A new sample cuts off the one before. If two start together, the more important one is heard: the song file holds the most important track last (Document 2, section 3). The converter can arrange a song for one or two cards and then prepares mixtures of the most frequent pairs, for example bass drum with hi-hat (Document 5)."
@@ -246,11 +246,11 @@ for x, t in COL:
 for c in range(2):
     bar(c, 24, 34, "$0000", "system area, screen", T0)
     bar(c, 58, 44, "$0900", "playback program", T2)
-    bar(c, 102, 40, "$3900", "tables of the program, silence", T2)
-bar(0, 142, 96, "$4100", ["song data and samples", "101 pages"], T3)
+    bar(c, 102, 40, "$2300", "tables of the program, silence", T2)
+bar(0, 142, 96, "$2A00", ["song data and samples", "124 pages"], T3)
 bar(0, 238, 36, "$A600", "directory, disk buffer", T1)
 bar(0, 274, 46, "$AD00", ["loader, assignment, menu"], T2)
-bar(1, 142, 142, "$4100", ["song data and samples", "121 pages"], T3)
+bar(1, 142, 142, "$2A00", ["song data and samples", "144 pages"], T3)
 bar(1, 284, 36, "$BA00", "directory", T1)
 for c in range(2):
     bar(c, 320, 30, "$C000", "input and output, cards", T0)
@@ -269,13 +269,13 @@ d.p(
     "<b>48 KB.</b> Without a language card, the loader and the menu move to the end of main memory. The disk contains the program once, together with a list of the bytes that differ at the new addresses. The start program applies this list. AMP loads songs to $2500 and has room for 37 KB."
 )
 d.p(
-    "<b>Tables.</b> $3900: return addresses for the change of pointers; $3B00: MAP, from the sum of level and loudness to the volume byte; $3C00: control words for the signs; $3F00: silence; $4000: the page that follows each page of the samples, and the first page of every sample. Sides, ports and counters of the voices are at $0900–$0964, positions and durations of the tracks in the zero page from $36 on."
+    "<b>Tables.</b> $2300: return addresses for the change of pointers; $2500: MAP, from the sum of level and loudness to the volume byte; $2600: control words for the signs; $2800: silence; $2900: the page that follows each page of the samples, and the first page of every sample. Sides, ports and counters of the voices are at $0900–$0964, positions and durations of the tracks in the zero page from $36 on."
 )
 d.p(
     "<b>128 KB.</b> The auxiliary memory of the IIe is not used. In the earlier format long songs needed it; the note lists are so short that a second kind of song file is not worthwhile."
 )
 d.p(
-    "<b>Clock.</b> The numbers for the clock on the screen are also written in time slots that were free. A second has 108 or 107 ticks of the music, so the program only counts ticks."
+    "<b>Clock.</b> The numbers for the clock on the screen are also written in time slots that were free. A second has 125 or 124 ticks of the music, so the program only counts ticks."
 )
 d.h2("The disk")
 g = Svg(640, 112)
@@ -301,7 +301,7 @@ d.p(
 )
 d.h3("Disk with DOS 3.3")
 d.p(
-    "Tracks 0 to 2 contain DOS 3.3. The Applesoft program <code>HELLO</code> shows the start menu, and the players are normal binary files, <code>MP8.MC</code> and <code>AMP</code>, started from the menu or with <code>BRUN MP8.MC</code> and <code>BRUN AMP</code>. The menu has a variable for each player that says whether it is on the disk; the PC tools set it. All files can be copied, renamed and deleted with the usual programs, for example FID. An empty disk with both players has 428 free sectors (107 KB); MP8.MC needs 39 sectors and AMP 25. <code>ALFMUSIC.dsk</code> and <code>ALFMP8.dsk</code> use the same players. DOS loads them to $4000, where the program contains the same data as the four tracks. The parts of the player are compressed in it. The start program also rebuilds the decoding table that the controller ROM otherwise creates when booting. Then both versions work alike. DOS is overwritten, so ESC boots the disk again, which leads back to the menu."
+    "Tracks 0 to 2 contain DOS 3.3. The Applesoft program <code>HELLO</code> shows the start menu, and the players are normal binary files, <code>MP8.MC</code> and <code>AMP</code>, started from the menu or with <code>BRUN MP8.MC</code> and <code>BRUN AMP</code>. The menu has a variable for each player that says whether it is on the disk; the PC tools set it. All files can be copied, renamed and deleted with the usual programs, for example FID. An empty disk with both players has 432 free sectors (108 KB); MP8.MC needs 35 sectors and AMP 25. <code>ALFMUSIC.dsk</code> and <code>ALFMP8.dsk</code> use the same players. DOS loads them to $4000, where the program contains the same data as the four tracks. The parts of the player are compressed in it. The start program also rebuilds the decoding table that the controller ROM otherwise creates when booting. Then both versions work alike. DOS is overwritten, so ESC boots the disk again, which leads back to the menu."
 )
 d.h3("Disk for songs only")
 d.p(
@@ -330,13 +330,13 @@ d.table(
     [
         [
             "All songs of the disks with 48, 64 and 128 KB, on 3, 2 and 1 cards, different slots, sides swapped",
-            "sample spacing always 74 cycles; every tone, envelope and sample as predicted; no other writes",
+            "sample spacing always 64 cycles; every tone, envelope and sample as predicted; no other writes",
         ],
-        ["Start of the tones, compared with their place in the note list", "half of them within 4 to 7 ms, 95 % within 8 to 23 ms, the latest after 40 ms"],
+        ["Start of the tones, compared with their place in the note list", "half of them within 2 to 4 ms, 95 % within 4 to 9 ms, the latest after 19 ms"],
         ["Continue with ALF songs, songs with samples and a song that needs more memory; stop by a key while playing, loading and during a message", "works"],
         ["Start from the player disk and from DOS 3.3 with 48, 64 and 128 KB; song disk at a second controller", "works"],
         ["Title of the demo disks with 48 and 128 KB: picture, music, end and keys", "picture identical, all writes as predicted"],
-        ["ProDOS 2.4.3 on an 800 KB volume, 64 and 128 KB: start, directories, second drive, songs on 3, 2 and 1 cards", "all writes as predicted, sample spacing always 74 cycles"],
+        ["ProDOS 2.4.3 on an 800 KB volume, 64 and 128 KB: start, directories, second drive, songs on 3, 2 and 1 cards", "all writes as predicted, sample spacing always 64 cycles"],
         ["16 ALF songs with DOS 3.3 (48 KB) and ProDOS", "the same notes and the same tempo"],
         ["Change between MP8.MC and AMP with DOS 3.3 (48, 64 and 128 KB) and ProDOS, from both drives; missing player", "works, settings stay, songs afterwards as predicted"],
         ["39 ALF songs, most of them selected at random", "all pitches correct (divisor ±1)"],
@@ -353,7 +353,7 @@ d.table(
     widths=[56, 44],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> <b>MP8.MC 2.0 and AMP 1.2 have been checked in the emulator, but not yet on real hardware.</b> Test disks with the same playback method and note format were compared with version 1.7 on an Apple IIe with three MC16 cards and sounded nearly the same. The versions before (MP8.MC 1.7, AMP 1.1) have been confirmed on an Apple IIe with 128 KB and three cards in slots 2, 3 and 4 and on an Apple II+ with 64 KB, including the start menu, “continue”, stopping with a key, the change between the players, ProDOS and the demo disks. Not tested on real hardware: 48 KB, and the start from a controller in a slot other than 6."
+    "<b>State of testing (December 2026).</b> <b>MP8.MC 2.1 and AMP 1.2 have been checked in the emulator, but not yet on real hardware.</b> Test disks with note lists, but still with three sample DACs and 13,790 Hz, were compared with version 1.7 on an Apple IIe with three MC16 cards and sounded nearly the same. The versions before (MP8.MC 1.7, AMP 1.1) have been confirmed on an Apple IIe with 128 KB and three cards in slots 2, 3 and 4 and on an Apple II+ with 64 KB, including the start menu, “continue”, stopping with a key, the change between the players, ProDOS and the demo disks. Not tested on real hardware: 48 KB, and the start from a controller in a slot other than 6."
 )
 
 d.h2("Files in the repository")

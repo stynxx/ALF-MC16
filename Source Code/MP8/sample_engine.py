@@ -7,12 +7,12 @@ Documentation: "3 Playing Samples on the MC16.pdf"
   pointer sets P and Q                 section 5
   divisor bytes written together       section 6 (slot DW)
 Note lists, instruments and tables:    "2 MC16 Song and Sample Format.pdf", sections 4 and 5
-Choice of 74 cycles = 13,790 Hz:       the same document, section 6
+Choice of 64 cycles = 15,945 Hz:       the same document, section 6
 
-Principle: every slot lasts exactly N cycles. It sends one value to each of the three sample DACs and then does one small step
-of the music. After 128 values the program changes between two pointer sets, so it never has to calculate an address across a
-page. This change is also the clock of the music: one tick = 128 values = 9.28 ms. At every change half of the voices get the
-next level of their envelope; in the time between, the program goes through the note lists of all tracks.
+Principle: every slot lasts exactly N cycles. It sends one value to each of the two sample DACs and then does one small step
+of the music, up to 22 cycles. After 128 values the program changes between two pointer sets, so it never has to calculate an
+address across a page. This change is also the clock of the music: one tick = 128 values = 8.03 ms. At every change all voices get
+the next level of their envelope; in the time between, the program goes through the note lists of all tracks.
 All slots exist twice (suffix A and B, one per pointer set)."""
 
 import os
@@ -22,22 +22,21 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Common"))
 import asm6502
 
-K = 3  # sample DACs, also the number of sample tracks
+K = 2  # sample DACs, also the number of sample tracks
 STIMMEN = 9  # voices at most
-CWS = [(0x36, 0x30), (0x76, 0x70), (0xB6, 0xB0)]
 # Memory pages, from the end of the program to the start of the song data
-TAB = 0x39  # 2 pages: jump tables for the return after a pointer change
-MAP = 0x3B  # level of the envelope + loudness of the note -> volume byte
-CTP = 0x3C  # 3 pages: sample byte -> control word of the 8253, one table for each DAC
-SIL = 0x3F  # page of silence
-NXP = 0x40  # page that follows in a sample; entries 9-24: first page of each sample
-SONG = 0x41  # song data: NEX, LEV, DUR, TLO, THI (1 page each), then the note lists
+TAB = 0x23  # 2 pages: jump tables for the return after a pointer change
+MAP = 0x25  # level of the envelope + loudness of the note -> volume byte
+CTP = 0x26  # 2 pages: sample byte -> control word of the 8253, one table for each DAC
+SIL = 0x28  # page of silence
+NXP = 0x29  # page that follows in a sample; entries 9-24: first page of each sample
+SONG = 0x2A  # song data: NEX, LEV, DUR, TLO, THI (1 page each), then the note lists
 CODEENDE = TAB * 256
 # Tables that the loader fills ($0900-$0964): ports of the voices and DACs of the tracks, index = track * 2
 PRT, PRV, DACT, SEK = 0x0928, 0x0929, 0x0920, 0x093A
 TIM = 0x0944  # steps until the next entry of the envelope, per voice, every second byte
 ZN = {
-    "TR": 0x00,  # track * 2 that is being worked on: 0-2 samples, 3-11 voices
+    "TR": 0x00,  # track * 2 that is being worked on: 0-1 samples, 2-10 voices
     "TI": 0x01,  # ticks that have not been worked on yet
     "BY": 0x02,
     "EH": 0x03,  # the envelopes have their own cell: they may interrupt any step
@@ -57,14 +56,12 @@ ZN = {
     **{f"Q{i}": 0x30 + 2 * i for i in range(K)},
 }
 # Data of the tracks in the zero page, index = track * 2
-ORDL, PTL, CNT, INS = 0x36, 0x4E, 0x66, 0x67  # pointers to section list and notes; ticks to wait; instrument
-POS, LOUD = 0x7E - 6, 0x7F - 6  # voices: position in the envelope tables, loudness
+ORDL, PTL, CNT, INS = 0x36, 0x4C, 0x62, 0x63  # pointers to section list and notes; ticks to wait; instrument
+POS, LOUD = 0x78, 0x79  # voices: position in the envelope tables, loudness
 ZP = set(ZN) | {n + "+1" for n in ZN}  # names that are zero page addresses
-STATES = (
-    "W0 W1 K0 K1 K2 K3 K4 K5 K6 WK Q0 QA Q1 Q2 F3 F4 C3 C4 CI CL CP CQ N0 N1 N2 N3 N4 D3 D4 D6 DW V0 V2 V3 V4 V5 V6 V7 V1 VA VB V8 L3 "
-    "O5 O6 O7 TX T0 T1 T2 T3"
-).split() + [a + b for a in ("FA", "CA", "LA", "OA", "OB") for b in "0123"]
-NEU = {"D4": "D3", "D6": "D3", "DW": "D3", "V1": "V7", "VA": "V7", "VB": "V7", "V8": "V7", "T3": "T2"}  # restart with this state after a pointer change
+STATES = "W0 WK K1 K3 K5 Q0 Q1 FA FB FC F1 CI CL CP L1 N1 N2 N3 DW V2 V3 V4 V5 OA OB O4 O5 TX T2".split()
+NEU = {"DW": "N3", "V5": "V4"}  # restart with this state after a pointer change
+LDX_TR = f"DB $AE,{ZN['TR']},0"  # LDX TR with 4 cycles, where one cycle would be left
 LUECKE = "; gap"  # place between two groups of slots where lege() may insert unused bytes
 
 
@@ -74,7 +71,7 @@ def cyc(line):
     op = f[0]
     a = f[1].strip() if len(f) > 1 else ""
     if op == "DB":  # instructions with an absolute address in the zero page, or whose index always crosses a page
-        return {"$8D": 4, "$9D": 5, "$BD": 5, "$FE": 7}[a.split(",")[0]]
+        return {"$AE": 4, "$BD": 5}[a.split(",")[0]]
     if op == "JMP":
         return 3
     if op[0] == "B" and op != "BIT":
@@ -155,7 +152,7 @@ def lege(code, basis=0x800):
 def engine(N, smp, uhr=(0x2F8,) * 3):
     """Generate the assembler source. smp: (card address, channel 0-2) for each sample DAC; uhr: places of
     the seconds, tens and minutes on the screen. The player patches these addresses, those
-    of the voices (labels PV0-PV8, + 1) and the number of tracks (QNx+1)."""
+    of the voices (labels PV0A-PV8B, + 1) and the number of tracks (QNx+1)."""
     code = (
         [" ORG $0800"]
         + [f"{n} = ${a:02X}" for n, a in ZN.items()]
@@ -168,7 +165,7 @@ def engine(N, smp, uhr=(0x2F8,) * 3):
         + [f" STA Q{i}" for i in range(K)]
         + [f" LDA #{SIL}"]
         + [f" STA {o}{i}+1" for o in "PQ" for i in range(K)]
-        + [f" LDA #{TAB}", " STA RA+1", f" LDA #{TAB+1}", " STA RB+1", " LDA #1", " STA TI", " LDA #108", " STA CK", " LDA $C010"]
+        + [f" LDA #{TAB}", " STA RA+1", f" LDA #{TAB+1}", " STA RB+1", " LDA #1", " STA TI", " LDA #125", " STA CK", " LDA $C010"]
         + [" JMP W0A", "RT RTS", "EXA NOP", "EXB RTS"]
     )
     # Two copies: A uses the pointers P0-P2 and prepares Q, B the other way round.
@@ -215,9 +212,7 @@ def engine(N, smp, uhr=(0x2F8,) * 3):
                     t += cyc(b2)
             t += 8 if to == "(R)" else 3 if to else 0
             m += [" " + x for x in pad(N - t)]
-            if to and to[0] == "|":  # the loader may change this jump
-                m.append(f"{to[1:].split()[0]}{cp} JMP {to.split()[1]}{cp}")
-            elif to:
+            if to:
                 m.append(f" JMP (R{cp})" if to == "(R)" else f" JMP {to}{cp}")
             if stubs == "vor":
                 code.extend(st + m)
@@ -228,101 +223,64 @@ def engine(N, smp, uhr=(0x2F8,) * 3):
                 code.extend(m)
                 hold.extend(st)
 
-        def hole(n, ziel, zeiger, weiter):
-            """Four slots: fetch a byte through a pointer of the track and move the pointer on"""
-            slot(n + "0", ["LDX TR", f"LDA (${zeiger:02X},X)", f"DB $8D,{ZN[ziel]},0"], None, True, "vor")  # STA with 4 cycles
-            slot(n + "1", ["LDX TR", f"INC ${zeiger:02X},X"])
-            slot(n + "2", ["LDX TR", f"LDA ${zeiger:02X},X", f"?BNE {weiter}"])
-            slot(n + "3", ["LDX TR", f"DB $FE,{zeiger+1},0"], weiter)  # INC with 7 cycles
-
-        # ---- A new tick: clock on the screen, stop key, then all tracks one after the other
-        slot("W0", ["LDA TI", "?BNE W1"], "W0")
-        slot("W1", ["DEC TI", "LDA #0", "STA TR"], "K0")
-        slot("K0", ["DEC CK", "?BEQ K1"], "WK")
-        slot("K1", ["LDX Z1", f"DB $BD,{(SEK-0xB0) & 255},{(SEK-0xB0) >> 8}", "STA CK"])  # a second has 108 or 107 ticks
-        slot("K2", ["INC Z1"], "K3")
-        slot("K3", ["LDA Z1", "CMP #$BA", "?BCC WK"])
-        slot("K4", ["LDA #$B0", "STA Z1", "INC Z2"], "K5")
-        slot("K5", ["LDA Z2", "CMP #$B6", "?BCC WK"])
-        slot("K6", ["LDA #$B0", "STA Z2", "INC Z3"], "WK")
-        slot("WK", ["LDA $C000", "?BMI EX"], "Q0")
-        slot("Q0", ["LDX TR", f"DEC ${CNT:02X},X"])
-        slot("QA", ["LDX TR", f"LDA ${CNT:02X},X", "?BEQ FA0"])
-        slot("Q1", ["INC TR", "INC TR"], "Q2")
-        slot("Q2", ["LDA TR", f"QN{cp}|CMP #24", "?BNE Q0"], "W0")
-        # ---- Next entry of a note list. FA fetch the code, F3 end of the section?, F4 command or note?
-        hole("FA", "BY", PTL, "F3")
-        slot("F3", ["LDA BY", "?BEQ OA0"], "F4")
-        slot("F4", ["LDA BY", "CMP #8", "?BCS LA0"], "CA0")
+        # ---- A new tick: stop key, clock on the screen, then all tracks one after the other
+        slot("W0", ["LDA TI", "?BEQ W0", "DEC TI", "LDA #0", "STA TR"], "WK")
+        slot("WK", ["LDA $C000", "?BMI EX", "DEC CK", "?BEQ K1"], "Q0")
+        slot("K1", ["LDX Z1", f"DB $BD,{(SEK-0xB0) & 255},{(SEK-0xB0) >> 8}", "STA CK", "INC Z1"])  # a second has 125 or 124 ticks
+        slot("K3", ["LDA Z1", "CMP #$BA", "?BCC Q0", "LDA #$B0", "STA Z1", "INC Z2"])
+        slot("K5", ["LDA Z2", "CMP #$B6", "?BCC Q0", "LDA #$B0", "STA Z2", "INC Z3"], "Q0")
+        slot("Q0", ["LDX TR", f"DEC ${CNT:02X},X", "?BEQ FA"])
+        slot("Q1", ["LDX TR", "INX", "INX", "STX TR", f"QN{cp}|CPX #22", "?BNE Q0"], "W0")
+        # ---- Next entry of a note list, two bytes. Entries begin at even addresses, so only the second step can reach a new page:
+        # FC adds the carry without a branch. F1 end of the section, command or note?
+        slot("FA", [LDX_TR, f"LDA (${PTL:02X},X)", "STA BY", f"INC ${PTL:02X},X"], "FB")
+        slot("FB", ["LDX TR", f"LDA (${PTL:02X},X)", "STA VV", f"INC ${PTL:02X},X"])
+        slot("FC", ["LDX TR", "LDA #0", f"CMP ${PTL:02X},X", f"LDA ${PTL+1:02X},X", "ADC #0", f"STA ${PTL+1:02X},X"])
+        slot("F1", ["LDA BY", "?BEQ OA", "CMP #8", "?BCS L1", "CMP #3", "?BEQ CL", "?BCS CP"], "CI")
         # commands: CI instrument, CL loudness, CP position in the envelope tables (release)
-        hole("CA", "VV", PTL, "C3")
-        slot("C3", ["LDA BY", "CMP #3", "?BCC CI"], "C4")
-        slot("C4", ["LDA BY", "CMP #3", "?BEQ CL"], "CP")
-        slot("CI", ["LDX TR", "LDA VV", f"STA ${INS:02X},X"], "FA0")
-        slot("CL", ["LDX TR", "LDA VV", f"STA ${LOUD:02X},X"], "FA0")
-        slot("CP", ["LDX TR", "LDA VV", f"STA ${POS:02X},X"], "CQ")
-        slot("CQ", ["LDX TR", "LDA #1", "STA TIM-6,X"], "FA0")
-        # LA duration; bit 7 = tie: new tone, but the envelope goes on. N0 rest, N1 sample or tone
-        hole("LA", "VV", PTL, "L3")
-        slot("L3", ["LDX TR", "LDA VV", "AND #$7F", f"DB $9D,{CNT},0"])
-        slot("N0", ["LDA BY", "CMP #9", "?BCC Q1"], "N1")
-        slot("N1", ["LDA TR", "CMP #6", "?BCC TX"], "N2")
-        # tone: N2/N3 divisor from the table, N4 port; DW writes both bytes together (Document 3, section 6)
-        slot("N2", ["LDX BY", "LDA TLO,X", "STA AL"], "N3")
-        slot("N3", ["LDX BY", "LDA THI,X", "STA HI"], "N4")
-        slot("N4", ["LDX TR", "LDA PRT-6,X", "STA TK"], "D3")
-        slot("D3", ["LDA TK", f"STA DU{cp}+1"], "D4")
-        slot("D4", ["LDA TK", f"STA DO{cp}+1"], "D6")
-        slot("D6", ["LDA HI", f"STA DH{cp}+1"], "DW")
-        slot("DW", ["LDA AL", f"DU{cp}|STA $C0D0", f"DH{cp}|LDA #0", f"DO{cp}|STA $C0D0"])
-        # start of the envelope: V2-V7 calculate the first volume, V1 sets the position, VA/VB the time until the next entry,
-        # V8 writes the volume. If the envelopes interrupt V1-V8, these steps are done again
-        slot("V0", ["LDA VV", "?BMI Q1"], "V2")
-        slot("V2", ["LDX TR", f"LDA ${INS:02X},X", "STA BY"], "V3")
-        slot("V3", ["LDX BY", "LDA LEV,X", "STA HI"], "V4")
-        slot("V4", ["LDX TR", f"LDA ${LOUD:02X},X", "STA AL"], "V5")
-        slot("V5", ["LDA HI", "CLC", "ADC AL", "STA HI"])
-        slot("V6", ["LDX HI", "LDA MAP,X", "STA HI"], "V7")
-        slot("V7", ["LDX TR", "LDA PRV-6,X", f"STA VP{cp}+1"])
-        slot("V1", ["LDX TR", f"LDA ${INS:02X},X", f"STA ${POS:02X},X"])
-        slot("VA", ["LDX BY", "LDA DUR,X", "STA AL"], "VB")
-        slot("VB", ["LDX TR", "LDA AL", "STA TIM-6,X"])
-        slot("V8", ["LDA HI", f"VP{cp}|STA $C0D0"], "Q1")
+        slot("CI", ["LDX TR", "LDA VV", f"STA ${INS:02X},X"], "FA")
+        slot("CL", ["LDX TR", "LDA VV", f"STA ${LOUD-2*K:02X},X"], "FA")
+        slot("CP", ["LDX TR", "LDA VV", f"STA ${POS-2*K:02X},X", "LDA #1", f"STA TIM-{2*K},X"], "FA")
+        # L1 duration; bit 7 = tie: new tone, but the envelope goes on. N1 rest, sample or tone
+        slot("L1", ["LDX TR", "LDA VV", "AND #$7F", f"STA ${CNT:02X},X"], "N1")
+        slot("N1", ["LDA BY", "CMP #9", "?BCC Q1", "LDA TR", f"CMP #{2*K}", "?BCC TX"], None, True, "vor")
+        # tone: N2/N3 divisor from the table, port; DW writes both bytes together (Document 3, section 6)
+        slot("N2", ["LDX BY", "LDA TLO,X", "STA AL", "LDA THI,X", "STA HI"], "N3")
+        slot("N3", ["LDX TR", f"LDA PRT-{2*K},X", f"STA DU{cp}+1", f"STA DO{cp}+1", "LDA HI", f"STA DH{cp}+1"])
+        slot("DW", ["LDA AL", f"DU{cp}|STA $C0D0", f"DH{cp}|LDA #0", f"DO{cp}|STA $C0D0", "LDA VV", "?BMI Q1"])
+        # start of the envelope: V2/V3 calculate the first volume, V4 sets position and time until the next entry, V5 writes the
+        # volume. If the envelopes interrupt between V4 and V5, V4 is done again
+        slot("V2", ["LDX TR", f"LDA ${INS:02X},X", "STA BY", "TAX", "LDA LEV,X", "STA HI"], "V3")
+        slot("V3", [LDX_TR, f"LDA ${LOUD-2*K:02X},X", "CLC", "ADC HI", "TAX", "LDA MAP,X", "STA HI"])
+        slot("V4", ["LDX BY", "LDA DUR,X", "LDX TR", f"STA TIM-{2*K},X", "LDA BY", f"STA ${POS-2*K:02X},X"])
+        slot("V5", [LDX_TR, f"LDA PRV-{2*K},X", f"STA VP{cp}+1", "LDA HI", f"VP{cp}|STA $C0D0"], "Q1")
         # ---- Next section of the track; address 0 = end of the song
-        hole("OA", "AL", ORDL, "OB0")
-        hole("OB", "HI", ORDL, "O5")
-        slot("O5", ["LDA HI", "?BEQ EX"], "O6")
-        slot("O6", ["LDX TR", "LDA AL", f"STA ${PTL:02X},X"], "O7")
-        slot("O7", ["LDX TR", "LDA HI", f"STA ${PTL+1:02X},X"], "FA0")
-        # ---- Sample: TX its DAC, T0 its first page, T1 wait until the pointer change is far enough away, T2/T3 put the
-        # address into the next pointer set
-        slot("TX", ["LDX TR", "LDA DACT,X", "STA TK"], "T0")
-        slot("T0", ["LDX BY", "LDA NXT,X", "STA AL"], "T1")
-        slot("T1", ["CPY #$78", "?BCS T1"], "T2")
-        slot("T2", ["LDX TK", "LDA ZO", f"STA ${ZN[q+'0']:02X},X"], "T3")
-        slot("T3", ["LDX TK", "LDA AL", f"STA ${ZN[q+'0']+1:02X},X"], "Q1")
+        slot("OA", [LDX_TR, f"LDA (${ORDL:02X},X)", "STA AL", f"INC ${ORDL:02X},X"], "OB")
+        slot("OB", ["LDX TR", f"LDA (${ORDL:02X},X)", "STA HI", f"INC ${ORDL:02X},X"])
+        slot("O4", ["LDA HI", "?BEQ EX", "LDX TR", "LDA AL", f"STA ${PTL:02X},X", "LDA HI", f"STA ${PTL+1:02X},X"])
+        slot("O5", ["LDX TR", "LDA #0", f"CMP ${ORDL:02X},X", f"LDA ${ORDL+1:02X},X", "ADC #0", f"STA ${ORDL+1:02X},X"], "FA")
+        # ---- Sample: TX its DAC and its first page, T2 puts the address into the next pointer set
+        slot("TX", ["LDX TR", "LDA DACT,X", "STA TK", "LDX BY", "LDA NXT,X", "STA AL"])
+        slot("T2", ["LDX TK", "LDA ZO", f"STA ${ZN[q+'0']:02X},X", "LDA AL", f"STA ${ZN[q+'0']+1:02X},X"], "Q1")
         # ---- Change of the pointer set after 128 values: prepare the pointers of all DACs for the block after next
-        # HA low byte, HB same page or next, HC next page through the table NXT, HD same page. HA also shows the clock
+        # HA other half; of the next page through the table NXT, or HD of the same page. HK shows the clock
         for i in range(K):
-            n = f"HA{i+1}" if i < K - 1 else "HE"
-            slot(f"HA{i}", [f"LDA {o}{i}", "EOR #$80", f"STA {q}{i}", f"LDA Z{i+1}", f"STA ${uhr[i]:04X}"], None, False)
-            slot(f"HB{i}", [f"LDA {q}{i}", f"?BMI HD{i}"], f"HC{i}", False)
-            slot(f"HC{i}", [f"LDX {o}{i}+1", "LDA NXT,X", f"STA {q}{i}+1"], n, False)
+            n = f"HA{i+1}" if i < K - 1 else "HK"
+            slot(f"HA{i}", [f"LDA {o}{i}", "EOR #$80", f"STA {q}{i}", f"?BMI HD{i}", f"DB $AE,{ZN[o+str(i)]+1},0", "LDA NXT,X", f"STA {q}{i}+1"], n, False)
             slot(f"HD{i}", [f"LDA {o}{i}+1", f"STA {q}{i}+1"], n, False)
-        # Envelopes: copy A serves the voices 0-2, copy B 3-5, so each voice is served every second change (18.6 ms): is it time for the next
-        # entry of its envelope? Then position, time and volume. For
-        # songs with more than six voices the loader changes the jump EVx: then A also serves 6 and 8, and B serves 7.
-        for teil in (range(3), (6, 8)) if cp == "A" else (range(3, 6), (7,)):
-            for v in teil:
-                a, l = POS + 6 + 2 * v, LOUD + 6 + 2 * v
-                z = f"${TIM+2*v:04X}"
-                erst = "HE" if v in (0, 3) else "HF" if v in (6, 7) else f"E{v}A"
-                fertig = "HG" if v in (2, 5) else "HH" if v in (7, 8) else f"E{teil[teil.index(v)+1]}A"
-                slot(erst, [f"DEC {z}", f"?BNE {fertig}"], f"E{v}B", False)
-                slot(f"E{v}B", [f"LDX ${a:02X}", "LDA NEX,X", f"STA ${a:02X}"], f"E{v}C", False)
-                slot(f"E{v}C", [f"LDX ${a:02X}", "LDA DUR,X", f"STA {z}"], None, False)
-                slot(f"E{v}D", [f"LDX ${a:02X}", "LDA LEV,X", "CLC", f"ADC ${l:02X}", "STA EH"], None, False)
-                slot(f"E{v}E", ["LDX EH", "LDA MAP,X", f"PV{v}|STA $02F0"], None, False)
-            slot("HG" if v in (2, 5) else "HH", [], "|EV HZ" if v in (2, 5) else "HZ", False)
+        slot("HK", [z for i in range(3) for z in (f"LDA Z{i+1}", f"STA ${uhr[i]:04X}")], "G0", False)
+        # Envelopes: G counts the time until the next entry of two voices. If it is over, E gets the position and time of the next entry
+        # and R writes its volume (the carry stays clear between both). Then G of the second voice alone, or of the next two
+        tim = lambda v: f"${TIM+2*v:04X}"
+        for v in range(STIMMEN):
+            a, l = POS + 2 * v, LOUD + 2 * v
+            if v == STIMMEN - 1:
+                slot(f"G{v}", [f"DEC {tim(v)}", f"?BEQ E{v}", "INC TI"], "(R)", False)
+            elif v % 2:
+                slot(f"G{v}", [f"DEC {tim(v)}", f"?BEQ E{v}"], f"G{v+1}", False)
+            else:
+                slot(f"G{v}", [f"DEC {tim(v)}", f"?BEQ E{v}", f"DEC {tim(v+1)}", f"?BEQ E{v+1}"], f"G{v+2}", False)
+            slot(f"E{v}", [f"LDX ${a:02X}", "LDA NEX,X", f"STA ${a:02X}", "TAX", "LDA DUR,X", f"STA {tim(v)}", "CLC"], None, False)
+            slot(f"R{v}", [f"DB $AE,{a},0", "LDA LEV,X", f"ADC ${l:02X}", "TAX", "LDA MAP,X", f"PV{v}{cp}|STA $02F0"], f"G{v+1}" if v < STIMMEN - 1 else "HZ", False)
         slot("HZ", ["INC TI"], "(R)", False)
     return code

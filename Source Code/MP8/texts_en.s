@@ -11,7 +11,7 @@ ZDA    = $05D0+20
 ZKANAL = $05D0+18
 TMENU  DW $0400
 ;#IF MP8
-       DB "MP8.MC V2.0 (2026) VMM                 K",0
+       DB "MP8.MC V2.1 (2026) VMM                 K",0
 ;#ELSE
        DB "AMP V1.2 (2026) VMM                    K",0
 ;#END

@@ -1,5 +1,5 @@
 # (2026) VMM - Vintage Micro Music
-"""Creates the five PDF files in "Dokumentation" and the step-by-step guides in "HOW-TO".
+"""Creates the PDF files in "Dokumentation", six documents in English and German, and the step-by-step guides in "HOW-TO".
 
     python3 build_docs.py
 
@@ -18,6 +18,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
 sys.path.insert(0, HERE)
+import translate
 
 
 def main():
@@ -29,6 +30,7 @@ def main():
             pages += [("Dokumentation", *m.make(lang)) for lang in ("en", "de")]
         else:
             pages.append(("Dokumentation", m.d.fn, m.d.html()))
+            pages.append(("Dokumentation", *translate.deutsch(n, m.d)))
     for lang in ("en", "de"):
         pages.append(("HOW-TO", *importlib.import_module("howto_midi_mod").make(lang)))
     pages = [x for x in pages if not sys.argv[1:] or x[1].startswith(tuple(sys.argv[1:]))]

@@ -1,0 +1,207 @@
+1 ALF-Musikdateiformat (Deutsch)
+Das Dateiformat der ALF-Musik
+0de8cab5|Das Dateiformat der ALF-Musik
+9011b3ac|Aufbau und Abspielmodell der Song-Dateien für die ALF Music Cards MC1 und MC16
+f84b9f44|ALF Products aus Denver verkaufte zwei Musikkarten für den Apple II: die MC16 mit einem Zeitgeber-Chip 8253 und drei Wandlern DAC-76 und die spätere MC1 mit drei Soundchips SN76489. Songs für beide werden im Editor ENTRY geschrieben und in einem gemeinsamen Format gespeichert. Dieses Dokument beschreibt das Format so genau, dass man solche Dateien auf jedem Rechner lesen, schreiben und abspielen kann.
+902de3fc|Hauptquelle ist Kapitel 9 („PERFORM“) des ALF-Handbuchs von 1983. Es legt alle Befehle fest. Was das Handbuch offen lässt, ergab die Untersuchung von 1.004 verschiedenen Songs und der originalen Player-Software. Aussagen aus dieser Untersuchung sind als „beobachtet“ gekennzeichnet.
+9c258bee|Wo Songs gespeichert sind
+75921b7f|Behälter für dieselben Songdaten.
+c1df4081|Medium
+fe11d138|Name
+fc51cafa|Dateityp
+31780935|Inhalt
+270d5667|DOS-3.3-Diskette
+a448fbfa|I (Integer BASIC)
+4d5ce856|2 Bytes Länge, dann die Songdaten
+1b20e9dc|ProDOS-Diskette
+26b0050b|INT (<code>$FA</code>)
+16d43493|nur Songdaten, die Länge steht im Verzeichnis
+14b75f81|PC
+1fa6f036|nur Songdaten (Benennung in diesem Projekt)
+2942f066|Der Dateityp Integer BASIC ist ein Trick. So können die ALF-Programme die DOS-Befehle LOAD und SAVE verwenden, der Inhalt ist aber kein BASIC-Programm. Alle Zahlen aus zwei Bytes stehen mit dem niederen Byte voran, und alle Adressen in einem Song zählen vom ersten Byte der Songdaten.
+c6c2f7d8|Gesamtaufbau
+03a11fdd|1 Byte
+d75837d7|Zahl der
+bcdae93a|Parts n
+6acf9f7d|2 × n Bytes
+490f70c6|Part-
+6fca7516|Adressen
+9dfe9154|wahlweise
+7f65f3bb|Unterprogramme
+3f214e0a|Part 0
+bfc66743|endet mit
+8fc3fb02|STOP
+1fd69d16|Part n–1
+965b713b|END
+be271daf|Anfangs-
+0f26fef6|tempo
+44958e72|160 Bytes
+ae420872|Titel, 4 Zeilen
+7a665f33|zu 40 Zeichen
+99ae08c5|Adresse des ersten Befehls jedes Parts
+608fcec3|Befehle zu 3 Bytes und Adresstabellen
+c16bfcf4|letzte 161 Bytes der Datei
+0f547153|Aufbau eines Songs. Ein Part ist eine Liste von Befehlen für einen Kanal. Alle Parts laufen gleichzeitig.
+d083c632|Ein Song hat 1 bis 9 Parts, weil drei MC16 oder eine MC1 neun Kanäle bieten. In der untersuchten Sammlung ist der mittlere Song 2,7 KB groß, der größte 25 KB. Der Titel verwendet die Bildschirmzeichen des Apple II, normalerweise ASCII-Großbuchstaben mit gesetztem Bit 7, aufgefüllt mit Leerzeichen (<code>$A0</code>). Manche Titel enthalten inverse oder blinkende Zeichen.
+6348717a|Befehle
+80dabe7d|Jeder Befehl hat genau drei Bytes: eine Befehlsnummer und einen Parameter aus zwei Bytes. Der Parameter ist entweder eine 16-Bit-Zahl oder besteht aus zwei einzelnen Bytes.
+651dd555|Noten und Pausen
+143ee050|Die Befehlsnummern 0 bis 191 sind Noten, und die Nummer selbst ist die Tonhöhe in Vierteltönen. Tonhöhe 0 ist das A mit 27,5 Hz, 24 Schritte sind eine Oktave. Der Parameter gibt die Dauer in Zeitperioden an.
+e902c75a|<b>Frequenz</b> = 27,5 Hz × 2<sup>Tonhöhe / 24</sup>. Für ganze Halbtöne gilt: <b>MIDI-Taste</b> = 21 + Tonhöhe / 2.
+4177d348|Befehl
+c79c6386|Hex
+a86613b3|Parameter
+b1cc94c4|Wirkung
+cfbdfa14|Note
+865f80c0|Dauer
+540a3879|Tonhöhe setzen, Hüllkurve starten, warten
+cb81cc64|REST
+b890a6dd|Ausklingen starten, warten
+1c33c293|Einstellungen
+089d6de7|GAP
+46e0baf8|Zeitperioden
+4b85b19b|das Ausklingen beginnt so lange vor dem Ende einer Note; 65535 = nie
+51c22e72|TRANSPOSE
+e30d4ec8|Versatz, Maske
+c8f35c1d|jede Tonhöhe wird mit der Maske UND-verknüpft, dann wird der Versatz mit Vorzeichen addiert; Songs aus dem Editor haben die Maske 254
+b738eabd|ATTACK
+dfec3f39|Rate
+d41211e6|Zunahme der Lautstärke je Zeitperiode
+4e920516|DECAY
+0edf49b2|Abnahme der Lautstärke je Zeitperiode nach dem Höchstwert
+49620a58|VOLUME
+9aeacc13|Pegel
+5dd5789e|Höchstlautstärke der folgenden Noten
+2949e7d2|SUSTAIN
+68b0c9ca|Lautstärke, die nach dem Abfallen gehalten wird
+a102fd07|RELEASE
+6a236efa|Abnahme der Lautstärke je Zeitperiode beim Ausklingen
+83e129df|TEMPO
+1d775834|Wert
+4b6273c3|ältere Temposteuerung der MC16, siehe Abschnitt 5
+3ea63992|FUZZ
+2f46a9ef|<code>00</code> oder <code>60</code>
+3a14e75b|Rauschen aus oder an (nur MC1)
+e979d28d|RATE
+87f25891|neues Abspieltempo für alle Parts
+c39d2423|Ablauf
+9dbc705d|CHANNEL
+bdcacdd8|Port, Stereo
+f3fd8ac8|erster Befehl jedes Parts, siehe Abschnitt 6
+fa1bc28a|CALL
+0d4e6f81|Adresse
+a3eb9f8b|Unterprogramm ausführen
+5766f889|RETURN
+e2e24511|dieselbe Adresse
+6362b9f8|Ende des Unterprogramms
+0e48a4d7|Ende dieses Parts, die anderen laufen weiter
+7ff98c56|Ende des Songs, schließt den letzten Part ab
+d08aae82|Befehle für den Editor
+f556446d|Die Nummern <code>$CE</code> bis <code>$FD</code> beachtet der Player nicht. ENTRY verwendet drei davon, um die Noten richtig anzuzeigen (beobachtet): <code>$FB</code> QUARTER ist die Länge einer Viertelnote in Zeitperioden, meist 240. <code>$FC</code> KEY ist die Tonart, <code>$FD</code> TIME die Taktart, mit dem Zähler im ersten Byte und dem Notenwert im zweiten. Ein Konverter sollte QUARTER und TIME lesen, denn sie geben den Grundschlag an, den die Noten allein nicht zeigen. <code>$FE</code> füllt den Platz vor Unterprogrammen und beendet den Song, falls der Player je dorthin gelangt.
+da1c31ba|Hüllkurven
+d61483de|Die Karten haben keine Hardware für Hüllkurven. Der Player berechnet die Lautstärke jedes Parts in jeder Zeitperiode neu, mehrere hundert Mal pro Sekunde. Er führt je Part drei Werte:
+d74c1095|<b>aktuelle Lautstärke</b>, 0 bis 65535: Die MC16 bekommt die oberen 8 Bits, die MC1 die oberen 4;
+6639a975|<b>gewünschte Lautstärke</b>: der Pegel, auf den sich die aktuelle Lautstärke zubewegt;
+7307140f|<b>aktueller Haltepegel</b>: die nächste gewünschte Lautstärke, sobald die erste erreicht ist.
+0dc96a48|Zeitperioden seit Beginn der Note
+425cee08|aktuelle Lautstärke
+2922d992|Rate ATTACK
+b158a439|Rate DECAY
+8bff7390|Rate RELEASE
+13fe5268|Hüllkurve einer Note, berechnet nach den Regeln oben (ATTACK 900, DECAY 260, VOLUME 55000, SUSTAIN 30000, RELEASE 700, GAP 70).
+4f02338c|Eine Note kopiert VOLUME, SUSTAIN und DECAY in die Arbeitswerte. Eine Pause, oder der Moment, in dem die Restzeit gleich GAP ist, setzt die gewünschte Lautstärke und den Haltepegel auf 0 und verwendet RELEASE als Rate. Bei einer neuen Note springt die Lautstärke nie auf 0. Sie geht von ihrem jetzigen Wert aus weiter, deshalb verschmelzen wiederholte Noten ohne Lücke.
+fae2ef67|Zeit und Tempo
+b538f50c|Alle Dauern zählen Zeitperioden. Die Länge einer Periode ergibt sich aus dem Anfangstempo nahe dem Ende der Datei:
+9203c49a|<b>Perioden pro Sekunde</b> ≈ 92.773 / Tempo&emsp;und&emsp;<b>Rate</b> = Tempo – 11 × Zahl der Parts
+5c7dec00|Beim üblichen Tempo 190 sind es etwa 488 Perioden pro Sekunde, eine Viertelnote mit 240 Perioden dauert also 0,49 s. Die Rate ist die Zahl der Schritte in einer Warteschleife. Der Term 11 × Parts berücksichtigt die mittlere Rechenzeit der Parts. Die Formel gilt deshalb nur im Mittel: Beginnen viele Noten zugleich, braucht der originale Player länger, und die Musik wird etwas langsamer. Ein Konverter, der genaue Zeiten braucht, muss die Prozessortakte des Players zählen.
+34de9b2c|Tempo 0 kennzeichnet Songs für den „Timing Mode“ der MC16 (beobachtet). Dabei misst die Karte selbst die Zeit, und eine Periode dauert TEMPO / 1.782.000 Sekunden. Viele Songs mit Tempo 0 enthalten keinen Befehl TEMPO; bei ihnen verhält sich die Warteschleife wie bei Tempo 256.
+f327db47|warten, bis die
+5a8dfa66|Periode vorbei ist
+53ac1fa4|für jeden Part:
+bf0037f8|aktuelle Lautstärke
+616c5d26|der gewünschten nähern
+75f89108|Lautstärke an
+b98a2609|die Karte
+a9eb7789|Rest-
+f07782fa|zeit = GAP?
+1bf2dcf2|Ausklingen
+75e735a9|ja
+67aa281f|nein
+8857dbc9|Zeit um?
+51963741|Befehle lesen,
+8ba7e7ed|bis Note oder Pause
+6d2c0f61|eine Zeit setzt
+864dbbb0|nächste Periode
+17e9036b|nein: Restzeit – 1, nächste Periode
+8cf89cfe|Was der originale Player in jeder Zeitperiode tut (vereinfacht nach dem Flussdiagramm im ALF-Handbuch).
+e108e296|Kanäle und Stereo
+fef62692|Jeder Part beginnt mit CHANNEL. Das zweite Byte adressiert die Hardware: 16 × Slot plus Kanal. Das dritte Byte beschreibt die Stereoposition unabhängig vom Slot: Die untere Hälfte gilt für die MC1 oder drei MC16, die obere für zwei MC16. Jede Hälfte enthält Position × 4 + Kanal; bei drei Positionen ist 0 links, 1 Mitte und 2 rechts.
+6e823307|ENTRY und PLAY berechnen das zweite Byte vor dem Abspielen neu aus dem dritten, passend zu den benutzten Slots. Bei zwei MC16 wählt Position 0 die erste Karte und Position 1 die zweite. Zum zweiten Byte widerspricht sich das Handbuch bei der MC16. Der Text nennt 16 × Slot + 4 × Kanal, die zwei Seiten vorher abgedruckte Routine erzeugt aber 16 × Slot der Karte + Kanal, und das passt zu den Portnummern der Karte. Neue Programme sollten das dritte Byte verwenden und den Port selbst berechnen.
+f9f97c6c|Unterprogramme
+b87f0261|Wiederholte Stellen werden einmal gespeichert und mit CALL aufgerufen. Der Player hebt die Rücksprungadresse im Song selbst auf, in reservierten Bytes direkt vor dem Unterprogramm. Jeder Part hat dort sein eigenes Bytepaar, deshalb können mehrere Parts dasselbe Unterprogramm gleichzeitig ausführen.
+6df1add5|Füllbytes
+f6b2aa8d|FE …
+2583e987|FE FE
+48267e9c|Part 1
+8ecaead4|Befehl
+74f0d154|3 Bytes
+254e5b2e|CALL und RETURN zeigen hierher, nicht auf den ersten Befehl
+57e966a9|Unterprogramm für einen Song mit mehreren Parts. Füllbytes und reservierte Bytes müssen zusammen ein Vielfaches von drei ergeben, mit mindestens einem Füllbyte.
+6b5c2425|Unterprogramme dürfen andere aufrufen. Ruft ein Unterprogramm sich selbst auf, wiederholt sich der Song endlos. ENTRY erlaubt 100 davon, nummeriert von 0 bis 99. Etwa drei Viertel der untersuchten Songs verwenden Unterprogramme.
+d97aa4c2|Tonhöhe auf den beiden Karten
+dc691cdb|Unterschiede, die beim Abspielen zählen.
+3301fe4e|MC16
+0d89db7d|MC1
+9bdeb13b|Soundchip
+96e7e3db|Zeitgeber 8253, einer für 3 Kanäle
+d022772d|3 × SN76489
+be7bbe92|Takt
+f2bb26e6|1.782.000 Hz aus einem Quarz auf der Karte
+307ebeb2|vom Apple II (1.020.484 Hz ÷ 16 als Bezugswert)
+f70bf58d|Teiler
+a6661458|1.782.000 / Frequenz, 16 Bits
+69c95fdd|63.780 / Frequenz, 10 Bits
+4b29f1ab|tiefste Tonhöhe
+625b19db|30 (65,4 Hz); tiefere Noten werden um Oktaven angehoben
+d1dd2f42|Lautstärkestufen
+4a47cddb|256, exponentieller Wandler
+a019eeb3|16 zu je 2 dB
+fda99629|Rauschen
+b82df3c0|ja, Helligkeit über Kanal 2 einstellbar
+9313d098|Vollständiges Beispiel
+da453f09|Dieser Song wurde für dieses Dokument geschrieben. Part 0 spielt die ersten zwei Takte der „Ode an die Freude“ zweimal mit einem Unterprogramm, Part 1 fügt einen Bass hinzu. Er hat 295 Bytes und dauert 8,4 Sekunden. Im Repository heißt er <code>Binaries/Examples/ode example.alf</code>.
+eca5e97e|<span style="background:#e6f0fc;padding:.6mm 2mm;margin-right:3mm">Anzahl, Adressen</span><span style="background:#dcf6f0;padding:.6mm 2mm;margin-right:3mm">Unterprogramm</span><span style="background:#fdebe1;padding:.6mm 2mm;margin-right:3mm">Part 0</span><span style="background:#fbdcc9;padding:.6mm 2mm;margin-right:3mm">Part 1</span><span style="background:#eae6fb;padding:.6mm 2mm;margin-right:3mm">Tempo, Titel</span>
+cfb16c16|Ausgewählte Einträge des Beispiels.
+c2f3561d|Adresse
+70586cca|Bytes
+f08cc99e|Bedeutung
+38e37727|zwei Parts
+17c362a0|Part 0 beginnt bei $0026, Part 1 bei $0053
+f6a945a6|Füllbytes, damit 2 + 4 Bytes ein Vielfaches von drei sind
+b2d4a61f|FE FE FE FE
+8d790c71|Rücksprungadressen von Part 0 und Part 1; das ist die Adresse des Unterprogramms
+c7828f80|Note 86: 330 Hz (E4), 240 Perioden
+aefe23cf|CHANNEL: Slot 2, Kanal 0; Stereo links
+b8a26092|FB F0 00
+6b2d15c7|QUARTER = 240
+33b2f071|C2 00 FE
+98c564ae|TRANSPOSE 0, Maske 254
+13e08365|VOLUME = 55000
+89747bb0|CALL Unterprogramm $0007
+86d07b99|CB 00 00
+c86c9e9e|STOP: Part 0 ist fertig
+3100c1cb|Note 54: 131 Hz (C3), 960 Perioden
+3a7f51ee|FF 00 00
+47becd77|END des Songs
+85208a67|BE
+0f4f1f47|Anfangstempo 190
+8ac25298|CF C4 C5 …
+5d12a26b|Titel: „ODE TO JOY (EXCERPT)“
+09291a1e|Hinweise für Programmierer
+8c6ff32b|Titel und Tempo über den Befehl END suchen, nicht über die Dateigröße. Bei 21 der 1.004 Songs folgen dem Titel weitere Bytes, oder das Ende ist abgeschnitten.
+ceccd8d1|Manche Kopien von Songs haben ihren Befehl END verloren. Dann zeigen die drei Nullbytes vor den letzten 161 Bytes, wo er war.
+d8996691|Die Tonhöhe als (Nummer UND Maske) + Versatz mit 8-Bit-Überlauf berechnen. Bei der MC1 werden Rauschtonhöhen über 191 nur so erreicht.
+14b92e35|Die Zahl der Befehle ohne Zeitverbrauch begrenzen. Sonst kann eine beschädigte Datei einen Player aufhängen.
+e24a6bb3|Das originale Programm PLAY lädt höchstens 28 KB (diese Grenze verwenden die Konverter dieses Projekts).
+59b79d78|Wie die Beschreibung geprüft wurde
+61f88a91|Aus dem Handbuch entstand ein Python-Modell des Players, das Befehl für Befehl mit dem Maschinencode des originalen ProDOS-Players verglichen wurde. Bei 30 Songs wich die berechnete Laufzeit höchstens 39 ms vom Original ab, meist weniger als 10 ms. Eine Aufnahme von „Toccata“ auf einer echten MC1 stimmte auf 0,006 % mit dem berechneten Tempo überein.

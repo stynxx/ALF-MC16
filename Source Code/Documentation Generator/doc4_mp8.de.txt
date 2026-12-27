@@ -1,0 +1,232 @@
+4 MP8 Bedienung und Technik (Deutsch)
+MP8, der Music Player 8 für die ALF MC16
+a85b82f4|MP8, der Music Player 8 für die ALF MC16
+12e03490|Bedienung und Innenleben des Players für ALF-Songs und Songs mit Samples
+931f6eda|Zwei Programme für den Apple II spielen die Musik dieses Projekts. <b>MP8.MC</b> (Music Player 8 für die MC16) spielt Songs mit Samples im Format MC16SONG8 (Dokument 2). <b>AMP</b> (ALF Music Player) spielt originale ALF-Songs (Dokument 1). Sie sehen gleich aus und entstehen aus denselben Quellen. Im Folgenden steht MP8 für MP8.MC und „der Player“ für beide. Der erste Teil dieses Dokuments ist eine Bedienungsanleitung, der zweite erklärt, wie der Player arbeitet. Der Text beschreibt MP8.MC 2.1 und AMP 1.2. Songs in den früheren Formaten MC16SONG3 bis 6 spielt MP8.MC nicht; sie müssen neu umgewandelt oder mit MP8.MC 1.7 aus dem Ordner <code>Archiv</code> gespielt werden. Dokument 6 erklärt den Wechsel.
+688f7a52|Voraussetzungen
+bf298a20|Teil
+5da3da87|Voraussetzung
+5beec5f0|Rechner
+25972283|Apple II+ mit 48 KB oder mit Language Card (64 KB); Apple IIe mit 64 oder 128 KB; die Fassung für ProDOS braucht 64 KB; 1 MHz, Beschleuniger abgeschaltet
+394fec80|Ton
+b7f062ab|1, 2 oder 3 ALF MC16 in benachbarten Slots
+ac46723c|Laufwerk
+87aed67a|Disk-II-Controller, normalerweise in Slot 6, mit einem oder zwei Laufwerken; Song-Disketten lassen sich auch über einen zweiten Controller in einem anderen Slot lesen. ProDOS: 3,5-Zoll-Laufwerk, Festplatte oder Speicherkarte mit ProDOS-Treiber im ROM
+8d81f37b|Song-Disketten
+710cc18d|DOS 3.3, 16 Sektoren, 35 Spuren; originale ALF-Disketten gehen direkt. Fassung für ProDOS: Volumes jeder Größe, zum Beispiel 800 KB
+519ff343|Dieselbe Diskette läuft auf all diesen Rechnern. Der Player stellt fest, wie viel Speicher da ist. Ab 64 KB hat er Platz für längere Songs und mehr Samples; mehr als 64 KB bringen keinen weiteren Vorteil.
+db264adf|Die MC1 wird noch nicht unterstützt; Player für andere Karten bekommen eigene Namen. Beide Player gibt es für DOS 3.3 und für ProDOS (Abschnitt 7). Jeder liest nur seine eigene Art von Disketten. Die PC-Werkzeuge übertragen Songs zwischen beiden (Dokument 5).
+9b7024ce|Bedienung
+b7b8452b|Boote <code>MP8.dsk</code> in Laufwerk 1. DOS 3.3 startet und zeigt ein Menü: <b>1</b> oder RETURN startet MP8.MC, <b>2</b> AMP, <b>3</b> zeigt das Verzeichnis, <b>4</b> führt zu BASIC (<code>RUN HELLO</code> kehrt ins Menü zurück). Ein Player, der nicht auf der Diskette ist, fehlt im Menü. Der Player liest das Verzeichnis und zeigt die Liste. Die erste Zeile nennt den gefundenen Speicher, die zweite die Einstellungen. Danach darf jede andere Song-Diskette eingelegt werden. Jeder Player zeigt nur seine eigenen Songs. Mit 64K gekennzeichnete Songs laufen nicht auf einem Rechner mit 48 KB.
+e97d39a7|<b>ProDOS.</b> <code>MP8.po</code> startet genauso. In der Liste steht <code>DIR</code> für einen Ordner; RETURN öffnet ihn, der Eintrag <code>..</code> führt zurück. Die Zeile über der Liste zeigt seinen Namen. Ein Ordner mit mehr als 60 Einträgen erscheint in Teilen: <code>&gt;&gt;&gt;</code> am Ende führt zum nächsten Teil, <code>..</code> zum vorigen; bis etwa 300 Einträge sind möglich. D wechselt zum zweiten Laufwerk der Karte, C zur nächsten Karte mit Laufwerken, L liest das Hauptverzeichnis neu. ESC bootet von der Karte, von der der Player gestartet wurde.
+0e1d5795|MP8.MC V2.1 (2026) VMM               64K
+f71ee2ad|KARTEN 3  SLOT 234  DISK S6 D1 FORT NEIN
+84ba95fb|O:OPTIONEN  L:LESEN  A:AMP  ESC:NEUSTART
+5508f1ce|  59 MP8  STERNENFLUG (MOD)         48K
+4cf8c0e7|  78 MP8  ZWEI SAMPLES              48K
+0dab785c| SPIELT  0:31 / 1:16  JEDE TASTE STOPPT
+a62ae153|BASSDRUM, SNARE, HIHAT
+adc94abd|Das Menü, während ein Song spielt (Bildschirminhalt aus dem Emulator, nachgezeichnet).
+1e56e3d8|Den Player gibt es mit englischen und mit deutschen Bildschirmtexten. <code>MP8.dsk</code> ist deutsch, die Disketten mit DOS 3.3 sind englisch. Konverter und VMM Disk Studio erzeugen beide Arten (Dokument 5). Die Tasten sind gleich.
+6dc104fb|Tasten. Alle Tasten außer den Pfeilen und RETURN wirken auf beiden Seiten. Der Player startet mit drei Karten ab Slot 2.
+b2dded49|Taste
+f2b05229|Text am Bildschirm
+33d8746b|Funktion
+d25dcf07|Pfeiltasten
+e304afeb|PFEILE
+b175b2bb|Song wählen; links und oben zurück, rechts und unten weiter
+5766f889|RETURN
+1f1c15e7|SPIELEN
+b7eb384d|laden und spielen; jede Taste stoppt
+d1afa930|OPTIONEN
+13eed889|Optionsseite mit allen Einstellungen; O, RETURN oder ESC führen zurück zur Liste
+857bad64|LESEN
+7afd5bb4|Verzeichnis nach einem Diskettenwechsel neu lesen
+87003ce7|zum anderen Player wechseln: A in MP8.MC, M in AMP. Einstellungen, Laufwerk und Ordner bleiben
+f7538884|ESC
+bd4aac0e|NEUSTART
+a4f82887|Player verlassen und die Diskette in Laufwerk 1 booten; das führt zurück ins Menü
+a715bc67|KARTEN
+eed0d829|Zahl der Karten, 1 bis 3
+3f20f760|SLOTS
+6131095e|erster Slot; die Karten folgen in benachbarten Slots
+92bba37c|FORTSETZEN
+11f1d9f4|fortsetzen: Endet ein Song, folgt der nächste in der Liste, nach dem letzten der erste; an oder aus
+bf62b8ad|CONTROLLER-SLOT
+b69dcef4|zum nächsten Slot mit einem Disk-II-Controller
+3b949d55|LAUFWERK
+68b6adc9|Laufwerk 1 oder 2
+3a084acf|SEITEN
+7dcf35b1|links und rechts tauschen
+fb588b29|KARTENTEST
+4eddb9ad|Testton auf jedem Kanal jeder Karte
+93cad460|Die Zahl am Anfang einer Zeile ist die Länge der Datei auf der Diskette, wie im Verzeichnis: Sektoren zu 256 Bytes bei DOS 3.3, Blöcke zu 512 Bytes bei ProDOS. <code>MP8</code> steht für einen Song mit Samples, <code>ALF</code> für einen originalen ALF-Song. Rechts steht der kleinste Speicher, den der Song braucht. Der Player entnimmt ihn dem Namen der Datei. Die Liste fasst bis zu 64 Einträge.
+09282bb9|<b>Uhr und Beschreibung.</b> Während ein Song mit Samples spielt, zeigt die Statuszeile die gespielte Zeit und die Länge. Darunter stehen bis zu vier Zeilen, die den Song beschreiben, zum Beispiel Autor oder Instrumente. Sie bleiben, bis ein anderer Song geladen wird.
+7f69690b|Speicher des Rechners
+4807016c|Namen der Songs auf einer Diskette mit DOS 3.3. Eine Seite hat 256 Bytes.
+2cad992e|Datei
+7037b86b|Läuft mit
+dcc1e598|Seiten für Songdaten und Samples
+f42744f2|48 KB und mehr
+7d936863|bis 124 (31 KB)
+8ff339a4|64 KB und mehr
+77d2202a|bis 177 (44 KB)
+fa909a4f|Den Namen wählt der Konverter. Die meisten Songs passen in 48 KB, dann genügt eine Datei. Passt ein Song nicht, kann neben der vollen Fassung eine gekürzte für 48 KB auf der Diskette liegen. Die Liste zeigt den Titel einmal, und der Player lädt die Fassung, die zum Rechner passt.
+744f7c1c|Welche Karte ist links?
+9caa2985|Nach dem ALF-Handbuch gehört die Karte im niedrigsten Slot zur linken Seite und die im höchsten zur rechten. Bei drei Karten ist die mittlere mit beiden Seiten verbunden. Sind deine Kabel andersherum angeschlossen, drücke P.
+22747cc0|Meldungen
+790009e3|Meldung
+1462916f|Bedeutung und Abhilfe
+6ab45ca7|NEEDS 64K - FOUND 48K<br>BRAUCHT 64K - VORHANDEN 48K
+63d68cc4|Der Song braucht mehr Speicher. Wandle ihn für 48 KB neu um.
+ec874bde|UNKNOWN FORMAT<br>UNBEKANNTES FORMAT
+49f63119|Die Datei ist beschädigt oder hat ein früheres Format. Wandle die Musikdatei neu um.
+9ceed11e|THE FILE AMP IS NOT ON THIS DISK<br>DATEI AMP FEHLT AUF DER DISKETTE
+4a4d0645|Der andere Player ist weder auf der gezeigten Diskette noch auf der in Laufwerk 1.
+b88b1faf|NO SONGS FOUND …<br>KEINE SONGS GEFUNDEN …
+8f736597|Kein spielbarer Song auf der Diskette. Andere Diskette einlegen und L drücken.
+76fb3150|Zwei Player
+67ddf758|Die beiden Formate verlangen gegensätzliche Vorgehensweisen, deshalb gibt es zwei Programme. So bleibt auch Speicher für weitere Funktionen und für Player anderer Karten. Der Wechsel geht ohne Neustart: Der Player sucht die Datei des anderen im gezeigten Verzeichnis (bei ProDOS auch im Hauptverzeichnis) und in Laufwerk 1, lädt sie nach $4000 und startet sie bei $4006. Dort überspringt das Startprogramm die Einstellungen, Karten, Slots, Seiten, Laufwerk und Ordner bleiben also erhalten.
+57829af5|Songs mit Samples
+0d6bd7bb|ALF-Songs
+141d93dd|Zeitverhalten
+2f648663|jede Zeitscheibe hat genau 64 Prozessortakte
+616f93e7|Zeitperioden mit einer Warteschleife, wie im Original
+da1c31ba|Hüllkurven
+497ce8bd|Tabellen in der Song-Datei, ein Schritt alle 8 ms
+1a4f3fa3|in Echtzeit berechnet aus ATTACK, DECAY und so weiter
+2713d02b|Songdaten
+3199e03a|Notenlisten, beim Spielen gelesen
+99c9d904|Befehle, beim Spielen ausgewertet
+0a6280e0|Kanäle
+57401898|zusammen 9, bis zu 2 davon mit Samples
+7467ee67|bis zu 9 Rechteck-Parts
+8ce537f6|Größe des Songs
+af6b24cf|31 oder 44 KB mit Samples, je nach Rechner
+fa6d1cea|bis 37 KB
+9dd2a712|Bei ALF-Songs folgt der Player dem Ablauf im ALF-Handbuch. Das Original zieht seine Rechenzeit von der Warteschleife ab, aber nie mehr, als die Schleife enthält. Dichte Songs laufen deshalb langsamer als ihr Solltempo. AMP zieht dieselben Beträge ab und wartet überall dort, wo sein eigener Code schneller ist, es wird also an denselben Stellen langsamer. Die Wartezeiten ergaben sich aus dem Vergleich von Songs mit dem taktgenauen Modell des originalen Players. Rauschen gibt es nur auf der MC1, auf der MC16 bleibt es stumm.
+7cfec5d8|Von der Diskette zum Klang
+245faa70|Verzeichnis lesen
+dd6a5896|Songs zeigen
+0bde1b8c|Benutzer wählt einen Song
+59244e1d|Player?
+c2672dea|Songdaten laden
+403ca642|auspacken, Adressen einsetzen
+4470dd4a|Samples laden
+5af48a49|zuerst in die Language Card, falls vorhanden
+0fe887bd|Karten und Kanäle zuteilen
+810e9f95|nach Seite und Wichtigkeit
+f7e2e3e9|Ports ins Programm einsetzen
+6fdfdd2f|Sample-DACs und Stimmen
+5e89deba|spielen
+0fef9c76|64 Prozessortakte je Zeitscheibe
+e6471227|Parts den Ports zuteilen
+ca9bd913|nach dem Stereo-Byte
+258686fb|Befehle und Hüllkurven in Echtzeit
+c368d7eb|Schritte nach der Auswahl eines Songs.
+8eae449f|Die Samples stehen in der Song-Datei (Dokument 2, Abschnitt 3). Der Player packt sie beim Lesen aus, direkt an ihren endgültigen Platz. Ein geladener Song bleibt im Speicher: Um ihn noch einmal zu spielen, braucht es keine Diskette, auch nicht nach einem Wechsel von Karten, Slots oder Seiten.
+333eefac|<b>Reihenfolge der Sektoren.</b> Die Diskette dreht sich weiter, während der Player einen Sektor verarbeitet. Ist der nächste Sektor der Datei gerade vorbei, geht eine ganze Umdrehung von 0,2 s verloren. Die Programme für den PC speichern Songs deshalb in einer Reihenfolge, die zum Player passt: jeden sechsten Sektor. Von DOS geschriebene Dateien sind auch lesbar, brauchen aber länger.
+7458bc82|Zuteilung auf eine, zwei oder drei Karten
+5d4302c4|Eine Song-Datei nennt Seiten, keine Kanäle. Vor jedem Start wendet der Player diese Regeln an:
+435c8e94|<b>Zuerst die Sample-Spuren.</b> Reichen die Kanäle für alle Stimmen und Spuren, bekommt jede Spur einen eigenen DAC. Sonst teilen sich die Spuren, die auf dieselbe Karte fallen, einen DAC.
+b2aba553|<b>Dann die Stimmen,</b> der Wichtigkeit nach, auf die übrigen Kanäle, wenn möglich auf der Karte ihrer Seite.
+72a1346f|<b>Gibt es mehr Stimmen als Kanäle,</b> entfallen die letzten, also die unwichtigsten. Der Rest des Songs bleibt unverändert.
+c1abca67|3 Karten
+7a67e768|links
+9b50cb48|Bassdrum
+e7fb583b|Stimme
+9e801acf|Mitte
+b4ca7514|rechts
+fe553b10|Hi-Hat
+67dcc1d3|2 Karten
+88751d60|1 Karte
+870e3157|alle Samples
+ec0a4c5c|Der Song hat sieben Stimmen und zwei Sample-Spuren. Mit drei
+d931a95b|Karten erklingt alles. Mit zwei Karten bleiben vier Kanäle für
+bd5bacab|die Stimmen, mit einer Karte zwei.
+60879da6|Ergebnis für einen Song mit sieben Stimmen und zwei Sample-Spuren.
+08c828a8|Mit zwei Karten gibt es die Position Mitte nicht. Sample-Spuren aus der Mitte kommen nach links, Stimmen aus der Mitte nach rechts. Der Konverter legt die Samples nach links und rechts; im VMM Editor lässt sich jede Spur auf eine andere Karte legen.
+6f7fd882|<b>Mehrere Sample-Spuren auf einem DAC.</b> Ein neues Sample schneidet das vorige ab. Beginnen zwei gleichzeitig, ist das wichtigere zu hören: Die Song-Datei führt die wichtigste Spur zuletzt (Dokument 2, Abschnitt 3). Der Konverter kann einen Song für eine oder zwei Karten einrichten und bereitet dann Mischungen der häufigsten Paare vor, zum Beispiel Bassdrum mit Hi-Hat (Dokument 5).
+edc13103|Speicher
+93e75843|Systembereich, Bildschirm
+5f87ddb1|Abspielprogramm
+f30ce317|Tabellen des Programms, Stille
+9aaa3d4f|Songdaten und Samples
+a57d0220|124 Seiten
+8f6bb2da|Verzeichnis, Diskettenpuffer
+3163bf73|Loader, Zuteilung, Menü
+63120ba7|144 Seiten
+467844da|Verzeichnis
+fd42b20d|Ein- und Ausgabe, Karten
+19925777|Samples
+16112366|33 Seiten
+7d053a93|Menü
+d4f23607|Loader, Diskettenpuffer
+eff54d2b|ROM
+c75e7eb2|Speicher mit geladenem Song (Höhen nicht maßstäblich). Die grünen Bereiche enthalten den Song.
+7b2394a8|<b>64 KB.</b> Den Bereich der Language Card ab $D000 gibt es zweimal. Eine Bank enthält Samples, die andere das Menü, in AMP auch das Abspielprogramm. Der Teil ab $F100 ist immer sichtbar und schaltet zwischen beiden um.
+4defb343|<b>48 KB.</b> Ohne Language Card kommen Loader und Menü ans Ende des Hauptspeichers. Die Diskette enthält das Programm einmal, dazu eine Liste der Bytes, die an den neuen Adressen anders lauten. Das Startprogramm wendet diese Liste an. AMP lädt Songs nach $2500 und hat Platz für 37 KB.
+f1584519|<b>Tabellen.</b> $2300: Rücksprungadressen für den Wechsel der Zeiger; $2500: MAP, von der Summe aus Pegel und Lautstärke zum Lautstärkebyte; $2600: Steuerworte für die Vorzeichen; $2800: Stille; $2900: zu jeder Seite der Samples die folgende und die erste Seite jedes Samples. Seiten, Ports und Zähler der Stimmen stehen bei $0900–$0964, Lagen und Dauern der Spuren in der Zeropage ab $36.
+135ca67b|<b>128 KB.</b> Der Zusatzspeicher des IIe wird nicht benutzt. Im früheren Format brauchten ihn lange Songs; die Notenlisten sind so kurz, dass sich eine zweite Art von Song-Datei nicht lohnt.
+d7b2b3a5|<b>Uhr.</b> Auch die Ziffern der Uhr auf dem Bildschirm werden in freien Zeitscheiben geschrieben. Eine Sekunde hat 125 oder 124 Takte der Musik, das Programm zählt also nur Takte.
+b8df9324|Die Diskette
+98197a65|Player
+06354059|Dateien
+f382fa5b|Spuren 4–16
+e8b4a047|Spuren 18–34
+adc10f90|Spur 17: Verzeichnis
+716dcf01|Eine Diskette ohne DOS. Ihr Verzeichnis ist das einer normalen DOS-3.3-Datendiskette; die ersten vier Spuren enthalten den Player.
+fdbce382|Neue Disketten enthalten DOS 3.3, ein Startmenü und die Player als Dateien. Eine Diskette kann einen Player auch ohne DOS von den ersten vier Spuren starten, dann bleiben 44 Sektoren mehr für Musik; <code>mc16werkzeug.py neu … ohne-dos</code> erzeugt sie.
+6976f5f5|Diskette ohne DOS
+2070a739|Das ROM des Controllers lädt den ersten Sektor. Dieser lädt den Rest der vier Spuren nach $4000 und bleibt als Diskettenroutine im Speicher. Vor der ersten Kopfbewegung schaltet er Magnet 0 des Laufwerks ab, den das ROM eingeschaltet lässt; sonst käme ein echtes Laufwerk nicht von Spur 0 weg. Dann prüft das Startprogramm <code>setup.s</code> den Speicher und packt die Teile des Players an die Adressen in Abbildung 4 aus. DOS wird nicht gebraucht, sein Speicher bleibt frei für Musik. Eine leere Diskette dieser Art hat 480 freie Sektoren (120 KB).
+fd341bf0|Diskette mit DOS 3.3
+22c7b348|Die Spuren 0 bis 2 enthalten DOS 3.3. Das Applesoft-Programm <code>HELLO</code> zeigt das Startmenü, und die Player sind normale Binärdateien, <code>MP8.MC</code> und <code>AMP</code>, gestartet aus dem Menü oder mit <code>BRUN MP8.MC</code> und <code>BRUN AMP</code>. Das Menü hat für jeden Player eine Variable, die sagt, ob er auf der Diskette ist; die PC-Werkzeuge setzen sie. Alle Dateien lassen sich mit den üblichen Programmen kopieren, umbenennen und löschen, zum Beispiel mit FID. Eine leere Diskette mit beiden Playern hat 432 freie Sektoren (108 KB); MP8.MC braucht 35 Sektoren, AMP 25. <code>ALFMUSIC.dsk</code> und <code>ALFMP8.dsk</code> verwenden dieselben Player. DOS lädt sie nach $4000, wo das Programm dieselben Daten wie die vier Spuren enthält. Die Teile des Players sind darin komprimiert. Das Startprogramm baut auch die Dekodiertabelle auf, die sonst das ROM des Controllers beim Booten anlegt. Danach arbeiten beide Fassungen gleich. DOS wird überschrieben, deshalb bootet ESC die Diskette neu und führt so zurück ins Menü.
+369ea228|Diskette nur für Songs
+2d43d70a|Eine solche Diskette hat weder DOS noch Player und ist für das zweite Laufwerk gedacht; Taste D wechselt dorthin. Nur Spur 0 ist belegt: Ihr erster Sektor zeigt beim Booten eine Meldung und endet mit den Buchstaben <code>VMMSONGS</code>, an denen die PC-Werkzeuge sie erkennen. Alle anderen Spuren außer dem Verzeichnis nehmen Dateien auf, 528 Sektoren (132 KB). Ein leeres ProDOS-Volume dieser Art hat 1593 freie Blöcke (796 KB).
+367409e1|Die Player brauchen die Language Card und den ganzen Hauptspeicher, ProDOS kann also nicht bleiben. Es startet einen Player (<code>MP8.MC.SYSTEM</code> oder <code>AMP.SYSTEM</code>, Typ SYS, geladen nach $2000), und von da an liest der Player das Volume selbst. Für die Blöcke zu 512 Bytes ruft er den Treiber auf, den jede Karte für 3,5-Zoll-Laufwerke, Festplatten oder Speicherkarten im ROM hat (<code>boot_prodos.s</code>, auf Seite $0800): Befehl, Laufwerk, Puffer und Blocknummer in $42–$47, Adresse aus dem letzten Byte des ROMs. Die „Screen Holes“, acht Bytes am Ende jeder halben Seite des Textbildschirms, gehören diesen Karten und werden nicht angetastet. Puffer für den Block: $0200–$03FF. Liste der Blöcke der offenen Datei: $FE00–$FFEF, genug für 120 KB.
+f7efb44d|Eine Song-Datei hat den Typ BIN und beginnt direkt mit <code>MC16SONG</code>, ohne die vier Bytes, die DOS 3.3 voranstellt. Die Liste zeigt Titel und Speicher aus dem Kopf des Songs, der Titel darf also länger als ein ProDOS-Name sein. ALF-Songs haben den Typ INT, wie auf den ProDOS-Disketten jener Zeit; die Liste zeigt ihre Namen mit Leerzeichen statt Punkten. Alle anderen Dateien werden nicht beachtet.
+dfcc54bd|Die Quelldateien sind für alle Fassungen dieselben. Zeilen zwischen <code>;#IF X</code> und <code>;#END</code> gehören nur zu X: <code>DOS</code>, <code>PRODOS</code>, <code>MP8</code> oder <code>AMP</code>. Die Teile von ProDOS für Laufwerke und Ordner stehen in <code>disk_prodos.s</code> und <code>dir_prodos.s</code>.
+2cf056b6|Demo-Disketten mit Titelbild
+9cb66760|Die Disketten im Ordner <code>Demos</code> enthalten zwei weitere Dateien. Das Menü startet <code>INTRO</code>. Es verschiebt sich auf die Textseite ($0400–$07FF), die hinter dem Bild verborgen ist, und liest mit der Diskettenroutine des Players die Datei <code>INTRO DATA</code> über das Verzeichnis. Diese Datei enthält Speicherstücke, die <code>build_demos.py</code> vorbereitet hat: das Bild für die zweite Hi-Res-Seite, das Abspielprogramm mit seinen Tabellen, eingestellt auf drei Karten in den Slots 2, 3 und 4, und die Songdaten mit ihren Samples. Die Stücke sind wie Songs komprimiert (Dokument 2, Abschnitt 3). Vor jedem stehen seine erste Seite, die Zahl der Seiten und die Art: Hauptspeicher oder Kopie in den Zusatzspeicher, die das Bild des IIe braucht. Am Ende der Musik oder auf Tastendruck lädt <code>INTRO</code> die Datei <code>MP8.MC</code> und startet sie wie DOS. Der Titel der Diskette für den IIe braucht 128 KB; mit weniger Speicher startet sofort der Player.
+9820054f|Prüfungen
+79ee8de9|Diese Prüfungen liefen in einem Emulator des Apple II+ und IIe mit nachgebildeter Laufwerksmechanik, der jeden Zugriff auf die Karten mit seinem Prozessortakt festhält. Ein unabhängiges Modell des Dateiformats sagt voraus, was an den Karten ankommen soll, und ein Programm vergleicht beide Listen.
+fd4f8317|Prüfung
+14c6c425|Ergebnis
+3cd699ff|Alle Songs der Disketten mit 48, 64 und 128 KB, auf 3, 2 und 1 Karten, verschiedene Slots, Seiten vertauscht
+408fbc8f|Abstand der Samplewerte immer 64 Prozessortakte; jeder Ton, jede Hüllkurve und jedes Sample wie vorhergesagt; keine anderen Zugriffe
+7caac349|Beginn der Töne, verglichen mit ihrem Platz in der Notenliste
+e0667249|die Hälfte innerhalb von 2 bis 4 ms, 95 % innerhalb von 4 bis 9 ms, der späteste nach 19 ms
+138de4da|Fortsetzen mit ALF-Songs, Songs mit Samples und einem Song, der mehr Speicher braucht; Stopp per Taste beim Spielen, beim Laden und während einer Meldung
+f6e50243|funktioniert
+1d974358|Start von der Player-Diskette und unter DOS 3.3 mit 48, 64 und 128 KB; Song-Diskette an einem zweiten Controller
+a0392080|Titel der Demo-Disketten mit 48 und 128 KB: Bild, Musik, Ende und Tasten
+d2c73d1e|Bild identisch, alle Zugriffe wie vorhergesagt
+4a576cc6|ProDOS 2.4.3 auf einem Volume mit 800 KB, 64 und 128 KB: Start, Ordner, zweites Laufwerk, Songs auf 3, 2 und 1 Karten
+49778cd6|alle Zugriffe wie vorhergesagt, Abstand der Samplewerte immer 64 Prozessortakte
+cd96dcce|16 ALF-Songs mit DOS 3.3 (48 KB) und ProDOS
+e613bb19|dieselben Noten und dasselbe Tempo
+25ef9df2|Wechsel zwischen MP8.MC und AMP mit DOS 3.3 (48, 64 und 128 KB) und ProDOS, von beiden Laufwerken; fehlender Player
+ad860e12|funktioniert, Einstellungen bleiben, Songs danach wie vorhergesagt
+564f27e3|39 ALF-Songs, die meisten zufällig ausgewählt
+709656a9|alle Tonhöhen richtig (Teiler ±1)
+c66678b0|Tempo dieser Songs, verglichen mit dem Modell des originalen Players
+1e671d1b|meist innerhalb von 1 %, größte Abweichung 2,6 %
+5cb5b16f|Originale ALF-Diskette in Laufwerk 2, leeres Laufwerk, früheres Format, Song mit größerem Speicherbedarf
+82db4233|funktioniert oder zeigt die richtige Meldung
+d5c4b83b|<b>Stand der Tests (Dezember 2026).</b> <b>MP8.MC 2.1 und AMP 1.2 sind im Emulator geprüft, aber noch nicht auf echter Hardware.</b> Testdisketten mit Notenlisten, aber noch mit drei Sample-DACs und 13.790 Hz, wurden auf einem Apple IIe mit drei MC16-Karten mit Version 1.7 verglichen und klangen fast gleich. Die Versionen davor (MP8.MC 1.7, AMP 1.1) sind auf einem Apple IIe mit 128 KB und drei Karten in den Slots 2, 3 und 4 und auf einem Apple II+ mit 64 KB bestätigt, mit Startmenü, „Fortsetzen“, Stopp per Taste, Wechsel zwischen den Playern, ProDOS und den Demo-Disketten. Auf echter Hardware nicht getestet: 48 KB und der Start von einem Controller in einem anderen Slot als 6.
+0d176efb|Dateien im Repository
+31780935|Inhalt
+9ed02f01|startfähige Disketten mit DOS 3.3 und mit ProDOS (800 KB), Player und Songs
+74f138e2|weitere Songs, mit dem Konverter erzeugt
+4d5b249d|Bootsektor und Diskettenroutine (Abschnitt 7)
+913c4eb6|Laden und Auspacken, Zuteilung auf die Karten (Abschnitte 4 und 5)
+56de0c55|Suche nach Disketten-Controllern (Abschnitt 6)
+c7dfa356|Menü, Verzeichnis, Kartentest; deutsche und englische Texte (Abschnitt 2)
+0ba6cf85|Start: prüft den Speicher, packt den Player aus (Abschnitte 6 und 7)
+9fa3b3c4|Lesen von ProDOS-Volumes (Abschnitt 7)
+d1e85d86|Wechsel zum anderen Player (Abschnitt 3)
+9e9b9902|Player für ALF-Songs (Abschnitt 3)
+2eb97f4f|erzeugt das Programm für Samples und Stimmen (Dokument 3)
+bf754df1|setzt beide Player zusammen
+65249cc1|Titel der Disketten in <code>Demos</code> (Abschnitt 7)
+3124677e|Emulator und Prüfungen (Abschnitt 8)

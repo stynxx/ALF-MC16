@@ -159,14 +159,24 @@ class Doc:
         s.add(f'<div class="note">{t}</div>')
 
     def html(s, lang="en"):
-        h = s._html()
-        if lang == "de":
-            for a, b in (('<html lang="en">', '<html lang="de">'), ("<b>Figure ", "<b>Abbildung "), ("<b>Table ", "<b>Tabelle "), ('content:"Page "', 'content:"Seite "'), ('" of "', '" von "'), ("ALF MC16 on the Apple II", "ALF MC16 am Apple II"), (f"Document {s.nr} of 5", f"Dokument {s.nr} von 5")):
-                h = h.replace(a, b)
+        return s.eindeutschen(s._html()) if lang == "de" else s._html()
+
+    def eindeutschen(s, h):
+        """The words that this module adds, in German"""
+        for a, b in (
+            ('<html lang="en">', '<html lang="de">'),
+            ("<b>Figure ", "<b>Abbildung "),
+            ("<b>Table ", "<b>Tabelle "),
+            ('content:"Page "', 'content:"Seite "'),
+            ('" of "', '" von "'),
+            ("ALF MC16 on the Apple II &nbsp", "ALF MC16 am Apple II &nbsp"),
+            (f"Document {s.nr} of 6", f"Dokument {s.nr} von 6"),
+        ):
+            h = h.replace(a, b)
         return h
 
     def _html(s):
-        return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{s.title}</title><style>{CSS.replace("@@T",s.title)}</style></head><body><header><div class="ser">ALF MC16 on the Apple II &nbsp;·&nbsp; Document {s.nr} of 5</div><h1>{s.title}</h1><p class="sub">{s.sub}</p></header>{"".join(s.b)}</body></html>"""
+        return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{s.title}</title><style>{CSS.replace("@@T",s.title)}</style></head><body><header><div class="ser">ALF MC16 on the Apple II &nbsp;·&nbsp; Document {s.nr} of 6</div><h1>{s.title}</h1><p class="sub">{s.sub}</p></header>{"".join(s.b)}</body></html>"""
 
 
 CSS = """
@@ -178,7 +188,7 @@ h2{font:700 15pt/1.25 "Liberation Sans";margin:8mm 0 2.5mm;break-after:avoid}h2.
 p{margin:0 0 2.8mm;orphans:3;widows:3}ul,ol{margin:0 0 3mm;padding-left:6mm}li{margin-bottom:1.2mm;break-inside:avoid}
 code,.mono,pre{font-family:"DejaVu Sans Mono",monospace;font-variant-ligatures:none}code{font-size:.86em}
 pre{font-size:8.8pt;line-height:1.45;background:#f3f4f6;padding:3mm 4mm;margin:0 0 4mm;white-space:pre-wrap;break-inside:avoid;border-radius:3px}pre.small{font-size:8pt}
-figure{margin:4mm 0 5mm;break-inside:avoid}figcaption,.cap{font-size:9.5pt;line-height:1.4;color:#404040}figcaption{margin-top:2mm}.cap{margin-bottom:1.5mm;break-after:avoid}
+figure{margin:4mm 0 5mm;break-inside:avoid}figcaption,.cap{font-size:9.5pt;line-height:1.4;color:#404040}figcaption{margin-top:2mm}.cap{margin-bottom:1.5mm;break-after:avoid;break-inside:avoid}
 svg{display:block;font-family:"Liberation Sans",sans-serif}
 .tab{margin:3mm 0 5mm}table{border-collapse:collapse;width:100%;font-size:9.5pt;line-height:1.38}th{text-align:left;font-weight:600;border-bottom:1.3px solid #191919;padding:1.3mm 2mm 1.3mm 0;vertical-align:bottom}td{border-bottom:.6px solid #d5d8dc;padding:1.3mm 2mm 1.3mm 0;vertical-align:top}tr{break-inside:avoid}thead{display:table-header-group}td.mono{font-size:8.6pt}.n{text-align:right;padding-right:4mm}
 .note{border:1px solid #c9cdd3;border-radius:4px;padding:3mm 4mm;margin:3mm 0 4mm;break-inside:avoid;background:#fafafa}

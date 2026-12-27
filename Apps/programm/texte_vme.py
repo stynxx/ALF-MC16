@@ -153,7 +153,7 @@ texte.T.update({
         "Aus einem fertigen Song für MP8.MC gelesen: Noten und Hüllkurven sind enthalten, die Namen der Instrumente und die Takte fehlen.",
         "Read from a finished song for MP8.MC: notes and envelopes are there, the names of the instruments and the bars are missing.",
     ),
-    "voll_spuren": ("Für {n} Karten sind keine weiteren Stimmen oder Spuren möglich.", "No more voices or tracks are possible with {n} cards."),
+    "voll_spuren": ("Mehr geht nicht: {n} Karten haben zusammen {n} × 3 Kanäle, davon höchstens zwei für Samples.", "No more are possible: {n} cards have {n} × 3 channels, at most two of them for samples."),
     "karten_n": ("{n} Karten", "{n} cards"),
     "info_import": ("Vom Import:", "From the import:"),
 })

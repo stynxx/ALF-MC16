@@ -29,7 +29,7 @@ import mp8song
 from mc16werkzeug import Fehler
 from mp8song import AMP, PEGEL, RATE, UHR
 
-VERSION = 4
+VERSION = 5
 VOLL = 1000  # full amplitude in envelopes and volume curves
 FEIN = 5  # smallest change of the volume within a note, in steps of the card (1 dB)
 HOECHST = 1500  # highest value of a volume curve
@@ -270,8 +270,10 @@ def aus_wav(b):
     with wave.open(io.BytesIO(b)) as w:
         if w.getsampwidth() != 2 or w.getnchannels() != 1:
             raise ValueError
-        d = w.readframes(w.getnframes())
+        d, rate = w.readframes(w.getnframes()), w.getframerate()
     x = [int.from_bytes(d[i : i + 2], "little", signed=True) for i in range(0, len(d), 2)]
+    if rate != round(RATE):  # from a version with another sample rate
+        x = mk.umrechnen(x, rate, 0, 60)
     return mw.sample_datei(mk.kodiere(x, 4 * PEGEL[255] * 0.97))
 
 
@@ -450,7 +452,7 @@ class Song:
         return nr, X
 
     def pruefe(s):
-        if len(s.spuren) > min(3, s.karten) or len(s.stereo) + len(s.spuren) > 3 * s.karten:
+        if len(s.spuren) > min(mp8song.SPUREN, s.karten) or len(s.stereo) + len(s.spuren) > 3 * s.karten:
             raise Fehler("Zu viele Stimmen fuer diese Zahl von Karten")
         if not s.noten and not s.schlaege:
             raise Fehler("Der Song ist leer")
@@ -563,7 +565,7 @@ class Song:
         s.karten = max(s.karten, len(s.spuren), -(-(len(s.stereo) + len(s.spuren)) // 3))
         T = mp8song.TICK * 1e6
         s.ende = round(k.ende * T)
-        schritt = 2 * T
+        schritt = T
         pegel = lambda l: VOLL * 10 ** (-(127 - l) * mp8song.DB / 20) if l else 0
 
         def kette(p):
@@ -664,6 +666,8 @@ class Song:
             gut = gut and all(i.s is None or i.s in s.samples for i in s.instr.values())
             if not gut or not all(0 <= x.k < len(s.spuren) and s.instr[x.q].s is not None for x in s.schlaege):
                 raise ValueError("song.json")
+            if len(s.spuren) > mp8song.SPUREN:
+                s._zwei_spuren()
         except Fehler:
             raise
         except OSError:
@@ -673,6 +677,20 @@ class Song:
         except Exception as x:  # the reason helps to find a fault of the program
             raise Fehler(f"Keine .VME-Datei oder beschaedigt: {os.path.basename(pfad)} ({type(x).__name__}: {x})") from None
         return s
+
+    def _zwei_spuren(s):
+        """A song with three sample tracks, from a version before 2.1: distribute the strokes to two"""
+        klang, wunsch, zahl = {}, {}, {}
+        for x in s.schlaege:
+            if x.q not in klang:
+                klang[x.q] = mk.huelle_db(pegelwerte(s.samples[s.instr[x.q].s])), mk.WICHTIG.get(s.instr[x.q].s, 1)
+            wunsch[x.q] = wunsch.get(x.q, 0) + {"L": 0.15, "M": 0.5, "R": 0.85}[s.spuren[x.k]]
+            zahl[x.q] = zahl.get(x.q, 0) + 1
+        st = mk.Stueck(s.titel, s.karten)
+        E = mk.spuren_legen(st, [(x.t / 1e6, x.q, 1, 9) for x in s.schlaege], klang, {q: w / zahl[q] for q, w in wunsch.items()}, min(mp8song.SPUREN, s.karten))
+        s.spuren, s.schlaege = list(st.spuren), [Schlag(j, us(t), q) for t, j, q in E]
+        s.info = [*s.info, *st.info]
+        s.ordne()
 
     # ---- sound ----
     def klang(s, stumm=()):

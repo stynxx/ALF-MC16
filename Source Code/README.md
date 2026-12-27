@@ -50,7 +50,8 @@ exactly the files in `Binaries` and `Demos`.
 | **`Demo Songs/`** | demo songs as files of VMM Editor, programs that create the example files | 5, section 13 |
 | **`Tests/`** | emulator and checks, see the README there | 4, section 8; 5, section 11 |
 | **`Common/`** | `asm6502.py`, the assembler | |
-| **`Documentation Generator/`** | text and figures of the PDF files in `Dokumentation` and `HOW-TO` | |
+| **`Samples/`** | program that renders the drum samples from the SoundFont TimGM6mb | 2, section 7 |
+| **`Documentation Generator/`** | text and figures of the PDF files in `Dokumentation` and `HOW-TO`; `*.de.txt`: German texts | |
 
 ## Names
 

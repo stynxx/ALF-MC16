@@ -239,9 +239,9 @@ def erneuere(D, sprache="de"):
 
 
 def alter_player(D):
-    """Is there a player for songs on this disk that does not know the present song format (before MP8.MC 2.0)?"""
+    """Is there a player for songs on this disk that does not know the present song format (before MP8.MC 2.1)?"""
     P = player_auf(D)
-    return (ALT in P or "MP8.MC" in P) and (player_version(D) or (0, 0)) < (2, 0)
+    return (ALT in P or "MP8.MC" in P) and (player_version(D) or (0, 0)) < (2, 1)
 
 
 def player_version(D, name=None):

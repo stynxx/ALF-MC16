@@ -2,7 +2,7 @@
 
 ## Instrument samples: GNU GPL version 2
 
-The drum, bass and piano samples were rendered from the General MIDI SoundFont **TimGM6mb** by Tim Brechbill (2004)
+The drum and piano samples were rendered from the General MIDI SoundFont **TimGM6mb** by Tim Brechbill (2004)
 and David Bolton (2010), which is published under the GNU General Public License, version 2
 ([full text](LICENSE)). The source file `TimGM6mb.sf2` is available from the Debian package
 `timgm6mb-soundfont` and from the MuseScore project.
@@ -10,14 +10,14 @@ and David Bolton (2010), which is published under the GNU General Public License
 Affected files:
 
 - `PC Tools/Samples/*.bin`
-- the single notes of bass and piano in `Source Code/Demo Songs/*.vme`
+- the drums and piano chords in `Source Code/Demo Songs/*.vme`
 - the same samples on `MP8.dsk`, `MC16SONGS.dsk` and `ALFMUSIC.dsk` in `Binaries`, and in `Binaries/Examples/sternenflug.mod`
 - the same samples on `MP8.po`
 - the copy in the ZIP file of the Mac app (`programm/tools/Samples`), and the drum samples on the disks in `Demos` and on `ALFMP8.dsk`
 
 How they were made: single notes and piano chords rendered with FluidSynth without reverb and chorus, cut to 0.05 to 0.26 s, faded
-out, resampled to 13,790 Hz and coded for the DAC-76 (Document 2, section 3). General MIDI keys: bass drum 36, snare 38,
-clap 39, closed hi-hat 42, open hi-hat 46, cymbal 49, toms 50, 48, 45, 41. Bass: program 34, piano: program 1.
+out, resampled to 15,945 Hz and coded for the DAC-76 (Document 2, section 7), see `Source Code/Samples/make_samples.py`. General MIDI keys: bass drum 36, snare 38,
+clap 39, closed hi-hat 42, open hi-hat 46, cymbal 49, toms 50, 48, 45, 41. Piano: program 1.
 The synthesizer sounds in these songs are not affected. They were computed from sawtooth waves.
 
 ## ALF Products Inc.

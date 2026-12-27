@@ -6,7 +6,7 @@
                                                        DISK may also be a ProDOS volume (.po)
 
 Needs numpy and a C compiler. For each song and card configuration the result line shows
-  spacing     cycles between two sample values (must be 74 everywhere)
+  spacing     cycles between two sample values (must be 64 everywhere)
   tones       number of tones, and voices whose divisors are not as predicted
   envelopes   notes whose volumes are not as predicted (must be 0)
   samples     number of sample starts, and how many are missing
