@@ -319,7 +319,7 @@ d.p(
     "The emulator checks also confirm that the spacing of the sample values is exactly 64 cycles throughout, that every value sent to a DAC belongs to a sample or to silence, and that no divisor is interrupted by a control word."
 )
 d.note(
-    "<b>State of testing (December 2026).</b> Sample playback was confirmed on real cards in an Apple IIe with the first test disk, and again in the channel test of the second. MP8.MC up to version 1.7, with the corrected handling of the 8253, has been confirmed on an Apple IIe with 128 KB and three cards. A test program that reads note lists sounded nearly the same there. The version described here, with two sample DACs and 15,945 Hz, has so far been checked only in the emulator."
+    "<b>State of testing (December 2026).</b> Sample playback was confirmed on real cards in an Apple IIe with the first test disk, and again in the channel test of the second. MP8.MC up to version 1.7, with the corrected handling of the 8253, has been confirmed on an Apple IIe with 128 KB and three cards. A test program that reads note lists sounded nearly the same there. The version described here, with two sample DACs and 15,945 Hz, runs as expected as MP8.MC 2.2 on an Apple IIe with 128 KB."
 )
 d.h2("Limits of the method")
 d.ul(

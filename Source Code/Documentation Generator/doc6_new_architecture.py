@@ -180,7 +180,7 @@ def make(lang):
     d.table(
         [L("You have", "Vorhanden"), L("What to do", "Was tun")],
         [
-            [L("MIDI files, modules (MOD, S3M, XM, OctaMED)", "MIDI-Dateien, Module (MOD, S3M, XM, OctaMED)"), L("Convert them again with VMM Disk Studio 4.1, VMM Editor 2.1 or <code>mc16konv.py</code>.", "Mit VMM Disk Studio 4.1, VMM Editor 2.1 oder <code>mc16konv.py</code> neu umwandeln.")],
+            [L("MIDI files, modules (MOD, S3M, XM, OctaMED)", "MIDI-Dateien, Module (MOD, S3M, XM, OctaMED)"), L("Convert them again with VMM Disk Studio, VMM Editor or <code>mc16konv.py</code>.", "Mit VMM Disk Studio, VMM Editor oder <code>mc16konv.py</code> neu umwandeln.")],
             [L("Songs for MP8.MC before version 2.1", "Songs für MP8.MC vor Version 2.1"), L("They are not played any more (message UNKNOWN FORMAT). Convert the original again, or use the player from the folder <code>Archiv</code>.", "Sie werden nicht mehr gespielt (Meldung UNBEKANNTES FORMAT). Das Original neu umwandeln oder den Player aus dem Ordner <code>Archiv</code> benutzen.")],
             [L("Files <code>.VME</code> from VMM Editor 1.2 or later", "Dateien <code>.VME</code> ab VMM Editor 1.2"), L("They open. Three sample tracks become two, and the samples are converted to the new rate. The brighter sound needs a new import, because the old files contain no high frequencies.", "Sie lassen sich öffnen. Aus drei Sample-Spuren werden zwei, und die Samples werden auf die neue Rate umgerechnet. Den helleren Klang gibt es nur mit einem neuen Import, weil die alten Dateien keine hohen Frequenzen enthalten.")],
             [L("Files <code>.VME</code> from VMM Editor 1.0 or 1.1", "Dateien <code>.VME</code> von VMM Editor 1.0 oder 1.1"), L("Import the original again.", "Das Original neu importieren.")],
@@ -196,8 +196,8 @@ def make(lang):
     )
     d.note(
         L(
-            "<b>State of testing (December 2026).</b> The step to note lists has been heard on a real Apple IIe with three MC16 cards, still with three DACs. MP8.MC 2.1 with two DACs and 15,945 Hz has been checked only in the emulator so far.",
-            "<b>Stand der Tests (Dezember 2026).</b> Der Schritt zu Notenlisten wurde auf einem echten Apple IIe mit drei MC16-Karten gehört, noch mit drei DACs. MP8.MC 2.1 mit zwei DACs und 15.945 Hz ist bisher nur im Emulator geprüft.",
+            "<b>State of testing (December 2026).</b> The step to note lists has been heard on a real Apple IIe with three MC16 cards, still with three DACs. The version with two DACs and 15,945 Hz runs as expected as MP8.MC 2.2 on a real Apple IIe with 128 KB.",
+            "<b>Stand der Tests (Dezember 2026).</b> Der Schritt zu Notenlisten wurde auf einem echten Apple IIe mit drei MC16-Karten gehört, noch mit drei DACs. Die Fassung mit zwei DACs und 15.945 Hz läuft als MP8.MC 2.2 auf einem echten Apple IIe mit 128 KB wie erwartet.",
         )
     )
     P(

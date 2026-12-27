@@ -50,7 +50,6 @@ class Diskette:
     def ab(s):
         return 1 if s.nur_songs else s._ab
 
-    EINHEIT = 256  # bytes of a sector
 
     def abbild(s):
         return bytes(s.d)

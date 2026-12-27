@@ -259,10 +259,8 @@ def kb(n):
     return f"{n / 1024:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
-VORNE = ("SONG ", "SONG48 ", "SONG128 ")  # first word of the file names of songs: for 64K, 48K and 128K
-
-
 def songname(titel, system=64):
+    """File name of a song: the first word says for which memory it is"""
     return {48: "SONG48 ", 128: "SONG128 "}.get(system, "SONG ") + titel
 
 

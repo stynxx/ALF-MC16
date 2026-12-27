@@ -18,6 +18,7 @@ hardware. It also plays original ALF songs and converts MIDI files and tracker m
 | [`Dokumentation`](Dokumentation) | six PDF documents, all in English and German |
 | [`Schematics`](Schematics) | circuit and board of the card |
 | [`ALF Manuals`](ALF%20Manuals) | original manual |
+| [`TODO`](TODO) | the next goals, a PDF in English and German |
 | [`Archiv`](Archiv) | earlier states of the project as ZIP files |
 
 ## Quick start
@@ -59,9 +60,7 @@ python3 mc16werkzeug.py neu SONGS.dsk en nur-songs          disk for songs only,
 A song is one file with notes, instruments and samples. Most songs run from 48 KB on. If one does not, `--ziel 48,64` adds a shortened
 version for 48 KB, and the player selects the right one. `--karten 1` or `--karten 2` arranges a song for one or two cards instead of three.
 
-## New architecture (MP8.MC 2.1)
-
-From version 2.1 on, the player works in a new way:
+## New architecture (from MP8.MC 2.1 on)
 
 - A song (format MC16SONG8) consists of **notes and instruments** instead of a list of all writes to the card. The song data need about a fifth of
   the memory, and finished songs can be edited again.
@@ -90,15 +89,19 @@ The sources refer to these documents by number and section.
 
 ## State of testing
 
-**MP8.MC 2.2, AMP 1.3, VMM Disk Studio 4.4 and VMM Editor 2.2 have been checked in the emulator, but not yet on a real Apple II.** The emulator
-models the head of a real disk drive and logs every write to the cards. All songs of the disks were played with 48, 64 and 128 KB and with one, two and three
-cards: the spacing of the sample values, all tones, envelopes and samples were as predicted. Test disks with note lists, but still
-with three sample channels, have been compared with the previous version on a real Apple IIe with three MC16 cards and sounded nearly the same.
+Confirmed on real hardware:
 
-The previous versions (MP8.MC 1.7, AMP 1.1, VMM Disk Studio 3.1, VMM Editor 1.2) have been confirmed on an Apple IIe with 128 KB and three cards and on an
-Apple II+ with 64 KB, including ProDOS, the disks in `Demos` and disks for songs only; the programs with a window on an Apple M1 with macOS 26.
-The programs are built automatically for macOS, Windows and Linux with every pull request. Not yet tested on real hardware: 48 KB, OctaMED files, and
-starting from a disk controller in a slot other than 6. Reports are welcome.
+- **MP8.MC 2.2** runs as expected on an Apple IIe with 128 KB, including a song for 128 KB. Songs from **VMM Disk Studio 4.4** play correctly there.
+- **VMM Editor 2.2** has passed a first test; longer use is still to come.
+- **The versions before** (MP8.MC 1.7, AMP 1.1) ran on an Apple IIe with 128 KB and three cards and on an Apple II+ with 64 KB, including ProDOS,
+  the disks in `Demos` and disks for songs only.
+
+Checked only in the emulator, or not yet reported separately for the present version: Apple II+, one and two cards, start from DOS 3.3 and ProDOS,
+AMP 1.3 and the demo disks. MP8.MC 2.2 has not been started with ProDOS even in the emulator. Never tested on real hardware: 48 KB, OctaMED files, and starting
+from a disk controller in a slot other than 6. Reports are welcome.
+
+The emulator models the head of a real disk drive and logs every write to the cards. The programs with a window are built and checked automatically for
+macOS, Windows and Linux with every pull request.
 
 **Older disks:** self-booting player disks from before 24 December 2026 can hang in real disk drives, because the boot
 sector left a magnet of the drive switched on. Use the current images, or renew the player with VMM Disk Studio.

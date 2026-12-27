@@ -86,7 +86,7 @@ def assemble(src):
         names = dict(sym)
         try:
             return f(eval(e, {"__builtins__": {}}, names))
-        except NameError as x:
+        except NameError:
             if final:
                 raise SystemExit(f"unbekannt: {e}")
             return None

@@ -43,7 +43,6 @@ def ist_prodos(d):
 
 
 class ProDiskette:
-    EINHEIT = 512  # bytes of a block
 
     def __init__(s, daten):
         s.v = prodos.Volume(daten)

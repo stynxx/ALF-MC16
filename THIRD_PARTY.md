@@ -1,5 +1,15 @@
 # Third-party content
 
+**Deutsch, kurz gefasst:** Verbindlich sind die englischen Angaben und Lizenztexte unten.
+
+- **Schlagzeug- und Klavier-Samples** stammen aus dem SoundFont TimGM6mb von Tim Brechbill und David Bolton (GNU GPL, Version 2).
+- **Originalsoftware, Handbuch und ALF-Songs** stammen von **ALF Products Inc.** und sind mit Erlaubnis des Rechteinhabers enthalten, solange die
+  Quelle genannt wird.
+- **Die Regeln für OctaMED-Dateien** folgen den Quellen von OpenMPT (BSD-Lizenz) und libxmp (MIT-Lizenz).
+- **DOS 3.3 und ProDOS** gehören Apple Computer, Inc. Sie fallen nicht unter die Lizenz dieses Projekts und sind nur enthalten, damit die Disketten
+  auf historischen Rechnern starten.
+- **Nicht enthalten** sind die ROMs von Apple.
+
 ## Instrument samples: GNU GPL version 2
 
 The drum and piano samples were rendered from the General MIDI SoundFont **TimGM6mb** by Tim Brechbill (2004)
@@ -13,7 +23,7 @@ Affected files:
 - the drums and piano chords in `Source Code/Demo Songs/*.vme`
 - the same samples on `MP8.dsk`, `MC16SONGS.dsk` and `ALFMUSIC.dsk` in `Binaries`, and in `Binaries/Examples/sternenflug.mod`
 - the same samples on `MP8.po`
-- the copy in the ZIP file of the Mac app (`programm/tools/Samples`), and the drum samples on the disks in `Demos` and on `ALFMP8.dsk`
+- the copy in the ZIP file of the apps (`programm/tools/Samples`), and the drum samples on the disks in `Demos` and on `ALFMP8.dsk`
 
 How they were made: single notes and piano chords rendered with FluidSynth without reverb and chorus, cut to 0.05 to 0.26 s, faded
 out, resampled to 15,945 Hz and coded for the DAC-76 (Document 2, section 7), see `Source Code/Samples/make_samples.py`. General MIDI keys: bass drum 36, snare 38,
@@ -86,7 +96,7 @@ Licence of libxmp:
 
 ## Music
 
-- "Sternenflug" and "Drei Samples" are original pieces made for this project.
+- "Sternenflug" and "Zwei Samples" are original pieces made for this project.
 - "Ode to Joy" (L. v. Beethoven), "Jingle Bells" (J. Pierpont), "Silent Night" (F. X. Gruber) and "Frère Jacques"
   are in the public domain; the arrangements were made for this project.
 

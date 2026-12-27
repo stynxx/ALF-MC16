@@ -27,8 +27,8 @@ macOS    a) Open the program "Terminal".
 
 Windows  Double-click "build.bat". This builds the folders "VMM Disk Studio"
          and "VMM Editor", each with a program of the same name. Keep each
-         folder together; you can move it. If Windows shows a warning about an unknown
-         publisher: "More info", then "Run anyway".
+         folder together; you can move it. If Windows shows a warning about an
+         unknown publisher: "More info", then "Run anyway".
 
 Linux    Run: bash build.command
          This builds the folders "VMM Disk Studio" and "VMM Editor".
@@ -92,8 +92,8 @@ Settings for the selected file:
 Changes take effect with the next "Convert". Until then the list shows
 "changed": the last result can still be played, but not be put on the disk.
 
-An ALF disk (.dsk, .do, .po) dropped on the import field: select songs from it and
-use them unchanged.
+An ALF disk (.dsk, .do, .po) dropped on the import field: select songs from it
+and use them unchanged.
 
 Song and samples are always one compressed file. The list shows the kind of
 each file as the player does: MP8 with 48K, 64K or 128K (the smallest memory
@@ -124,10 +124,11 @@ Open a file or drop it on the window:
     instruments and samples, but not the names of the instruments.
 
 Every voice is a lane, every bar a note. It shows the name of the tone, the
-instrument and the volume; "~" means that the tone changes within the note (arpeggio,
-slide). The sample tracks are below, at most two. The import puts them on the
-left and on the right; click L, M or R at the beginning of a track to move it to
-another card. Older files with three sample tracks get two when they are opened.
+instrument and the volume; "~" means that the tone changes within the note
+(arpeggio, slide). The sample tracks are below, at most two. The import puts
+them on the left and on the right; click L, M or R at the beginning of a track
+to move it to another card. Older files with three sample tracks get two when
+they are opened.
   Click          select; with Shift several; from empty space draw a frame
   Drag           move, also to another voice; at the right end: length
   Double click   into empty space: new note, on a note: hear it
@@ -143,7 +144,8 @@ Instruments: the list at the top right contains all instruments, tones and
 samples, each with its colour. A double click opens the window of an instrument
 with its envelope, which applies to all of its notes. Samples have an envelope
 as well; the export calculates it into the waveform, and every sample is stored
-only once. For a softer version make a copy of the instrument and lower its
+only once. If the envelope of a sample ends at 0, the silence after it needs no
+memory. For a softer version make a copy of the instrument and lower its
 envelope. "Assign" gives the selected instrument to the selected notes, "New"
 makes a copy, a new tone or a new sample instrument. Instruments with "+" are
 extra voices for a fuller sound.
@@ -169,13 +171,14 @@ Loading your own WAV files and editing samples will come in a later version.
 
 4. Good to know
 ---------------
-- "memory 20 of 44.25 K" is the memory the song needs on the Apple II. The converter always reads the whole piece, one hour at most. If
-  it does not fit into the memory, the end is left out: the list then shows
-  "⚠︎" in front of the length, and the middle for example "8:02 of 10:15".
-- There are two players: MP8.MC plays songs with samples, AMP
-  plays original ALF songs. A new disk gets those that your songs need. You
-  can select them above the list of files. If one is missing, the program
-  says so. Without any tick the disk contains only songs. On the Apple, A and M change between them.
+- "memory 20 of 44.25 K" is the memory the song needs on the Apple II. The
+  converter always reads the whole piece, one hour at most. If it does not fit
+  into the memory, the end is left out: the list then shows "⚠︎" in front of
+  the length, and the middle for example "8:02 of 10:15".
+- There are two players: MP8.MC plays songs with samples, AMP plays original
+  ALF songs. A new disk gets those that your songs need. You can select them
+  above the list of files. If one is missing, the program says so. Without any
+  tick the disk contains only songs. On the Apple, A and M change between them.
 - New disks contain DOS 3.3, a start menu (HELLO), the players as files
   and your songs. Common programs can copy them. Older disks that start
   MP8 without DOS are converted with "Edit > Convert to a DOS 3.3 disk";
@@ -193,8 +196,9 @@ Loading your own WAV files and editing samples will come in a later version.
   more). Without the tick "With player and start menu" you get a disk for
   songs only. It has more space but does not boot: put it into drive 2 and
   press D in the player. The program opens .dsk, .do, .po, .hdv and .2mg.
-- ProDOS disks can have folders: "New folder", a double click opens one,
-  ".." leads back, "Move" puts files and folders into another folder. New songs go into the folder that is open. Names of ALF songs have at most 15 characters.
+- ProDOS disks can have folders: "New folder", a double click opens one, ".."
+  leads back, "Move" puts files and folders into another folder. New songs go
+  into the folder that is open. Names of ALF songs have at most 15 characters.
 - "Edit > Add the songs of another disk" copies all songs of another image,
   for example of your .dsk files.
 - The preview is calculated. Real cards can sound slightly different.

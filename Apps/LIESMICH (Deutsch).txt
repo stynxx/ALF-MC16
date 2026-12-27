@@ -21,16 +21,16 @@ das Repository geladen hat, behält es ganz: Die App braucht den Ordner
 macOS    a) Das Programm "Terminal" öffnen.
          b) bash und ein Leerzeichen tippen, die Datei "build.command" in
             das Terminalfenster ziehen und Return drücken.
-         Das baut "VMM Disk Studio.app" und "VMM Editor.app". Du kannst
-         beide nach "Programme" ziehen und diesen Ordner danach löschen. Der Weg über das Terminal
-         ist nötig, weil macOS heruntergeladene Skripte beim Doppelklick
-         sperrt.
+         Das baut "VMM Disk Studio.app" und "VMM Editor.app". Du kannst beide
+         nach "Programme" ziehen und diesen Ordner danach löschen. Der Weg über
+         das Terminal ist nötig, weil macOS heruntergeladene Skripte beim
+         Doppelklick sperrt.
 
-Windows  "build.bat" doppelklicken. Das baut die Ordner "VMM Disk Studio"
-         und "VMM Editor", darin jeweils das Programm mit diesem Namen. Jeder
-         Ordner muss zusammenbleiben, du kannst ihn aber verschieben. Warnt Windows vor
-         einem unbekannten Herausgeber: "Weitere Informationen", dann
-         "Trotzdem ausführen".
+Windows  "build.bat" doppelklicken. Das baut die Ordner "VMM Disk Studio" und
+         "VMM Editor", darin jeweils das Programm mit diesem Namen. Jeder
+         Ordner muss zusammenbleiben, du kannst ihn aber verschieben. Warnt
+         Windows vor einem unbekannten Herausgeber: "Weitere Informationen",
+         dann "Trotzdem ausführen".
 
 Linux    Eingeben: bash build.command
          Das baut die Ordner "VMM Disk Studio" und "VMM Editor".
@@ -39,9 +39,9 @@ Linux    Eingeben: bash build.command
 Das Skript lädt die nötigen Bibliotheken (etwa 150 MB) in den Ordner
 ".umgebung". Dein übriges System wird nicht verändert.
 
-Klappt das Bauen nicht: genauso "start.command" (macOS, Linux) oder
-"start.bat" (Windows) benutzen. VMM Disk Studio läuft dann direkt, ohne App. Für den
-VMM Editor gibt es "start_editor.command" und "start_editor.bat".
+Klappt das Bauen nicht: genauso "start.command" (macOS, Linux) oder "start.bat"
+(Windows) benutzen. VMM Disk Studio läuft dann direkt, ohne App. Für den VMM
+Editor gibt es "start_editor.command" und "start_editor.bat".
 
 
 2. VMM Disk Studio bedienen
@@ -133,8 +133,8 @@ Datei öffnen oder in das Fenster ziehen:
   - .bin: fertige Songs für MP8.MC ab Version 2.1. Sie enthalten Noten,
     Instrumente und Samples, aber nicht die Namen der Instrumente.
 
-Jede Stimme ist eine Spur, jeder Balken eine Note. Darin stehen Ton,
-Instrument und Lautstärkeverlauf; "~" heißt, dass sich der Ton in der Note ändert
+Jede Stimme ist eine Spur, jeder Balken eine Note. Darin stehen Ton, Instrument
+und Lautstärkeverlauf; "~" heißt, dass sich der Ton in der Note ändert
 (Arpeggio, Gleiten). Darunter liegen die Sample-Spuren, höchstens zwei. Der
 Import legt sie nach links und rechts; ein Klick auf L, M oder R im Spurkopf
 legt eine Spur auf eine andere Karte. Aus älteren Dateien mit drei Sample-
@@ -155,11 +155,12 @@ Instrumente: Die Liste oben rechts enthält alle Instrumente, Töne und Samples,
 jedes mit seiner Farbe. Ein Doppelklick öffnet das Fenster eines Instruments
 mit seiner Hüllkurve, sie gilt für alle seine Noten. Auch Samples haben eine
 Hüllkurve; sie wird beim Export in die Wellenform eingerechnet, und jedes
-Sample wird nur einmal gespeichert. Für eine leisere Fassung legst du eine Kopie
-des Instruments an und senkst ihre Hüllkurve. "Zuweisen" gibt den ausgewählten
-Noten das gewählte Instrument, "Neu" legt eine Kopie, einen neuen Ton oder ein
-neues Sample-Instrument an. Instrumente mit "+" sind Zusatzstimmen für einen
-volleren Klang.
+Sample wird nur einmal gespeichert. Endet die Hüllkurve eines Samples bei 0,
+braucht die Stille danach keinen Speicher. Für eine leisere Fassung legst du
+eine Kopie des Instruments an und senkst ihre Hüllkurve. "Zuweisen" gibt den
+ausgewählten Noten das gewählte Instrument, "Neu" legt eine Kopie, einen neuen
+Ton oder ein neues Sample-Instrument an. Instrumente mit "+" sind Zusatzstimmen
+für einen volleren Klang.
 
 Kennlinien: Die Linie unter jeder Stimme ändert ihre Lautstärke im Verlauf des
 Songs. Ein Klick setzt einen Punkt, Ziehen verschiebt ihn, die rechte Maustaste
@@ -208,10 +209,10 @@ Fassung.
   erste Song die Titelmusik. Vor dem Löschen oder Ersetzen kommt eine
   Warnung. Neuere haben den Titel in eigenen Dateien (INTRO).
 - "Neu" fragt nach der Art der Diskette: DOS 3.3 (140 KB, für Disk II) oder
-  ProDOS (800 KB, für 3,5-Zoll-Laufwerke, Festplatten und Speicherkarten,
-  ab 64K). Ohne das Häkchen "Mit Player und Startmenü" entsteht eine
-  Diskette nur für Songs. Sie hat mehr Platz, startet aber nicht: Lege sie in
-  Laufwerk 2 und drücke im Player D. Öffnen lassen sich .dsk, .do, .po, .hdv und .2mg.
+  ProDOS (800 KB, für 3,5-Zoll-Laufwerke, Festplatten und Speicherkarten, ab
+  64K). Ohne das Häkchen "Mit Player und Startmenü" entsteht eine Diskette nur
+  für Songs. Sie hat mehr Platz, startet aber nicht: Lege sie in Laufwerk 2 und
+  drücke im Player D. Öffnen lassen sich .dsk, .do, .po, .hdv und .2mg.
 - ProDOS-Disketten können Ordner haben: "Neuer Ordner", ein Doppelklick
   öffnet ihn, ".." führt zurück, "Verschieben" legt Dateien und Ordner in
   einen anderen Ordner. Neue Songs kommen in den Ordner,

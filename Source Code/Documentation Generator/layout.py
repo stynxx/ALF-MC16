@@ -80,7 +80,7 @@ class Svg:
 
 
 class Doc:
-    """Collects headings, paragraphs, tables and figures, numbers them and returns HTML"""
+    """Collects headings, paragraphs, tables and figures, numbers them and returns HTML; nr: number of the document, or a text for the line above the title"""
 
     def __init__(s, fn, title, sub, nr):
         s.fn, s.title, s.sub, s.nr = fn, title, sub, nr
@@ -176,7 +176,7 @@ class Doc:
         return h
 
     def _html(s):
-        return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{s.title}</title><style>{CSS.replace("@@T",s.title)}</style></head><body><header><div class="ser">ALF MC16 on the Apple II &nbsp;·&nbsp; Document {s.nr} of 6</div><h1>{s.title}</h1><p class="sub">{s.sub}</p></header>{"".join(s.b)}</body></html>"""
+        return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{s.title}</title><style>{CSS.replace("@@T",s.title)}</style></head><body><header><div class="ser">ALF MC16 on the Apple II &nbsp;·&nbsp; {f"Document {s.nr} of 6" if isinstance(s.nr, int) else s.nr}</div><h1>{s.title}</h1><p class="sub">{s.sub}</p></header>{"".join(s.b)}</body></html>"""
 
 
 CSS = """
