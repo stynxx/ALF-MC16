@@ -3,7 +3,8 @@
 
     python3 check_app.py                 convert the example files with VMM Disk Studio and compare the songs with
                                          those of PC Tools/mc16konv.py; import them with VMM Editor and export songs;
-                                         open both windows for some seconds without a screen
+                                         open both windows for some seconds without a screen; use the window of
+                                         VMM Disk Studio (check_window.py)
     python3 check_app.py --pack FILE.zip pack the apps
 
 mc16konv.py runs in the environment that the build script has made (Apps/.umgebung)."""
@@ -35,6 +36,7 @@ def content(folder):
 
 def check():
     tmp = tempfile.mkdtemp()
+    subprocess.run([PYTHON, os.path.join(HERE, "check_window.py")], check=True, timeout=300)
     for i, name in enumerate(("sternenflug.mod", "ode to joy.mid", "ode example.alf")):
         source = os.path.join(ROOT, "Binaries", "Examples", name)
         args = [source, "--titel=WHAT? " + str(i), *(["--alf"] if name.endswith(".alf") else [])]  # ? is not allowed in names of Windows

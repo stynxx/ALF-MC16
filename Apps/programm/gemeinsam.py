@@ -7,7 +7,7 @@ import sys
 import tempfile
 import wave
 
-from PySide6.QtCore import QElapsedTimer, QProcess, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QElapsedTimer, QProcess, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QFontDatabase, QFontMetrics, QIcon, QPainter, QValidator
 from PySide6.QtWidgets import (
     QApplication, QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QStackedLayout, QWidget,
@@ -25,7 +25,7 @@ def zeit(s):
 
 def frage(eltern, text, knoepfe, zusatz="", haken=None):
     """Question with our own button texts; returns the number of the button. The last button means 'cancel'.
-    haken: a tick box below the text"""
+    haken: a tick box below the text; afterwards haken.an tells its state, because Qt deletes the box with the window"""
     m = QMessageBox(eltern)
     m.setIcon(QMessageBox.Icon.Question if len(knoepfe) > 1 else QMessageBox.Icon.Information)
     m.setWindowTitle(tr("titel"))
@@ -40,7 +40,26 @@ def frage(eltern, text, knoepfe, zusatz="", haken=None):
     m.setDefaultButton(B[0])
     m.setEscapeButton(B[-1])
     m.exec()
+    if haken:
+        haken.an = haken.isChecked()
     return B.index(m.clickedButton()) if m.clickedButton() in B else len(B) - 1
+
+
+class Zeile(QLabel):
+    """One line of any length: it is shortened to the space there is and never makes the window wider"""
+
+    def setText(s, t):
+        super().setText(t)
+        s.setToolTip(t)
+
+    def minimumSizeHint(s):
+        return QSize(0, super().minimumSizeHint().height())
+
+    def paintEvent(s, _):
+        p = QPainter(s)
+        p.setPen(s.palette().color(s.foregroundRole()))
+        r = s.contentsRect()
+        p.drawText(r, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, s.fontMetrics().elidedText(s.text(), Qt.TextElideMode.ElideMiddle, r.width()))
 
 
 class Textfeld(QPlainTextEdit):
@@ -152,7 +171,7 @@ class Spieler(QWidget):
         s.uhr = QElapsedTimer()
         s.takt = QTimer(s, interval=100)
         s.takt.timeout.connect(s.zeige)
-        s.text = QLabel()
+        s.text = Zeile()
         s.balken = Balken()
         s.balken.geklickt.connect(lambda x: s.spiele(s.wav, s.titel, x * s.lang, s.stueck, s.versatz) if s.wav else None)
         s.zeit = QLabel()
