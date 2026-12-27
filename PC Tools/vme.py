@@ -465,6 +465,7 @@ class Song:
         nr, X = s.samplewerte()
         lang = lambda X: [-(-len(x) // 256) for x in X]
         haupt, karte = mp8song.SPEICHER[system]
+        raum = lambda song: karte + (mp8song.HILFS if system == 128 else haupt - song)  # pages for samples
 
         def versuch(zusatz, ende, wenigstens):
             """ende: length of the song; wenigstens: pages that the samples need if they are shortened"""
@@ -474,7 +475,7 @@ class Song:
                 return None
             Y = X
             while not mp8song.passt(r["song"], lang(Y), system):
-                frei = min(haupt + karte - r["song"], sum(lang(Y)) - 1)
+                frei = min(raum(r["song"]), sum(lang(Y)) - 1)
                 if frei < min(wenigstens, sum(lang(X))):
                     return None
                 Z = s.kuerze_samples(nr, X, frei)
@@ -484,7 +485,7 @@ class Song:
             return D, r, Y
 
         reihe = [True, False] if any(i.x for i in s.instr.values()) else [True]
-        viel = {48: 45, 64: 75}[system]
+        viel = {48: 45, 64: 75, 128: 75}[system]
         r = next((r for w in (viel, viel // 2) for z in reihe for r in [versuch(z, s.ende, w)] if r), None)
         if not r:  # cut the end
             G = sorted({x for g in s.teile for x in g if 1e6 < x < s.ende})
@@ -500,7 +501,7 @@ class Song:
             raise Fehler("passt nicht in den Speicher")
         D, b, Y = r
         samples = sum(lang(Y))
-        b.update(system=system, samples=samples, seiten=b["song"] + samples, alle=haupt + karte)
+        b.update(system=system, samples=samples, seiten=b["song"] + samples, alle=haupt + karte + (mp8song.HILFS if system == 128 else 0))
         b.update(gekuerzt=b["ende"] < s.ende / 1e6 - 0.5, gespart=samples < sum(lang(X)), ohne_zusatz=b["ohne_zusatz"] and len(reihe) > 1)
         F = mp8song.datei(s, D, b["ticks"], Y, system)
         b["laeuft"] = mp8song.lies(F).system  # smallest computer that has room for it

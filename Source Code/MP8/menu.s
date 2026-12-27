@@ -535,7 +535,13 @@ SP1    LDA GESAMT,X
        STA ZGES,X
        DEX
        BPL SP1
-       LDA ST
+       CMP #$BA           ; first character: minutes, from 10 on in ASCII behind the 9
+       BCC SP2
+       SBC #10
+       STA ZGES
+       LDA #$B1
+       STA ZGES-1
+SP2    LDA ST
        STA EST
        JSR INITK
        JSR KONF           ; assign cards, channels and DACs

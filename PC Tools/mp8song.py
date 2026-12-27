@@ -34,9 +34,10 @@ RUHE, NOTE = 8, 9  # codes in the note lists: rest, first tone or sample
 INSTR, LAUT, LAGE, ENDE = 1, 3, 4, 0  # instrument, loudness, position in the envelope tables, end of the section
 BINDUNG = 128  # added to a duration: the tone changes, the envelope goes on
 SPUREN = 2  # the first tracks play samples, the others are voices
-KLASSEN = (48, 64)  # memory classes 0 and 1
+KLASSEN = (48, 64, 128)  # memory classes 0 to 2
 # Pages for song data and samples: (main memory, language card), see build_player.py
-SPEICHER = {48: (124, 0), 64: (144, 33)}
+SPEICHER = {48: (124, 0), 64: (144, 33), 128: (144, 33)}
+HILFS = 145  # pages for samples in the auxiliary memory (128 KB); then the main memory holds only the note lists
 
 
 def code(a):
@@ -377,7 +378,7 @@ def datei(s, D, ticks, samples, system=None):
         raise Fehler("Hoechstens 16 Samples")
     lang = [len(x) // 256 for x in klang]
     seiten = len(D) // 256
-    klasse = next((z for z in KLASSEN if z <= (system or 64) and passt(seiten, lang, z)), None if system else 64)
+    klasse = next((z for z in KLASSEN if z <= (system or 128) and passt(seiten, lang, z)), None if system else 128)
     if klasse is None:
         return None
     # ---- header
@@ -389,7 +390,7 @@ def datei(s, D, ticks, samples, system=None):
     sek = int(ticks * TICK)
     seite = lambda S, n: bytes("LMR".index(x) for x in S).ljust(n, b"\0")
     kopf = NAME + bytes([KLASSEN.index(klasse), len(s.stereo), len(s.spuren)]) + seite(s.stereo, 9) + seite(s.spuren[::-1], SPUREN)
-    kopf += b"%d:%02d" % (min(9, sek // 60), sek % 60) + bytes([seiten, len(klang), bool(text)]) + titel.encode() + bytes(lang).ljust(16, b"\0")
+    kopf += bytes([48 + min(19, sek // 60)]) + b":%02d" % (sek % 60) + bytes([seiten, len(klang), bool(text)]) + titel.encode() + bytes(lang).ljust(16, b"\0")
     assert len(kopf) == KOPF
     return dos(kopf + druecke(b"", D) + bytes(ord(c) | 128 for z in text for c in z) + b"".join(druecke(b"", x) for x in klang))
 
@@ -397,6 +398,16 @@ def datei(s, D, ticks, samples, system=None):
 def passt(seiten, lang, system):
     """Does the loader find room for these pages? Samples go to the language card first, in the order of the file"""
     haupt, karte = SPEICHER[system]
+    if system == 128:  # the loader unpacks every sample behind the song data before it moves it to the auxiliary memory
+        hilfs = HILFS
+        for n in lang:
+            if n <= karte:
+                karte -= n
+            elif seiten + n > haupt or n > hilfs:
+                return False
+            else:
+                hilfs -= n
+        return seiten <= haupt
     for n in lang:
         if n <= karte:
             karte -= n

@@ -108,7 +108,7 @@ def assemble(lang, system="DOS", player="MP8"):
     q = zeile(dict(DATEN=dk.SONG * 256, STILLE=dk.SIL, NXT=dk.NXP * 256, ORD=ALF, CT0=dk.CTP * 256, TABX=dk.TAB * 256, **ZEIT))
     if player == "MP8":
         org, c, sym, tab = engine_fuer_mp8()
-        namen = ("GO", "QNA", "QNB", *(f"PV{v}{c}" for c in "AB" for v in range(9)))
+        namen = ("GO", "QNA", "QNB", *(f"PV{v}{c}" for c in "AB" for v in range(9)), *(f"SW{i}{c}" for c in "AB" for i in range(4)))
         q += zeile(dict(ENG0=org, **{n: sym[n] for n in namen}))
     else:
         org, c, tab = 0x900, b"", b""
@@ -177,7 +177,8 @@ def assemble(lang, system="DOS", player="MP8"):
     )
     assert n <= 63
     if player == "MP8":
-        assert mp8song.SPEICHER == {48: (o - 7 - dk.SONG if system == "DOS" else mp8song.SPEICHER[48][0], 0), 64: (0xBA - dk.SONG, 33)}
+        assert mp8song.SPEICHER == {48: (o - 7 - dk.SONG if system == "DOS" else mp8song.SPEICHER[48][0], 0), 64: (0xBA - dk.SONG, 33), 128: (0xBA - dk.SONG, 33)}
+        assert mp8song.HILFS == 0xC0 - dk.SONG - 5
     return b.ljust(256, b"\0"), (st.ljust(ns * 256, b"\0") + p1 + p2).ljust(n * 256, b"\0"), umzug, s, s48
 
 

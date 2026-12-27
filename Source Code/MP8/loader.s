@@ -81,7 +81,8 @@ S1     = $A6
 T1     = $A8
 NLW    = $92              ; drive and
 NCS    = $93              ; controller (slot * 16) to change to
-BED    = $94              ; memory class a song needs: 0 = 48K, 1 = 64K
+BED    = $94              ; memory class a song needs: 0 = 48K, 1 = 64K, 2 = 128K
+AXP    = $CD              ; next free page in the auxiliary memory
 BLEIB  = $AF              ; <>0: started by the other player (set by setup.s)
 MEM    = $98              ; memory class of the computer: 0 = 48K, 1 = 64K, 2 = 128K (set by setup.s)
 INF    = $97              ; <>0: four lines of text follow the song data
@@ -178,9 +179,62 @@ BANK2  BIT BNKB
        RTS
 ;#IF MP8
 ; Play a song with samples: the engine needs bank 2 (samples)
+; With 128K the engine, its tables and the five tables of the song are copied to the same place in the auxiliary memory and
+; run there. The clock stays on the screen because of 80STORE
 SPIELS JSR BANK2
-       JSR GO
-       JMP BANK1
+       LDX #7             ; way back after each access to the note lists: $C002 main, $C003 auxiliary memory
+       LDA BED
+       LSR A
+       ORA #2
+       STA TMP
+SP5    LDA SWL,X
+       STA PTR
+       LDA SWH,X
+       STA PTR+1
+       LDY #1
+       LDA TMP
+       STA (PTR),Y
+       DEX
+       BPL SP5
+       LDA BED
+       CMP #2
+       BNE SP6
+       LDX #$09
+       TXA
+       LDY #>DATEN+$500
+       JSR INAUX
+       STA $C001
+       STA $C005
+       STA $C003
+SP6    JSR GO
+       LDA BED
+       CMP #2
+       BNE SP7
+       STA $C002
+       STA $C004
+       STA $C000
+SP7    JMP BANK1
+SWL    DB <SW0A,<SW1A,<SW2A,<SW3A,<SW0B,<SW1B,<SW2B,<SW3B
+SWH    DB >SW0A,>SW1A,>SW2A,>SW3A,>SW0B,>SW1B,>SW2B,>SW3B
+; Copy pages of the main memory from A on to the auxiliary memory, pages X to Y-1
+INAUX  STA PTR+1
+       STX ZIEL+1
+       STY TMP
+       LDY #0
+       STY PTR
+       STY ZIEL
+       STA $C005
+IA1    LDA (PTR),Y
+       STA (ZIEL),Y
+       INY
+       BNE IA1
+       INC PTR+1
+       INC ZIEL+1
+       LDA ZIEL+1
+       CMP TMP
+       BNE IA1
+       STA $C004
+       RTS
 ;#END
 PRINTB JSR BANK1          ; Show a message from bank 1, then return to bank 2
        JSR PRINT
@@ -568,10 +622,9 @@ HO2    LDA BUF,X
        BNE HO2
        LDA KKLASS
        STA BED
-       CMP #1
-       BCC HO3
        LDA MEM
-       BEQ HOK
+       CMP BED
+       BCC HOK
 HO3    LDA KTEXT
        STA INF
        LDA KVN
@@ -609,6 +662,8 @@ HO5    LDA KZEIT,X
        JSR TEXT
        LDA #LCANF
        STA LCP
+       LDA #>DATEN+$500
+       STA AXP
        LDA #0
        STA SN
 HO6    LDX SN             ; the samples follow in the same file
@@ -674,12 +729,15 @@ SL1    LDA NP
        BCS HOG
        CMP #DIRG
        BCS HOG
+       LDY BED
+       CPY #2
+       BEQ SLX
        LDX MP
        STA MP
-SL2    TXA
+SL2    STX ZIEL+1
+SL2A   TXA
        LDY SN
        STA NXT+9,Y        ; first page, see slot TX of the engine
-       STA ZIEL+1
        LDA #0
        STA ZIEL
        STA LEN
@@ -696,6 +754,24 @@ SL4    STA NXT,X
        CPY #0
        BNE SL3
        JMP ENTP
+SLX    LDA NP             ; 128K: unpack it behind the song data, then copy it to the auxiliary memory
+       CLC
+       ADC AXP
+       BCS HOG
+       CMP #$C1
+       BCS HOG
+       LDX AXP
+       STA AXP
+       TXA
+       PHA
+       LDY MP
+       STY ZIEL+1
+       JSR SL2A
+       PLA
+       TAX
+       LDY AXP
+       LDA MP
+       JMP INAUX
 ;#END
 ;#IF AMP
 ; Is there room for LEN bytes from page ORD? Sets ZIEL and MP
