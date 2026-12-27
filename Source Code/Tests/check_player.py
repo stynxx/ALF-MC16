@@ -6,16 +6,19 @@
                                                        DISK may also be a ProDOS volume (.po)
 
 Needs numpy and a C compiler. For each song and card configuration the result line shows
-  writes      number of writes for square-wave voices, and whether all are as predicted
+  spacing     cycles between two sample values (must be 64 everywhere)
+  tones       number of tones, and voices whose divisors are not as predicted
+  envelopes   notes whose volumes are not as predicted (must be 0)
   samples     number of sample starts, and how many are missing
   unexplained DAC values that belong neither to a sample nor to silence (must be 0)
-  spacing     cycles between two sample values (must be 74-74)
+  late        how late the tones start, in ms: median, 95 % of them, the latest
   divisors    number of divisors written, and how many were interrupted by a control word (must be 0)
 
 Documentation: "4 MP8 Manual and Internals.pdf", sections 5 and 8;
-               "3 Playing Samples on the MC16.pdf", sections 5, 6 and 8
+               "3 Playing Samples on the MC16.pdf", sections 5 and 6
 """
 
+import bisect
 import collections
 import os
 import subprocess
@@ -27,8 +30,9 @@ TOOLS = os.path.join(HERE, "..", "..", "PC Tools")
 sys.path[:0] = [TOOLS, os.path.join(HERE, "..", "MP8")]
 import numpy as np
 import mc16werkzeug as mw
+import mp8song as m8
 
-CPU = mw.CPU
+CPU, N = m8.CPU, m8.TAKTE
 S = tempfile.mkdtemp(prefix="mp8_") + os.sep  # work files
 DISK = MP8DSK = os.path.join(HERE, "..", "..", "Binaries", "MP8.dsk")
 AB, RET = "\x0a", "\r"  # cursor down, RETURN
@@ -111,178 +115,118 @@ def zwischen(l):
     return n, bad
 
 
-def modell(f, nc, start, pan, DAT, off=0):
-    """Independent model of loader.s: predicts all writes for square-wave voices and all sample starts.
-    f: song file, nc: cards, start: first slot, pan: sides swapped, DAT: files on the disk"""
-    s = mw.song_lesen(f)
-    nv, nt = len(s["stereo"]), len(s["spuren"])
-    ne = 1 if s["einzeln"] else nc
-    pos = ["LMR".index(x) for x in s["stereo"]]
-    tp = ["LMR".index(x) for x in s["spuren"]]
-    kt = {1: [0, 0, 0], 2: [0, 0, 1], 3: [0, 1, 2]}[ne]
-    kv = {1: [0, 0, 0], 2: [0, 1, 1], 3: [0, 1, 2]}[ne]
-    slot = lambda k: start + off + (ne - 1 - k if pan else k)
-    eigen = nt <= max(ne, 3 * ne - nv)
-    benutzt = [0] * 3
-    dac = []
-    sp = {}
-    for t in range(nt):
-        k = kt[tp[t]]
-        if not eigen and k in sp:
-            dac.append(sp[k])
-            continue
-        dac.append((k, benutzt[k]))
-        sp[k] = dac[-1]
-        benutzt[k] += 1
-    kan = [(k, c) for k in range(ne) for c in range(benutzt[k], 3)]
-    karte = [kv[p] for p in pos]
-    aus = []
-    starts = []
-    stat = collections.Counter()
-    port = lambda i, d=0: slot(kan[i][0]) * 16 + kan[i][1] + d
+def modell(s, nc, start, pan):
+    """Independent model of the assignment in loader.s. s: mp8song.Datei, nc: cards, start: first slot, pan: sides swapped.
+    Returns the ports of the DACs of the tracks, and the volume ports of the voices (None = left out)"""
+    nv, nt = len(s.stereo), len(s.spuren)
+    kt = {1: [0, 0, 0], 2: [0, 0, 1], 3: [0, 1, 2]}[nc]
+    kv = {1: [0, 0, 0], 2: [0, 1, 1], 3: [0, 1, 2]}[nc]
+    slot = lambda k: start + (nc - 1 - k if pan else k)
+    eigen = nt <= max(nc, 3 * nc - nv)
+    benutzt, dac, da = [0] * 3, [], {}
+    for x in s.spuren:
+        k = kt["LMR".index(x)]
+        if eigen or k not in da:
+            da[k] = (k, benutzt[k])
+            benutzt[k] += 1
+        dac.append(da[k])
+    frei = [(k, c) for k in range(nc) for c in range(benutzt[k], 3)]
+    stimmen = []
+    for x in s.stereo:
+        p = next((p for p in frei if p[0] == kv["LMR".index(x)]), frei[0] if frei else None)
+        if p:
+            frei.remove(p)
+        stimmen.append(p)
+    port = lambda p: None if p is None else slot(p[0]) * 16 + p[1]
+    return [port(p) for p in dac], [port(p) for p in stimmen]
 
-    def neu_():
-        nonlocal wer, hat, soll, neu, akt
-        wer = [None] * len(kan)
-        hat = [None] * nv
-        soll = [0] * nv
-        neu = [0] * nv
-        akt = [0] * len(kan)
-        for v in range(nv):
-            fr = [i for i in range(len(kan)) if wer[i] is None]
-            i = next((i for i in fr if kan[i][0] == karte[v]), fr[0] if fr else None)
-            if i is not None:
-                wer[i] = v
-                hat[v] = i
 
-    wer = hat = soll = neu = akt = None
-    neu_()
-
-    def nach(i):
-        akt[i] = soll[wer[i]] if wer[i] is not None else akt[i]
-        aus.append((port(i), akt[i]))
-
-    def auffrischen():
-        nach(next((i for i in reversed(range(len(kan))) if wer[i] is not None and akt[i] != soll[wer[i]]), 0))
-
-    A = list(mw.ablauf(s))
-    x = 0
-    while x < len(A):
-        t0, p, w, p2, w2 = A[x]
-        if p == 3:
-            neu_()
-        elif p == 1:
-            break
-        elif p & 128:
-            v = p & 15
-            soll[v] = w
-            neu[v] = 0
-            nach(hat[v]) if hat[v] is not None else auffrischen()
-        elif p == 0x40:
-            v = p2 & 15
-            neu[v] = 1
-            stat["Noten"] += 1
-            if hat[v] is None:
-                leise = [
-                    i for i in range(len(kan)) if wer[i] is None or (not neu[wer[i]] and soll[wer[i]] < 64)
-                ]
-                i = next((i for i in leise if kan[i][0] == karte[v]), leise[0] if leise else None)
-                if i is None:
-                    k = max(range(len(kan)), key=lambda i: wer[i])
-                    i = k if wer[k] > v else None
-                if i is not None:
-                    if wer[i] is not None:
-                        hat[wer[i]] = None
-                    wer[i] = v
-                    hat[v] = i
-                    stat["Wechsel"] += 1
-            if hat[v] is not None:
-                aus += [(port(hat[v], 4), w), (port(hat[v], 4), w2)]
+def pruefe(l, s, nc, start, pan):
+    """Compare a log with the song s"""
+    dac, stimmen = modell(s, nc, start, pan)
+    assert set((l[:, 1] >> 4).tolist()) <= set(range(start, start + nc))
+    t, p, w = l[:, 0], l[:, 1], l[:, 2]
+    karte = m8.lautstaerken()
+    lang = N * 128  # cycles of a tick
+    # ---- values of the sample DACs
+    beginn = ende = None
+    abstand, fehlt, unklar, starts = collections.Counter(), 0, 0, 0
+    for port in dict.fromkeys(dac):
+        a, b = t[p == port], w[p == port]
+        d = np.diff(a)
+        i0 = int(np.flatnonzero((d[:-2] == N) & (d[1:-1] == N) & (d[2:] == N))[0])
+        i1 = int(np.flatnonzero(d == N)[-1]) + 1
+        beginn, ende = a[i0], a[i1]
+        abstand.update(d[i0:i1].tolist())
+        b = b[i0 : i1 + 1]
+        E = {}  # tick -> sample; of several tracks on one DAC the last start counts
+        for n in range(len(dac)):
+            for x, c, _ in s.ereignisse(n) if dac[n] == port else ():
+                if c >= m8.NOTE:
+                    E[x] = c - m8.NOTE
+        starts += len(E)
+        soll = np.zeros(len(b) + 70000, dtype=np.int64)
+        zeiten = sorted(E)
+        for x, nx in zip(zeiten, zeiten[1:] + [10**6]):  # the sample starts at one of the next pointer changes
+            n = E[x]
+            y = np.frombuffer(s.samples[n], np.uint8)
+            for z in range(x + 1, x + 7):
+                k = min(len(y), len(b) - 128 * z, max(1, 128 * (nx + 1 - z)))
+                if k <= 0 or (b[128 * z : 128 * z + k] == y[:k]).all():
+                    break
             else:
-                stat["weg"] += 1
-                auffrischen()
-        elif p in (16, 18, 20):
-            t = (p - 16) // 2
-            nm = s["samples"][w]
-            d = dac[t]
-            while A[x + 1][1] in (16, 18, 20) and dac[(A[x + 1][1] - 16) // 2] == d:
-                m = nm + "+" + s["samples"][A[x + 1][2]]
-                ok = "SAMPLE " + m in DAT
-                stat["gemischt" if ok else "verdeckt"] += 1
-                nm = m if ok else nm
-                x += 1
-            starts.append((A[x][0], slot(d[0]) * 16 + d[1], nm))
-        x += 1
-    return aus, starts, dict(stat), {slot(d[0]) * 16 + d[1] for d in dac}
-
-
-def gleich(b, i, x, v):
-    """How many values of b from i on agree with sample x from v on"""
-    n = min(len(b) - i, len(x) - v)
-    return next((k for k in range(n) if b[i + k] != x[v + k]), n)
-
-
-def pruefe(l, f, nc, start, pan, DAT, off=0):
-    """Compare a log with the model"""
-    aus, starts, stat, dp = modell(f, nc, start, pan, DAT, off)
-    p0 = min(dp)
-    a = l[l[:, 1] == p0][:, 0]
-    g = np.diff(a)
-    i0 = np.flatnonzero((g[:-3] == 74) & (g[1:-2] == 74) & (g[2:-1] == 74))[0]
-    t0 = a[i0]
-    a = a[i0:]
-    e = np.flatnonzero(np.diff(a) > 200)
-    t1 = a[e[0]] if len(e) else a[-1]
-    w = l[(l[:, 0] >= t0) & (l[:, 0] <= t1)]
-    ne = 1 if mw.song_lesen(f)["einzeln"] else nc
-    ctl = {(p & 0xF0) + 7 for p in dp}
-    mus = [(int(p), int(v)) for _, p, v in w[~np.isin(w[:, 1], list(dp) + list(ctl))]]
-    assert set((w[:, 1] >> 4).tolist()) <= set(range(start + off, start + off + ne))
-    fehl = laerm = 0
-    B = {p: w[w[:, 1] == p][:, 2].astype(np.uint8).tobytes() for p in dp}
-    X = [
-        mw.sample_lesen(v) for k, v in DAT.items() if k[:6] == "SAMPLE"
-    ]  # explain every DAC value: continuation, start of a sample, or silence
-    for p in dp:
-        b = B[p]
-        cur = b""
-        pos = 0
-        i = 0
-        n = 0
-        for i in range(len(b)):
-            e = cur[pos] if pos < len(cur) else 0
-            if b[i] != e:  # a new sample; its first values may be 0 and look like silence
-                K = [(x, v) for x in X for v in range(256) if b[i : i + 24] == x[v : v + 24]]
-                # samples may begin alike: take the one that agrees longest
-                k = max(K, key=lambda k: gleich(b, i, *k), default=None)
-                if k is None:
-                    # the end of the song may cut a sample: the last value is silence
-                    laerm += not (i == len(b) - 1 and b[i] == 0)
+                fehlt += 1
+                continue
+            soll[128 * z :] = 0
+            soll[128 * z : 128 * z + len(y)] = y[: len(soll) - 128 * z]
+        unklar += int((b != soll[: len(b)])[:-1].sum())
+    # ---- voices
+    falsch = huellen = toene = 0
+    spaet = []
+    for v, port in enumerate(stimmen):
+        if port is None:
+            continue
+        ende = t[-1] if ende is None else ende
+        D = [(a, x) for a, q, x in zip(t.tolist(), p.tolist(), w.tolist()) if q == port + 4]
+        ist = [(D[i][0], D[i][1] | D[i + 1][1] << 8) for i in range(0, len(D) - 1, 2)]
+        E = list(s.ereignisse(m8.SPUREN + v))
+        soll = [(x, s.teiler[c], b) for x, c, b in E if c >= m8.NOTE]
+        if beginn is None and soll:  # no samples: the first tone is the start
+            beginn = ist[0][0] - soll[0][0] * lang
+        toene += len(soll)
+        if [x[1] for x in ist] != [x[1] for x in soll]:
+            falsch += 1
+            continue
+        spaet += [(a - beginn - x * lang) / CPU * 1000 for (a, _), (x, _, _) in zip(ist, soll)]
+        L = [(a, x) for a, q, x in zip(t.tolist(), p.tolist(), w.tolist()) if q == port]
+        zeiten = [a for a, _ in L]
+        ins = laut = 0
+        j = -1
+        for i, (x, c, b) in enumerate(E):
+            if c == m8.INSTR:
+                ins = b
+            elif c == m8.LAUT:
+                laut = b
+            elif c >= m8.NOTE:
+                j += 1
+                if b & m8.BINDUNG:
                     continue
-                cur, pos = k
-                n += 1
-            pos += 1
-        dr = 0
-        for q, p2, nm in starts:
-            if p2 == p:
-                x = mw.sample_lesen(DAT["SAMPLE " + nm])
-                J = [
-                    j
-                    for j in (
-                        b.find(x[:60], max(0, q + dr - 300), q + dr + 460),
-                        b.find(x[:60], max(0, q + dr - 900), q + dr + 960),
-                    )
-                    if j >= 0
-                ]
-                i = min(J, key=lambda j: abs(j - q - dr), default=-1)
-                fehl += i < 0
-                if i >= 0:
-                    dr = i - q
-    d = np.diff(w[w[:, 1] == p0][:-1, 0])
+                # until the next start, release or change of the loudness
+                bis = next((y for y, c2, b2 in E[i + 1 :] if c2 in (m8.LAGE, m8.LAUT) or c2 >= m8.NOTE and not b2 & m8.BINDUNG), 10**9)
+                a = bisect.bisect_right(zeiten, ist[j][0])
+                e = bisect.bisect_left(zeiten, min(ist[j][0] + (bis - x - 6) * lang, ende - 3000))
+                g = [y for _, y in L[a:e]]
+                k, q = [], ins
+                while len(k) < len(g) + 2:
+                    k.append(karte[s.lev[q] + laut])
+                    q = s.nex[q]
+                if len(g) > 2 and g != k[: len(g)] and g[1:] != k[: len(g) - 1] and g != k[1 : len(g) + 1]:
+                    huellen += 1
+    q = np.percentile(spaet, (50, 95, 100)) if spaet else (0, 0, 0)
     return (
-        f'writes {len(aus)} {"ok" if mus==aus else "WRONG"}, samples {len(starts)} missing {fehl}, unexplained {laerm}, spacing {d.min()}-{d.max()}, divisors/interrupted {zwischen(w)}, {(t1-t0)/CPU:.2f} s (planned {list(mw.ablauf(mw.song_lesen(f)))[-1][0]/mw.RATE:.2f}), {stat}',
-        t0,
-        t1,
+        f"spacing {dict(abstand)}, tones {toene} wrong {falsch}, envelopes wrong {huellen}, samples {starts} missing {fehlt}, unexplained {unklar}, "
+        f"late {q[0]:.1f}/{q[1]:.1f}/{q[2]:.1f} ms, divisors/interrupted {zwischen(l)}, left out {stimmen.count(None)}, "
+        f"{(ende - beginn) / CPU:.2f} s (planned {s.ende * m8.TICK:.2f})"
     )
 
 
@@ -295,17 +239,12 @@ def daten(disk=None):
 
 
 def liste(DAT, system=64):
-    """Songs in the order of the menu; of several versions of a song the one that the player chooses"""
+    """Songs in the order of the menu; of two versions of a song the one that the player chooses"""
     if "MP8.MC.SYSTEM" in DAT:  # ProDOS: directories too
         return [n for n in DAT if n.startswith("SONG") or not DAT[n]]
-    rang = {48: ("SONG48 ", "SONG ", "SONG128 "), 64: ("SONG ", "SONG48 ", "SONG128 "), 128: ("SONG128 ", "SONG ", "SONG48 ")}[system]
-    L = []
-    for n in DAT:
-        if n.split(" ")[0] + " " in rang:
-            t = n.split(" ", 1)[1]
-            if t not in (x for x, _ in L):
-                L.append((t, next(r + t for r in rang if r + t in DAT)))
-    return [y for _, y in L]
+    rang = ("SONG48 ", "SONG ") if system == 48 else ("SONG ", "SONG48 ")
+    L = [n.split(" ", 1)[1] for n in DAT if n.startswith(rang)]
+    return [next(r + x for r in rang if r + x in DAT) for x in dict.fromkeys(L)]
 
 
 if __name__ == "__main__":
@@ -314,20 +253,16 @@ if __name__ == "__main__":
     system = int(sys.argv[2]) if len(sys.argv) > 2 else 64
     os.environ["A2ARGS"] = {48: "48k", 64: "", 128: "aux"}[system]
     DAT = daten()
-    ALLE = DAT
     L = liste(DAT, system)
     for nm in L:
         if not DAT[nm]:
             continue
-        f, S_ = mw.entpacke_datei(ALLE[nm])  # compressed songs bring their own samples
-        DAT = {**ALLE, nm: f, **{"SAMPLE " + n: b for n, b in (S_ or {}).items()}}
-        s = mw.song_lesen(f)
-        if (s["bedarf"] or 0) > system or not mw.groesse(DAT[nm], {n: DAT["SAMPLE " + n] for n in s["samples"]}, system)[3]:
+        s = m8.lies(DAT[nm])
+        if s.system > system:
             print(nm, "does not fit |", schirm(lauf(AB * L.index(nm) + RET + "\x02" + "3;", 30)[1]).split("\n")[-3])
             continue
-        secs = 35 + 2 * (list(mw.ablauf(s))[-1][0] / mw.RATE) * (3 if s["einzeln"] else 1)
+        secs = 45 + s.ende * m8.TICK
         choose = AB * L.index(nm) + RET
         for n, first, pan in ((3, 2, 0), (3, 1, 1), (2, 4, 0), (1, 5, 0)):
             l, _ = lauf(tasten(n, first) + "P" * pan + choose, secs)
-            r = pruefe(l, DAT[nm], n, first, pan, DAT)[0]
-            print(nm, n, "cards from slot", first, "swapped" * pan, "|", r, flush=True)
+            print(nm, n, "cards from slot", first, "swapped" * pan, "|", pruefe(l, s, n, first, pan), flush=True)

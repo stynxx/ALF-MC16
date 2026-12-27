@@ -4,9 +4,11 @@ Disk images for the Apple II. `ALF MC16 Software.woz` is the original software. 
 `Source Code/build_all.py`: please change the sources, not these files. The programs for the PC are in the folder
 [`PC Tools`](../PC%20Tools).
 
+All documents are available in English and German.
+
 | File name | Description | Documentation |
 |---|---|---|
-| `MP8.dsk` | bootable disk with DOS 3.3, start menu, the players MP8.MC (songs with samples) and AMP (ALF songs) and demo songs, Apple II+ or IIe with 48, 64 or 128 KB and 1 to 3 MC16. "Sternenflug (MOD)" needs 64 KB; `MC16SONGS.dsk` has a version for 48 KB | Document 4 |
+| `MP8.dsk` | bootable disk with DOS 3.3, start menu, the players MP8.MC (songs with samples) and AMP (ALF songs) and demo songs, Apple II+ or IIe with 48, 64 or 128 KB and 1 to 3 MC16. all songs run from 48 KB on | Document 4 |
 | `MC16SONGS.dsk` | further songs, made with the converter from the files in `Examples`; also bootable | Documents 4 and 5 |
 | `MIDI2ALF.dsk` | MIDI converter that runs on the Apple II. Contains no DOS: boot DOS 3.3 first, insert this disk, type `RUN HELLO` | Document 5, section 10 |
 | `MP8.po` | bootable ProDOS volume of 800 KB with start menu, the same players and all songs, for 64 or 128 KB and a 3.5-inch drive, hard disk or memory card | Document 4, section 7 |

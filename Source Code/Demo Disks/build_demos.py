@@ -5,7 +5,7 @@ start menu, title picture with title music (INTRO), the player MP8 and songs.
 
     python3 build_demos.py
 
-Songs, samples and ALF songs are taken over from the existing disks; pictures: title_128k.pbm and title_48k.pbm.
+The songs are in ../Demo Songs (demo_songs.py), the ALF songs are taken over from the existing disks; pictures: title_128k.pbm and title_48k.pbm.
 Documentation: "4 MP8 Manual and Internals.pdf", section 7."""
 
 import os
@@ -15,18 +15,23 @@ import sys
 HD = os.path.dirname(os.path.abspath(__file__)) + "/"
 MP8 = HD + "../MP8/"
 DEMOS = HD + "../../Demos/"
-sys.path[:0] = [MP8, HD + "../Common", HD + "../../PC Tools", HD + "../DOS 3.3 Disk"]
+sys.path[:0] = [MP8, HD + "../Common", HD + "../../PC Tools", HD + "../DOS 3.3 Disk", HD + "../Demo Songs"]
 import asm6502
 import build_dos_disk
 import build_player as bp
+import demo_songs
 import mc16werkzeug as mw
+import mp8song
 import sample_engine as dk
 
 BUF = 0x3F00  # disk buffer of the intro
-STROM = 0x60  # first page of the event stream
+ZPB = 0x3E  # page with the zero page of the sample engine
+# Pages of the engine: behind the picture ($4000-$5FFF). The player itself has them in front of its songs
+LAGE = dict(TAB=0x60, MAP=0x62, CTP=0x63, SIL=0x65, NXP=0x66, SONG=0x67, CODEENDE=ZPB << 8)
 SLOT = 2  # first card
-# Left out, no room: the test song is on Binaries/MP8.dsk, the ALF songs on STERNENPLUS.DSK
-WEG = {False: ["SONG DREI SAMPLES"], True: ["SONG DREI SAMPLES", "M:MARCH OF THE ALFWUMPS", "M:SANDRA'S EXOTIC DANCE!"]}
+SONGS = {True: "sternenflug", False: "sternenflug 8 voices"}
+# Left out, no room: these ALF songs are on STERNENPLUS.DSK
+WEG = {False: [], True: ["M:MARCH OF THE ALFWUMPS", "M:SANDRA'S EXOTIC DANCE!"]}
 
 
 def zwischen(text, a, b):
@@ -53,30 +58,33 @@ def bild(datei, doppelt):
     return [bytes(x) for x in s] if doppelt else [bytes(s[1])]
 
 
-def speicher(song, samples, doppelt):
-    """The memory when the title music starts: ({page: 256 bytes} main memory, the same for auxiliary memory, address of GO).
+def speicher(song, doppelt):
+    """The memory when the title music starts: ({page: 256 bytes}, address of GO). It does what the loader of the player does.
     Three cards, and every voice has its own channel, so the ports are fixed (Document 4, section 5)"""
-    s = mw.song_lesen(song)
-    m = s["seiten"]
-    halb = (m + 1) // 2 if doppelt else m
+    s = mp8song.lies(song)
     benutzt = [0, 0, 0]
     smp = []
-    for x in s["spuren"]:
+    for x in s.spuren:
         k = "LMR".index(x)
         smp.append((0xC080 + 16 * (SLOT + k), benutzt[k]))
         benutzt[k] += 1
-    smp += [(0x02F0, 0)] * (3 - len(smp))
+    smp += [(0x02F0, 0)] * (dk.K - len(smp))
     kanal = [(k, c) for k in range(3) for c in range(benutzt[k], 3)]
     port = []
-    for x in s["stereo"]:
+    for x in s.stereo:
         i = next(i for i, (k, _) in enumerate(kanal) if k == "LMR".index(x))
         k, c = kanal.pop(i)
         port.append(0x80 + 16 * (SLOT + k) + c)
-    # sample engine for these addresses
-    karten = [16 * (SLOT + k) for k in range(3)]
-    code, _ = dk.lege(dk.engine(bp.N, bp.K, bp.B, STROM, STROM + halb, karten, smp), 0x900)
-    org, c, sym, _ = asm6502.assemble("\n".join(code))
-    assert org + len(c) <= dk.CODEENDE
+    alt = {n: getattr(dk, n) for n in LAGE}
+    try:
+        for n, w in LAGE.items():
+            setattr(dk, n, w)
+        code, _ = dk.lege(dk.engine(bp.N, smp), 0x965)
+        org, c, sym, _ = asm6502.assemble("\n".join(code))
+        tab = bp.tabellen(sym)
+    finally:
+        for n, w in alt.items():
+            setattr(dk, n, w)
     H = {}
 
     def setze(seite, b):
@@ -84,82 +92,70 @@ def speicher(song, samples, doppelt):
             assert seite + i // 256 not in H
             H[seite + i // 256] = bytearray(b[i : i + 256].ljust(256, b"\0"))
 
-    setze(org >> 8, bytes(org & 255) + bytes(c))
-    for p in range((org + len(c) + 255) >> 8, dk.TAB):
-        setze(p, bytes(256))
+    setze(9, bytes(org - 0x900) + bytes(c))
+    setze(LAGE["TAB"], tab)
+    for i, (a, k) in enumerate(smp):
+        w = (0x36, 0x76, 0xB6)[k]
+        setze(LAGE["CTP"] + i, bytes([w, w - 6]) * 128)
+    setze(LAGE["SIL"], bytes(256))
 
     def poke(a, v):
         H[a >> 8][a & 255] = v
 
-    poke(sym["GMA"] + 1, halb)
-    poke(sym["GMB"] + 1, halb)
-    setze(dk.TAB, bp.sprungtabelle(sym))
-    for i, (a, k) in enumerate(smp):
-        w = (0x36, 0x76, 0xB6)[k]
-        setze(dk.CTP + i, bytes([w, w - 6]) * 128)
-    setze(dk.SIL, bytes(256))
+    for x in "AB":
+        poke(sym["QN" + x] + 1, 2 * (dk.K + len(port)))
+    for v, p in enumerate(port):
+        for x in "AB":
+            poke(sym[f"PV{v}{x}"] + 1, p)
+            poke(sym[f"PV{v}{x}"] + 2, 0xC0)
+        poke(dk.PRV + 2 * v, p)
+        poke(dk.PRT + 2 * v, p + 4)
+    for v in range(dk.STIMMEN):
+        poke(dk.TIM + 2 * v, 1)
+    for n in range(dk.K):
+        poke(dk.DACT + 2 * n, 2 * n)
+    for n, x in enumerate((125, 125, 124, 125, 124, 125, 124, 125, 124, 125)):
+        poke(dk.SEK + n, x)
+    # song data: addresses count from their start
+    D = bytearray(s.daten)
+    n = D[0x500] | D[0x501] << 8
+    for a in range(0x503, 0x502 + 2 * n, 2):
+        D[a] += LAGE["SONG"] if D[a] else 0
+    setze(LAGE["SONG"], D)
+    # zero page of the engine from ORDL on
+    zp = bytearray(90)
+    zp[: 2 * (dk.K + len(port))] = D[0x502 : 0x502 + 2 * (dk.K + len(port))]
+    for n in range(dk.K + dk.STIMMEN):
+        zp[dk.PTL - dk.ORDL + 2 * n + 1] = LAGE["SIL"]
+        zp[dk.CNT - dk.ORDL + 2 * n] = 1
+    setze(ZPB, zp)
+    # samples: free pages below $C000 or in the language card
     nxt = bytearray(range(256))
-    # samples: free pages, all of them in main memory below $C000 or in the language card
-    frei = [*range(0x26, BUF >> 8), *range(STROM + 2 * halb + doppelt, 0xC0)] + [*range(0xD0, 0xF0)] * doppelt
-    erste = []
-    for n in s["samples"]:
-        b = mw.sample_lesen(samples[n])
-        P = frei[: -(-len(b) // 256)]
+    frei = [*range(LAGE["SONG"] + s.seiten, 0xC0)] + [*range(0xD0, 0xF0)] * doppelt
+    for j, b in enumerate(s.samples):
+        P = frei[: len(b) // 256]
         del frei[: len(P)]
-        erste.append(P[0])
+        nxt[9 + j] = P[0]
         for i, p in enumerate(P):
             setze(p, b[256 * i : 256 * i + 256])
-            nxt[p] = P[i + 1] if i + 1 < len(P) else dk.SIL
-    setze(dk.NXP, nxt)
-    # event stream: logical voices and tracks -> ports and first pages
-    C, W = bytearray(s["codes"]), bytearray(s["werte"])
-    i = 0
-    while i < len(C):
-        p = C[i]
-        if p & 128:
-            C[i] = port[p & 15]
-        elif p == 0x40:
-            C[i + 1] = port[C[i + 1] & 15] + 4
-            i += 1
-        elif p == 3:  # start of a section: wait of the same length
-            C[i], W[i] = 0, 1
-        elif p == 1 or p == 2:  # nothing behind it in this page
-            i |= 255
-        elif p >= 0x10:
-            W[i] = erste[W[i]]
-        i += 1
-    C, W = C.ljust(512 * halb, b"\0"), W.ljust(512 * halb, b"\0")
-    folge = s["folge"]
-    A = {}
-    if doppelt:
-        setze(dk.NXP + 1, bytes(p % halb + STROM for p in folge))
-        tab = STROM + 2 * halb
-        setze(tab, bytes(p // halb for p in folge))
-        poke(sym["GBA"] + 2, tab)
-        poke(sym["GBB"] + 2, tab)
-        A = {p: bytes(b) for p, b in H.items() if p < 0xC0}
-        for x, basis in ((C, STROM), (W, STROM + halb)):
-            for j in range(halb):
-                H[basis + j] = x[256 * j : 256 * j + 256]
-                A[basis + j] = bytes(x[256 * (halb + j) : 256 * (halb + j) + 256])
-    else:
-        setze(dk.NXP + 1, bytes(min(255, p + STROM) for p in folge))
-        setze(STROM, C[: 256 * m])
-        setze(STROM + m, W[: 256 * m])
+            nxt[p] = P[i + 1] if i + 1 < len(P) else LAGE["SIL"]
+    setze(LAGE["NXP"], nxt)
     assert max(H) < 0xF0 and (doppelt or max(H) < 0xC0)
-    return {p: bytes(b) for p, b in H.items()}, A, sym["GO"]
+    return {p: bytes(b) for p, b in H.items()}, sym["GO"]
 
 
-def stuecke(H, A, bilder):
+def stuecke(H, bilder):
     """Content of INTRO DATA (see intro2.s)"""
-    aus = bytearray([4, 4, 2] if A else [])  # first the program itself: it must be visible in both banks
+    aus = bytearray()
 
-    def stueck(seite, b, art):
-        aus.extend([seite, len(b) // 256, art])
-        aus.extend(mw.druecke(b"", b))
+    def stueck(seite, b):
+        aus.extend([seite, len(b) // 256, 0])
+        aus.extend(mp8song.druecke(b"", b))
 
-    for art, b in zip((1, 0) if len(bilder) == 2 else (0,), bilder):
-        stueck(0x40, b, art)
+    for i, b in enumerate(bilder):
+        stueck(0x40, b)
+        if i + 1 < len(bilder):  # the half of the picture for the auxiliary memory comes first
+            aus.extend([0x40, 0x20, 2])
 
     def bereiche(P):
         """Consecutive pages, at most 32 together, so that a key is noticed soon"""
@@ -172,12 +168,7 @@ def stuecke(H, A, bilder):
         return L
 
     for r in bereiche(H):
-        stueck(r[0], b"".join(H[p] for p in r), 0)
-    gleich = [p for p in A if A[p] == H[p]]
-    for r in bereiche(gleich):
-        aus.extend([r[0], len(r), 2])
-    for r in bereiche(set(A) - set(gleich)):
-        stueck(r[0], b"".join(A[p] for p in r), 1)
+        stueck(r[0], b"".join(H[p] for p in r))
     aus.append(0)
     return bytes(aus)
 
@@ -189,10 +180,9 @@ def programm(doppelt, go):
     _, boot, bs, _ = asm6502.assemble(bp.quelle("boot.s"))
     namen = loader[loader.index("LT     = $F0") : loader.index("; Directory DIR:")]
     q = lambda **k: "".join(f"{a} = {v}\n" for a, v in k.items())
-    fest = q(BUF=BUF, RDSEC=bs["RDSEC"], NEUST=bs["NEUST"], GO=go, IOBSL=0xB7E9, STILLE=dk.SIL)
+    fest = q(ZPB=ZPB, DATEN=LAGE["SONG"] * 256, KO=4, BUF=BUF, RDSEC=bs["RDSEC"], NEUST=bs["NEUST"], GO=go, IOBSL=0xB7E9, STILLE=LAGE["SIL"])
     routinen = (
-        zwischen(loader, "KOPB   STA PTR+1", "; Is a readable disk")
-        + zwischen(loader, "; Read the next data sector to (SQ)", "; Four lines of 40 characters")
+        zwischen(loader, "; Read the next data sector to (SQ)", "; Four lines of 40 characters")
         + zwischen(loader, "; Copy A bytes (1-255, 0 = 256)", "; ---- Load song DI")
         + wechsel[wechsel.index("; Find the file with the name at NAMEN+X") :]
     )
@@ -216,25 +206,17 @@ def programm(doppelt, go):
 
 def demo(name, doppelt):
     alt = mw.Diskette(open(DEMOS + name, "rb").read())
-    N = [alt.name(e) for e in alt.dateien()]
-    songs = {}
-    for n in N:
-        if n.startswith(("SONG", "TEST")):
-            f, S = mw.entpacke_datei(alt.lies(n))
-            songs[n] = f, S or {x: alt.lies("SAMPLE " + x) for x in mw.song_lesen(f)["samples"]}
-    titel = next(iter(songs))
-    f, S = songs[titel]
-    H, A, go = speicher(f, S, doppelt)
-    daten = stuecke(H, A, bild("title_128k.pbm" if doppelt else "title_48k.pbm", doppelt))
+    titel, f = demo_songs.lied(SONGS[doppelt])
+    H, go = speicher(f, doppelt)
+    daten = stuecke(H, bild("title_128k.pbm" if doppelt else "title_48k.pbm", doppelt))
     D = mw.neue_diskette("en")
     D.loesche("HELLO")
     D.schreibe("HELLO", build_dos_disk.hello_demo(doppelt), 2)
     D.schreibe("INTRO", programm(doppelt, go))
-    D.schreibe("INTRO DATA", struct.pack("<HH", 0x2000, len(daten)) + daten, schritt=mw.SCHRITT_GEPACKT)
-    for n, (f, S) in songs.items():
-        if n.startswith("SONG") and n not in WEG[doppelt]:
-            D.schreibe(n, mw.packe_datei(f, S), schritt=mw.SCHRITT_GEPACKT)
-    for n in N:
+    D.schreibe("INTRO DATA", struct.pack("<HH", 0x2000, len(daten)) + daten, schritt=mw.SCHRITT)
+    D.schreibe(titel, f, schritt=mw.SCHRITT)
+    for e in alt.dateien():
+        n = alt.name(e)
         if n.startswith("M:") and n not in WEG[doppelt]:
             D.schreibe(n, alt.lies(n), 1)
     print(f"  {name}: INTRO DATA {len(daten)} bytes, {len(D.freie())} sectors free")

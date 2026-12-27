@@ -2,14 +2,12 @@
 """Runs the unchanged converters in a process of their own: main.py --worker COMMAND LOG ...
 
 konv   LOG FOLDER ARGUMENTS...   mc16konv.py with these arguments, output to FOLDER, with audio preview
-song   LOG SONG.bin FOLDER WAV   preview of a song file; samples as FOLDER/SAMPLE name.bin
+song   LOG SONG.bin WAV          preview of a song file
 alf    LOG SONG.alf WAV          preview of an ALF song
-sample LOG SAMPLE.bin WAV        preview of a sample
 ton    LOG WAV                   play a file (Windows only)
-vme      LOG OUT.vme FILE NAMES OPTIONS...    import for the VMM Editor; NAMES: the 16 groups of General MIDI;
-                                      option --genau: envelopes not smoothed
+vme      LOG OUT.vme FILE NAMES OPTIONS...    import for the VMM Editor; NAMES: the 16 groups of General MIDI
 passt    LOG SONG.vme 64 OUT.json       does the song fit into the memory?
-export   LOG SONG.vme FOLDER 48,64 1    songs for MP8 for these computers; 1 = compressed, 0 = samples in files of their own
+export   LOG SONG.vme FOLDER 48,64      songs for MP8.MC for these computers
 original LOG FILE WAV            the music file itself, before the conversion
 """
 import contextlib
@@ -71,16 +69,10 @@ def lauf(a):
         return r
     if a[0] == "song":
         import mc16konv
-        import mc16werkzeug as mw
 
-        f = _lies(a[1])
-        mc16konv.wav(f, {n: _lies(os.path.join(a[2], mw.dateiname(f"SAMPLE {n}") + ".bin")) for n in mw.song_lesen(f)["samples"]}, a[3])
+        mc16konv.wav(_lies(a[1]), a[2])
     elif a[0] == "alf":
         alf_wav(_lies(a[1]), a[2])
-    elif a[0] == "sample":
-        import mc16werkzeug as mw
-
-        mw.sample_wav(_lies(a[1]), a[2])
     elif a[0] == "ton":
         import winsound
 
@@ -93,20 +85,20 @@ def lauf(a):
             import original
 
             namen = {k: n or a[3].split(",")[p // 8] for k, (n, p) in original.kanaele(a[2]).items()}
-        vme.Song.importiere([x for x in (a[2], *a[4:]) if x != "--genau"], namen, "--genau" in a).sichere(a[1])
+        vme.Song.importiere([a[2], *a[4:]], namen).sichere(a[1])
     elif a[0] == "passt":
         import json
 
         import vme
 
         with open(a[3], "w") as f:
-            json.dump(vme.Song.lies(a[1]).packe(int(a[2]))[2], f)
+            json.dump(vme.Song.lies(a[1]).packe(int(a[2]))[1], f)
     elif a[0] == "export":
         import json
 
         import vme
 
-        print("EXPORT " + json.dumps(vme.Song.lies(a[1]).exportiere(a[2], [int(x) for x in a[3].split(",")], a[4] == "1")))
+        print("EXPORT " + json.dumps(vme.Song.lies(a[1]).exportiere(a[2], [int(x) for x in a[3].split(",")])))
     elif a[0] == "original":
         import original
 

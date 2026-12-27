@@ -9,12 +9,11 @@ ZGROSS = $05D0+15
 ZBED   = $05D0+9
 ZDA    = $05D0+26
 ZKANAL = $05D0+16
-ZFEHLT = $05D0+15
 TMENU  DW $0400
 ;#IF MP8
-       DB "MP8.MC V1.7 (2026) VMM                 K",0
+       DB "MP8.MC V2.1 (2026) VMM                 K",0
 ;#ELSE
-       DB "AMP V1.1 (2026) VMM                    K",0
+       DB "AMP V1.2 (2026) VMM                    K",0
 ;#END
        DW $0480
        DB "KARTEN 3  SLOT 234  DISK S6 D1 FORT NEIN",0
@@ -64,20 +63,16 @@ TDIR   DW $05D0
 TLADE  DW $05D0
        DB " LADE VON DISKETTE ...",0
        DW 0
+;#IF AMP
 TPLAY  DW $05D0
        DB " SPIELT - JEDE TASTE STOPPT",0
        DW 0
+;#END
 TUHR   DW $05D0
        DB " SPIELT  0:00 / 0:00  JEDE TASTE STOPPT",0
        DW 0
-TSLOT  DW $05D0
-       DB "  SLOT    SPIELT - TASTE STOPPT",0
-       DW 0
 TTEST  DW $05D0
        DB "  SLOT    KANAL",0
-       DW 0
-TFEHLT DW $05D0
-       DB " SAMPLE FEHLT:",0
        DW 0
 TGROSS DW $05D0
        DB " ZU GROSS FUER  64K - TASTE DRUECKEN",0

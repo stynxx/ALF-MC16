@@ -64,7 +64,7 @@ def build(out):
     # 3. Demo disk
     disk = mw.neue_diskette()
     for name, content in demo_songs.all_files().items():
-        disk.schreibe(name, content)
+        disk.schreibe(name, content, schritt=mw.SCHRITT)
     ode = ode_to_joy.ode_example()
     disk.alf("M:ODE EXAMPLE", ode)
     save(path("MP8.dsk"), disk.d)
@@ -100,9 +100,6 @@ def build(out):
     songs = lambda D: [(D.name(e), D.lies(D.name(e))) for e in D.dateien() if D.name(e).startswith(("SONG", "M:"))]
     for quelle in (disk, mw.Diskette(open(path("MC16SONGS.dsk"), "rb").read())):
         for name, inhalt in songs(quelle):
-            if not name.startswith("M:") and not mw.gepackt(inhalt):
-                S = {n: quelle.lies("SAMPLE " + n) for n in mw.song_lesen(inhalt)["samples"]}
-                inhalt = mw.packe_datei(inhalt, S)
             P.schreibe(name, inhalt)
     P.neuer_ordner("ALF.SONGS")
     with open(os.path.join(HERE, "..", "Demos", "STERNENPLUS.DSK"), "rb") as f:

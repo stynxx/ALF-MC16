@@ -3,17 +3,18 @@
 VMM Disk Studio treat both kinds alike. Documentation: "4 MP8 Manual and Internals.pdf", section 7.
 
 On the volume                                      name here (as on DOS 3.3 disks)
-BIN file that starts with MC16SONG                 SONG, SONG48 or SONG128 and its title (from the line TITEL=)
+BIN file that starts with MC16SONG                 SONG or SONG48 and its title (from the header)
 INT file                                           M: and its name with spaces instead of periods
 other file, directory                              its ProDOS name
 In front of the name there may be directories: ALF/M:SAINTS. Song files lie on the volume without the DOS header of 4 bytes,
-ALF songs without their length. Only compressed songs are possible."""
+ALF songs without their length."""
 
 import os
 import re
 import struct
 
 import mc16werkzeug as mw
+import mp8song
 import prodos
 from dos33 import Fehler
 
@@ -70,11 +71,10 @@ class ProDiskette:
                 n = "M:" + n.replace(".", " ")
             elif e.typ == prodos.BIN and e.art in (1, 2):
                 k = s.v.block(s.v._bloecke(e)[0][0])
-                m = re.match(rb"MC16SONG([56])\r", k)
-                t = re.search(rb"\rTITEL=([^\r]*)\r", k)
-                if m and t:
-                    n = "SONG128 " if m[1] == b"6" else "SONG48 " if b"\rBEDARF=48\r" in k[: k.find(b"\rDATEN\r") + 1] else "SONG "
-                    n += t[1].decode("ascii", "replace")
+                if mw.ist_song(k):
+                    n = mw.songname(k[mp8song.TITEL : mp8song.TITEL + 30].decode("ascii", "replace").rstrip(), mp8song.KLASSEN[k[9]])
+                elif k[:8] == b"MC16SONG":  # earlier format, cannot be played any more
+                    n = "SONG " + e.name
             if n in da:  # two files with the same title
                 n += f" ({e.name})"
             da.add(n)
@@ -139,22 +139,21 @@ class ProDiskette:
         except Fehler:
             pass
         t, aux = prodos.BIN, 0
-        m = re.match(r"SONG(48|128)? (.*)", n)
+        m = re.match(r"SONG(48)? (.*)", n)
         if n.startswith("M:"):
             titel, t, daten = n[2:], prodos.INT, daten[2:]
         elif m:
-            if not mw.gepackt(daten):
-                raise Fehler("Unter ProDOS gehen nur komprimierte Songs, ohne --getrennt")
+            if not mw.ist_song(daten):
+                raise Fehler("Kein Song fuer MP8.MC ab Version 2.1")
             titel = m[2] + (f".{m[1]}" if m[1] else "")
-            daten = re.sub(rb"\rTITEL=[^\r]*\r", lambda _: b"\rTITEL=" + m[2][:21].encode("ascii") + b"\r", daten[4:], count=1)
-        elif n.startswith(("SAMPLE ", "TEST ")):
-            raise Fehler("Unter ProDOS gehen nur komprimierte Songs, ohne --getrennt")
+            k = 4 + mp8song.TITEL
+            daten = daten[4:k] + m[2][:30].ljust(30).encode("ascii") + daten[k + 30 :]
         else:
             titel = n
         with s.v.ganz():
             if ersetzt:
                 s.v.loesche(ersetzt.eintrag.pfad)
-            zu = re.sub(r"\.(48|128)$", "", titel)
+            zu = re.sub(r"\.48$", "", titel)
             belegt = [e.name for e in s.v.eintraege(o)]
             f = prodos.prodos_name(titel, belegt)
             if m and m[1] and not f.endswith("." + m[1]):  # keep the memory size at the end of a long name

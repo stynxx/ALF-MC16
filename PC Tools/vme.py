@@ -2,16 +2,16 @@
 """Songs as notes, and the files .VME of the VMM Editor. Documentation: "5 Converters and Tools.pdf", section 13.
 
 Song.importiere(["file.mod", options of mc16konv.py ...])   any piece the converter can read, in full length
-Song.aus_datei(content, samples)                              song for MP8 (MP8S, MP8C)
+Song.aus_datei(content)                                       song file of MP8.MC
 Song.lies(path), song.sichere(path)                           .VME
-song.packe(64)                                                song for MP8, fitted into the memory of a computer with 48, 64 or 128K
+song.packe(64)                                                song for MP8.MC, fitted into the memory of a computer with 48 or 64K
 
 A song has instruments. Each one has one envelope; it plays tones or a sample. The loudness of a note is the product of its
 instrument's envelope, its own loudness and the volume curve of its voice. Envelopes and curves are linear: 1000 is the full
 amplitude, straight lines between the points. Only the result becomes a volume step of the card, whose steps are nearly logarithmic.
 
-The converter makes timelines for every voice (mc16konv.Stueck). Here they become notes and go back to timelines without loss,
-so that a piece imported with its exact course (option genau) gives the same song as the converter. All times are whole microseconds.
+The converter makes timelines for every voice (mc16konv.Stueck). Here they become notes with instruments, whose envelopes are
+smoothed. mp8song.py writes notes, instruments and samples as a song file. All times are whole microseconds.
 
 A file .VME is a ZIP archive: song.json, and samples/NAME.wav (16 bits)."""
 
@@ -25,9 +25,11 @@ import zipfile
 
 import mc16konv as mk
 import mc16werkzeug as mw
-from mc16werkzeug import PEGEL, RATE, UHR, Fehler
+import mp8song
+from mc16werkzeug import Fehler
+from mp8song import AMP, PEGEL, RATE, UHR
 
-VERSION = 3
+VERSION = 5
 VOLL = 1000  # full amplitude in envelopes and volume curves
 FEIN = 5  # smallest change of the volume within a note, in steps of the card (1 dB)
 HOECHST = 1500  # highest value of a volume curve
@@ -35,8 +37,7 @@ SCHRITT = 11000  # time step of the envelopes in microseconds
 TIEF, HOCH = 63600, 356  # divisors of the lowest and the highest tone, about 28 Hz and 5 kHz
 NAMEN = {"de": "C C# D D# E F F# G G# A A# H".split(), "en": "C C# D D# E F F# G G# A A# B".split()}
 us = lambda t: round(t * 1e6)
-AMP = [p / PEGEL[255] for p in PEGEL]  # volume step of the card -> amplitude 0-1
-stufe = mk.code  # and back
+stufe = mp8song.code  # amplitude 0-1 -> volume step of the card; AMP: and back
 
 
 def tonnummer(teiler):
@@ -64,17 +65,16 @@ def nummer_von(text):
 
 class Instrument:
     """n name, f colour (number, or "#rrggbb"), h envelope as corner points [[microseconds, 0-1000]], its last value is held; aus:
-    length of the fade at the end of a note; s name of its sample, None = tones; x: extra waves that the converter has added.
-    eigen: the envelope applies. False only after an exact import: then every note keeps its original
-    course, and h shows the typical one; orig: (h, aus) as imported"""
+    length of the fade at the end of a note; s name of its sample, None = tones; x: extra waves that the converter has added; orig: (h, aus)
+    as imported"""
 
-    __slots__ = ("n", "f", "h", "aus", "s", "eigen", "x", "orig")
+    __slots__ = ("n", "f", "h", "aus", "s", "x", "orig")
 
-    def __init__(s, n, f=0, h=None, aus=0, sample=None, eigen=True, x=False, orig=None):
-        s.n, s.f, s.h, s.aus, s.s, s.eigen, s.x, s.orig = n, f, h or [[0, VOLL]], aus, sample, eigen, x, orig
+    def __init__(s, n, f=0, h=None, aus=0, sample=None, x=False, orig=None):
+        s.n, s.f, s.h, s.aus, s.s, s.x, s.orig = n, f, h or [[0, VOLL]], aus, sample, x, orig
 
     def kopie(s, **neu):
-        i = Instrument(s.n, s.f, s.h, s.aus, s.s, s.eigen, s.x, s.orig)
+        i = Instrument(s.n, s.f, s.h, s.aus, s.s, s.x, s.orig)
         for k, x in neu.items():
             setattr(i, k, x)
         return i
@@ -103,16 +103,15 @@ class Instrument:
 
 class Note:
     """v voice, t start, d duration; ton [[time in the note, divisor]]; q instrument; l loudness at the peak of the envelope as volume step 0-255;
-    laut original volume steps [[time in the note, 0-255]] or None (only after an exact import); w: how exactly the converter places it on the time grid:
-    + 1 = the end exactly, + 4 = the start exactly, + 2 = the start on the coarser grid, 0 = its volume is that of the note before"""
+    laut: original volume steps [[time in the note, 0-255]], only during the import"""
 
-    __slots__ = ("v", "t", "d", "ton", "q", "l", "laut", "w")
+    __slots__ = ("v", "t", "d", "ton", "q", "l", "laut")
 
-    def __init__(s, v, t, d, ton, q, l=200, laut=None, w=5):
-        s.v, s.t, s.d, s.ton, s.q, s.l, s.laut, s.w = v, t, d, ton, q, l, laut, w
+    def __init__(s, v, t, d, ton, q, l=200, laut=None):
+        s.v, s.t, s.d, s.ton, s.q, s.l, s.laut = v, t, d, ton, q, l, laut
 
     def kopie(s, **neu):
-        n = Note(s.v, s.t, s.d, s.ton, s.q, s.l, s.laut, s.w)
+        n = Note(s.v, s.t, s.d, s.ton, s.q, s.l, s.laut)
         for k, x in neu.items():
             setattr(n, k, x)
         return n
@@ -187,15 +186,6 @@ def kennwert(P, t):
         if t < x1:
             return (y0 + (y1 - y0) * (t - x0) / max(1, x1 - x0)) / VOLL
     return P[-1][1] / VOLL
-
-
-def linear(P, wert):
-    """Corner points of the versions 1 and 2, straight in volume steps, -> linear amplitude; wert(steps) -> 0-1000"""
-    aus = [[P[0][0], wert(P[0][1])]] if P else []
-    for (x0, y0), (x1, y1) in zip(P, P[1:]):
-        n = max(1, round(abs(y1 - y0) / 16))
-        aus += [[round(x0 + (x1 - x0) * i / n), wert(y0 + (y1 - y0) * i / n)] for i in range(1, n + 1)]
-    return vereinfache(aus, 12) if len(aus) > 2 else aus
 
 
 def _lage(n):
@@ -280,8 +270,10 @@ def aus_wav(b):
     with wave.open(io.BytesIO(b)) as w:
         if w.getsampwidth() != 2 or w.getnchannels() != 1:
             raise ValueError
-        d = w.readframes(w.getnframes())
+        d, rate = w.readframes(w.getnframes()), w.getframerate()
     x = [int.from_bytes(d[i : i + 2], "little", signed=True) for i in range(0, len(d), 2)]
+    if rate != round(RATE):  # from a version with another sample rate
+        x = mk.umrechnen(x, rate, 0, 60)
     return mw.sample_datei(mk.kodiere(x, 4 * PEGEL[255] * 0.97))
 
 
@@ -291,22 +283,6 @@ GANZ = PEGEL[255] * 0.97  # kodiere() with this value changes nothing
 def pegelwerte(daten):
     """Sample file of the player -> list of values, full level = PEGEL[255]"""
     return [-PEGEL[v] if v & 1 else PEGEL[v] for v in mw.sample_lesen(daten)]
-
-
-def samplesseiten(st):
-    return sum(-(-len(mw.sample_lesen(b)) // 256) for b in st.daten.values())
-
-
-def kuerze_samples(st, budget):
-    """Shorten the samples of a piece to so many pages: frequent and loud parts are worth most, as in mc16konv.aus_mod"""
-    zahl = {}
-    for _, _, n in st.spiel:
-        zahl[n] = zahl.get(n, 0) + 1
-    X = {j: pegelwerte(st.daten[n]) for j, n in enumerate(st.samples)}
-    wert = {j: [zahl.get(j, 1) ** (0.6 if st.dicht else 0.4) * math.sqrt(sum(y * y for y in x[a : a + 256]) / 256) for a in range(0, len(x), 256)] for j, x in X.items()}
-    for j, n in mk.teile_seiten(list(X), wert, budget, False).items():
-        if 256 * n < len(X[j]):
-            st.daten[st.samples[j]] = mw.sample_datei(mk.kodiere(mk.kuerze_sample(X[j], n, st.dicht), GANZ))
 
 
 class Song:
@@ -329,8 +305,8 @@ class Song:
 
     # ---- timelines of the converter ----
     @classmethod
-    def aus_stueck(cls, st, namen=None, genau=False):
-        """namen: names for the sources, where the piece has none; genau: every note keeps its original course"""
+    def aus_stueck(cls, st, namen=None):
+        """namen: names for the sources, where the piece has none"""
         s = cls()
         s.titel, s.text, s.karten = st.titel, list(st.text), st.karten
         s.stereo, s.spuren = list(st.stereo), list(st.spuren)
@@ -341,21 +317,20 @@ class Song:
         s.dicht = bool(getattr(st, "dicht", False))
         s.info = list(st.info)
         for v in range(len(st.stereo)):
-            E = {}  # time -> [divisor, volume, exact, source of a new note]
+            E = {}  # time -> [divisor, volume, source of a new note]
             for t, w, d in st.ton:
                 if w == v:
-                    E.setdefault(us(t), [None] * 4)[0] = d
-            for t, w, l, wi in st.laut:
+                    E.setdefault(us(t), [None] * 3)[0] = d
+            for t, w, l, _ in st.laut:
                 if w == v:
-                    e = E.setdefault(us(t), [None] * 4)
-                    e[1:3] = l, bool(e[2] or wi)
+                    E.setdefault(us(t), [None] * 3)[1] = l
             for t, w, q in st.anschlag:
                 if w == v:
-                    E.setdefault(us(t), [None] * 4)[3] = q
+                    E.setdefault(us(t), [None] * 3)[2] = q
             n = None
             teiler, pegel, quelle = 1000, 0, None
             stumm = None  # start of a note that is still silent
-            for t, (d, l, wi, q) in sorted(E.items()):
+            for t, (d, l, q) in sorted(E.items()):
                 teiler = d or teiler
                 neu = q is not None or not pegel
                 quelle = quelle if q is None else q
@@ -363,15 +338,15 @@ class Song:
                 if pegel and neu:
                     if n:
                         n.d = t - n.t
-                    n = Note(v, t, s.ende - t, [[0, teiler]], quelle, 0, [[0, pegel]], 0 if l is None else 4 if wi else 2)
+                    n = Note(v, t, s.ende - t, [[0, teiler]], quelle, 0, [[0, pegel]])
                     if q is None and stumm and t - stumm[0] < 30000:  # rises from 0
-                        n.t, n.w = stumm[0], 4
+                        n.t = stumm[0]
                         n.ton, n.laut = [[0, stumm[1]]] + [[t - n.t, teiler]] * (teiler != stumm[1]), [[0, 0], [t - n.t, pegel]]
                     s.noten.append(n)
                     stumm = None
                 elif not pegel:
                     if n:
-                        n.d, n.w = t - n.t, n.w + bool(wi)
+                        n.d = t - n.t
                         n = None
                     stumm = (t, teiler) if q is not None else stumm
                 elif n:
@@ -380,7 +355,7 @@ class Song:
                     if l and l != n.laut[-1][1]:
                         n.laut.append([t - n.t, l])
         s.noten = [n for n in s.noten if n.d > 0]
-        s._instrumente({**{q: str(x) for q, x in st.quellen.items()}, **(namen or {})}, genau)
+        s._instrumente({**{q: str(x) for q, x in st.quellen.items()}, **(namen or {})})
         nr = {}
         zahl = {}
         for n in s.samples:  # the same sample at several pitches gets numbers
@@ -392,7 +367,7 @@ class Song:
         s.ordne()
         return s
 
-    def _instrumente(s, quellen, genau=False):
+    def _instrumente(s, quellen):
         """Instruments for the notes of an import. Notes of a source whose envelopes differ clearly get up to four"""
         Q = {}
         for n in s.noten:
@@ -409,13 +384,12 @@ class Song:
                 if art == " D" or len(anders) < max(3, 0.03 * len(offen)):
                     anders = []
                 i = s.neue_nummer()
-                s.instr[i] = Instrument(name + art + " +" * zusatz, i, h, aus, None, not genau, zusatz, (h, aus))
+                s.instr[i] = Instrument(name + art + " +" * zusatz, i, h, aus, None, zusatz, (h, aus))
                 weg = set(anders)
                 for n in offen:
                     if n not in weg:
                         n.q = i
-                        if not genau:
-                            n.laut, n.l = None, max(1, stufe(AMP[n.l] * min(1, hoch)))
+                        n.laut, n.l = None, max(1, stufe(AMP[n.l] * min(1, hoch)))
                 offen = anders
                 if not offen:
                     break
@@ -434,143 +408,139 @@ class Song:
             V[n.v].append(n)
         return [[(n, min(n.t + n.d, s.ende, N[i + 1].t if i + 1 < len(N) else s.ende)) for i, n in enumerate(N)] for N in V]
 
+    def kurve(s, v, t):
+        """Value of the volume curve of voice v at time t, 1 = unchanged"""
+        return kennwert(s.kenn.get(v), t)
+
     def verlauf(s, n, ende):
-        """Volume steps [[time in the note, 0-255]] that are heard: envelope, loudness of the note and volume curve of the voice"""
+        """Volume steps [[time in the note, 0-255]] for the display: envelope, loudness of the note and volume curve of the voice"""
         i, d = s.instr[n.q], ende - n.t
-        P = s.kenn.get(n.v)
-        laut = AMP[n.l]
-        roh = n.laut if n.laut and not i.eigen else None
-        if roh:
-            hoch = max(l for _, l in roh)
-            if n.l == hoch and not P:
-                return roh
-            Z = {a for a, _ in roh}
-            laut /= AMP[hoch]
-        else:
-            Z = i.zeiten(d)
-        for (x0, y0), (x1, y1) in zip(P or [], (P or [])[1:]):  # more steps where the curve rises or falls
+        P = s.kenn.get(n.v) or []
+        Z = i.zeiten(d)
+        for (x0, y0), (x1, y1) in zip(P, P[1:]):  # more steps where the curve rises or falls
             if y0 != y1 and x1 > n.t and x0 < ende:
                 Z |= {z for z in range(0, d, 2 * SCHRITT) if x0 <= n.t + z <= x1 + 2 * SCHRITT}
-        aus, j = [], 0
+        aus = []
         for z in sorted(Z):
-            if roh:
-                while j + 1 < len(roh) and roh[j + 1][0] <= z:
-                    j += 1
-            l = stufe(min(1, (AMP[roh[j][1]] if roh else i.wert(z, d)) * laut * kennwert(P, n.t + z)))
-            # differences of less than 1 dB are hardly heard, but each one is an entry in the song
-            if not aus or abs(l - aus[-1][1]) >= (1 if roh else FEIN) or not l:
-                if not aus or l != aus[-1][1]:
-                    aus.append([z, l])
+            l = stufe(min(1, i.wert(z, d) * AMP[n.l] * s.kurve(n.v, n.t + z)))
+            if not aus or abs(l - aus[-1][1]) >= FEIN or not l and aus[-1][1]:
+                aus.append([z, l])
         return aus
 
-    def klangdatei(s, q):
-        """Sample file of an instrument: its envelope is calculated into the waveform"""
+    def klangwerte(s, q):
+        """Values for the DAC of an instrument with a sample: its envelope is calculated into the waveform"""
         i = s.instr[q]
         daten = s.samples[i.s]
         if not i.aus and all(y == VOLL for _, y in i.h):
-            return daten
+            return mw.sample_lesen(daten)
         x = pegelwerte(daten)
         d = us(len(x) / RATE)
         huelle = [i.wert(min(d, z / RATE * 1e6), d) for z in range(0, len(x) + 16, 16)]
         x = [y * (huelle[j // 16] + (huelle[j // 16 + 1] - huelle[j // 16]) * (j % 16) / 16) for j, y in enumerate(x)]
         while len(x) > 256 and max(map(abs, x[-256:])) < 1:  # silence at the end needs no memory
             del x[-256:]
-        return mw.sample_datei(mk.kodiere(x, GANZ))
+        return mk.kodiere(x, GANZ)
 
-    def stueck(s, stumm=(), zusatz=True):
-        """Timelines for the converter; stumm: voices and tracks ("v", n) or ("k", n) to leave out; zusatz: with extra waves"""
-        st = mk.Stueck(s.titel, s.karten)
-        st.text, st.stereo, st.spuren = list(s.text), "".join(s.stereo), "".join(s.spuren)
-        st.ende, st.teile = s.ende / 1e6, [[x / 1e6 for x in g] for g in s.teile]
-        st.dicht = s.dicht
-        for v, N in enumerate(s.stimmen()):
-            if ("v", v) in stumm:
-                continue
-            pegel = 0
-            N = [x for x in N if zusatz or not s.instr[x[0].q].x]
-            for i, (n, e) in enumerate(N):
-                if e <= n.t:
-                    continue
-                st.ton += [((n.t + a) / 1e6, v, d) for a, d in n.ton if n.t + a < e]
-                L = [((n.t + a) / 1e6, v, l, a == 0 and n.w > 3) for a, l in s.verlauf(n, e) if n.t + a < e]
-                st.laut += L[n.w < 2 and L[0][2] == pegel :]
-                pegel = L[-1][2]
-                if i + 1 == len(N) or N[i + 1][0].t > e:
-                    st.laut.append((e / 1e6, v, 0, bool(n.w & 1)))
-                    pegel = 0
-        nummer = {}  # instrument -> number of the sample: each one is stored once
-        for q in s.instr:
-            L = [x for x in s.schlaege if x.q == q and x.t < s.ende and ("k", x.k) not in stumm]
-            if L:
-                b = s.klangdatei(q)
-                name = next((n for n, y in st.daten.items() if y == b), None)
-                if name is None:  # two instruments may use the same sample with different envelopes
-                    name = s.instr[q].s
-                    if name in st.daten:
-                        name = next(n for n in (name[:20] + z for z in "ABCDEFGHIJKLMNOPQRSTUVWXYZ") if n not in st.daten and n not in s.samples)
-                    st.samples.append(name)
-                    st.daten[name] = b
-                nummer[q] = st.samples.index(name)
-        st.spiel = [(x.t / 1e6, x.k, nummer[x.q]) for x in s.schlaege if x.q in nummer and x.t < s.ende and ("k", x.k) not in stumm]
-        return st
+    def samplewerte(s):
+        """Samples that are played: ({instrument: number}, [values for the DAC]); equal ones are stored once"""
+        nr, X = {}, []
+        for q in dict.fromkeys(x.q for x in s.schlaege if x.t < s.ende):
+            b = s.klangwerte(q)
+            if b not in X:
+                X.append(b)
+            nr[q] = X.index(b)
+        return nr, X
 
     def pruefe(s):
-        if len(s.spuren) > min(3, s.karten) or len(s.stereo) + len(s.spuren) > 3 * s.karten:
+        if len(s.spuren) > min(mp8song.SPUREN, s.karten) or len(s.stereo) + len(s.spuren) > 3 * s.karten:
             raise Fehler("Zu viele Stimmen fuer diese Zahl von Karten")
         if not s.noten and not s.schlaege:
             raise Fehler("Der Song ist leer")
 
     # ---- export: only here the song is fitted into the memory ----
     def packe(s, system=64):
-        """Song for MP8: (song file, {name: sample file}, report)"""
+        """Song for MP8.MC: (song file, report). If the memory is too small: first shorter samples, then without the extra waves of the
+        converter, at last a shorter song"""
         s.pruefe()
+        nr, X = s.samplewerte()
+        lang = lambda X: [-(-len(x) // 256) for x in X]
+        haupt, karte = mp8song.SPEICHER[system]
 
-        def versuch(zusatz):
-            st = s.stueck(zusatz=zusatz)
-            voll = samplesseiten(st)
-            if voll > mk.SAMPLESEITEN[system]:
-                kuerze_samples(st, mk.SAMPLESEITEN[system])
-            if any(n in s.samples and not os.path.exists(os.path.join(mk.HIER, "Samples", n + ".bin")) for n in st.samples):
-                st.kuerzer = lambda: kuerze_samples(st, max(12, int(0.66 * samplesseiten(st))))
-            return st, mk.packe(st, system), voll
+        def versuch(zusatz, ende, wenigstens):
+            """ende: length of the song; wenigstens: pages that the samples need if they are shortened"""
+            try:
+                D, r = mp8song.notendaten(s, nr, zusatz, ende)
+            except mp8song.ZuGross:
+                return None
+            Y = X
+            while not mp8song.passt(r["song"], lang(Y), system):
+                frei = min(haupt + karte - r["song"], sum(lang(Y)) - 1)
+                if frei < min(wenigstens, sum(lang(X))):
+                    return None
+                Z = s.kuerze_samples(nr, X, frei)
+                if sum(lang(Z)) >= sum(lang(Y)):
+                    return None
+                Y = Z
+            return D, r, Y
 
-        st, p, voll = versuch(True)
-        ohne = False
-        if any(i.x for i in s.instr.values()) and not (p[3] > st.ende - 0.5 and p[1] < 0.056):
-            # extra waves must not shorten the song, nor make the fades coarser than 55 ms
-            st0, p0, _ = versuch(False)
-            if p0[3] > p[3] + 0.5 or p0[1] * 1.5 < p[1]:
-                st, p, ohne = st0, p0, True
-        (F, so, hs, lc), r, _, ende = p
-        return F, st.daten, dict(system=system, seiten=so + hs + lc, alle=mw.SYSTEME[system][0], song=so, samples=hs + lc, raster=r, ende=ende, gekuerzt=ende < s.ende / 1e6 - 0.5, gespart=samplesseiten(st) < voll, ohne_zusatz=ohne)
+        reihe = [True, False] if any(i.x for i in s.instr.values()) else [True]
+        viel = {48: 45, 64: 75}[system]
+        r = next((r for w in (viel, viel // 2) for z in reihe for r in [versuch(z, s.ende, w)] if r), None)
+        if not r:  # cut the end
+            G = sorted({x for g in s.teile for x in g if 1e6 < x < s.ende})
+            lo, hi = -1, len(G)
+            while hi - lo > 1:
+                m = (lo + hi) // 2
+                x = versuch(reihe[-1], G[m], viel // 2)
+                if x:
+                    lo, r = m, x
+                else:
+                    hi = m
+        if not r:
+            raise Fehler("passt nicht in den Speicher")
+        D, b, Y = r
+        samples = sum(lang(Y))
+        b.update(system=system, samples=samples, seiten=b["song"] + samples, alle=haupt + karte)
+        b.update(gekuerzt=b["ende"] < s.ende / 1e6 - 0.5, gespart=samples < sum(lang(X)), ohne_zusatz=b["ohne_zusatz"] and len(reihe) > 1)
+        F = mp8song.datei(s, D, b["ticks"], Y, system)
+        b["laeuft"] = mp8song.lies(F).system  # smallest computer that has room for it
+        return F, b
 
-    def exportiere(s, ordner, systeme=(64,), packen=True):
+    def kuerze_samples(s, nr, X, budget):
+        """Shorten the samples to so many pages: frequent and loud parts are worth most"""
+        zahl = [0] * len(X)
+        for x in s.schlaege:
+            if x.q in nr:
+                zahl[nr[x.q]] += 1
+        X = [[-PEGEL[v] if v & 1 else PEGEL[v] for v in b] for b in X]
+        wert = {j: [zahl[j] ** (0.6 if s.dicht else 0.4) * math.sqrt(sum(y * y for y in x[a : a + 256]) / 256) for a in range(0, len(x), 256)] for j, x in enumerate(X)}
+        n = mk.teile_seiten(list(wert), wert, budget, False)
+        return [mk.kodiere(mk.kuerze_sample(x, n[j], s.dicht) if 256 * n[j] < len(x) else x, GANZ) for j, x in enumerate(X)]
+
+    def dateiname(s, system=64):
+        """Name of the song on a disk"""
+        return mw.songname(mk.sauber(s.titel)[:21].strip() or "OHNE TITEL", system)
+
+    def exportiere(s, ordner, systeme=(64,)):
         """Write files that VMM Disk Studio and mc16werkzeug.py take. Returns (names, reports)"""
-        D, R = {}, []
-        titel = mk.sauber(s.titel)[:21].strip() or "OHNE TITEL"
-        for z in sorted(systeme):
-            F, S, r = s.packe(z)
+        N, R = [], []
+        for z in sorted(systeme, reverse=True):
+            F, r = s.packe(z)
             R.append(r)
-            D[f"{mw.SYSTEME[z][2]}{titel}"] = mw.packe_datei(F, S) if packen else F
-            for n, b in {} if packen else S.items():
-                if D.setdefault("SAMPLE " + n, b) != b:
-                    raise Fehler("Samples der Fassungen unterscheiden sich: bitte komprimiert exportieren")
-        N = []
-        for n, b in D.items():
-            N.append(os.path.join(ordner, mw.dateiname(n) + ".bin"))
+            N.append(os.path.join(ordner, mw.dateiname(s.dateiname(r["laeuft"])) + ".bin"))
             with open(N[-1], "wb") as f:
-                f.write(b)
+                f.write(F)
+            if r["laeuft"] < z:
+                break  # runs on the smaller computers, too
         return N, R
 
     # ---- import ----
     @classmethod
-    def importiere(cls, argumente, namen=None, genau=False):
-        """argumente: file and options of mc16konv.py. Nothing is shortened here. namen: {number of the source: name}. The envelopes are
-        smoothed, one for each instrument; genau: every note keeps its original course"""
+    def importiere(cls, argumente, namen=None):
+        """argumente: file and options of mc16konv.py. Nothing is shortened here. namen: {number of the source: name}"""
         o = mk.lies_argumente(argumente)
         pfad = o.quelle[0]
         name = os.path.splitext(os.path.basename(pfad))[0]
-        o.system, o.ungekuerzt = 128, True
         e = os.path.splitext(pfad)[1].lower()
         if e in (".mid", ".midi"):
             f = lambda: mk.aus_midi(pfad, o)
@@ -582,73 +552,81 @@ class Song:
             f = lambda: mk.aus_alf(d, name, o)
         else:
             raise Fehler(f"Unbekannter Dateityp: {os.path.basename(pfad)}")
-        return cls.aus_stueck(mk.mache(f, o), namen, genau)
+        return cls.aus_stueck(mk.mache(f, o), namen)
 
     @classmethod
-    def aus_datei(cls, f, samples=None):
-        """Song for MP8. Starts of notes, bars and names are not in it: a note starts where the tone changes by more than a
-        semitone or gets clearly louder. samples: {name: file} for MP8S"""
-        if f[:8] == b"MC16SONG":
-            f = mw.dos(f)
-        g, S = mw.entpacke_datei(f)
-        k = mw.song_lesen(g)
-        S = samples if S is None else S
-        fehlt = [n for n in k["samples"] if n not in (S or {})]
-        if fehlt:
-            raise Fehler(f"Sample-Datei fehlt: SAMPLE {fehlt[0]}.bin")
-        karten = 3 if len(k["stereo"]) + len(k["spuren"]) > 6 or "M" in k["stereo"] + k["spuren"] and len(set(k["stereo"] + k["spuren"])) > 1 or len(k["spuren"]) > 2 else 2 if set(k["stereo"] + k["spuren"]) & set("LR") else 1
-        st = mk.Stueck(k["titel"], max(karten, len(k["spuren"])))
-        st.text, st.stereo, st.spuren, st.samples, st.daten = k["text"], k["stereo"], k["spuren"], k["samples"], {n: S[n] for n in k["samples"]}
-        nv = len(st.stereo)
-        ton, laut = [0] * nv, [0] * nv
-        wechsel = [-1.0] * nv  # last change of the tone: faster changes are an arpeggio within the note
-        start = [-1.0] * nv  # the player writes tone and volume one after the other: together they are one start
-        G = []
+    def aus_datei(cls, f):
+        """Song file of MP8.MC. It has notes and instruments, but no names"""
+        k = mp8song.lies(f)
+        s = cls()
+        s.titel, s.text = k.titel, k.text
+        s.stereo, s.spuren = list(k.stereo), list(k.spuren[::-1])
+        s.karten = 3 if "M" in s.stereo + s.spuren and set(s.stereo + s.spuren) - {"M"} else 2 if set(s.stereo + s.spuren) & set("LR") else 1
+        s.karten = max(s.karten, len(s.spuren), -(-(len(s.stereo) + len(s.spuren)) // 3))
+        T = mp8song.TICK * 1e6
+        s.ende = round(k.ende * T)
+        schritt = T
+        pegel = lambda l: VOLL * 10 ** (-(127 - l) * mp8song.DB / 20) if l else 0
 
-        def beginn(z, n):
-            if z - start[n] > 0.008:
-                start[n] = z
-                st.anschlag.append((z, n, n + 1))
-            return start[n]
+        def kette(p):
+            P, z = [], 0
+            while True:
+                P.append([round(z * schritt), round(pegel(k.lev[p]))])
+                if k.nex[p] == p:
+                    return P
+                z += k.dur[p]
+                p = k.nex[p]
 
-        for t, p, v, p2, v2 in mw.ablauf(k):
-            z = max(0, (t - mw.VOR) / RATE)
-            if p == 3:
-                G.append(t / RATE)
-            elif p == 1:
-                st.ende = (t + 17) / RATE
-            elif p in (16, 18, 20):
-                st.spiel.append((t / RATE, (p - 16) // 2, v))
-            elif p == 0x40:
-                n, d = p2 & 15, v | v2 << 8
-                if d != ton[n]:
-                    if laut[n] and ton[n] and abs(tonnummer(d) - tonnummer(ton[n])) > 0.8 and z - wechsel[n] > 0.07:
-                        z = beginn(z, n)
-                    elif z - start[n] < 0.008:
-                        z = start[n]
-                    ton[n], wechsel[n] = d, z
-                    st.ton.append((z, n, d))
-            elif p & 128:
-                n = p & 15
-                if v != laut[n]:
-                    if v > laut[n] + 10 or not laut[n]:
-                        z = beginn(z, n)
-                    elif z - start[n] < 0.008:
-                        z = start[n]
-                    laut[n] = v
-                    st.laut.append((z, n, v, z == start[n] or v == 0))
-        st.teile = [G or [0.0], [0.0]]
-        st.quellen = {n + 1: f"STIMME {n + 1}" for n in range(nv)}
-        return cls.aus_stueck(st)
+        nr, aus = {}, {}
+        for v in range(len(s.stereo)):
+            n = None
+            ins, laut = 0, 127
+            for t, c, w in k.ereignisse(mp8song.SPUREN + v):
+                z = round(t * T)
+                if c == mp8song.INSTR:
+                    ins = w
+                elif c == mp8song.LAUT:
+                    laut = w
+                elif c == mp8song.LAGE:
+                    if n:  # the note ends when the table is at its end
+                        L = kette(w)
+                        n.d = z - n.t + L[-1][0]
+                        aus.setdefault(n.q, []).append(L[-1][0])
+                elif c >= mp8song.NOTE and w & mp8song.BINDUNG and n:
+                    n.ton.append([z - n.t, k.teiler[c]])
+                elif c >= mp8song.NOTE:
+                    if n:
+                        n.d = min(n.d, z - n.t)
+                    if ins not in nr:
+                        nr[ins] = q = s.neue_nummer()
+                        h = vereinfache(kette(ins), 12)
+                        s.instr[q] = Instrument(f"INSTRUMENT {len(nr)}", q, h, orig=(h, 0))
+                    n = Note(v, z, s.ende - z, [[0, k.teiler[c]]], nr[ins], max(1, stufe(pegel(laut) / VOLL)))
+                    s.noten.append(n)
+        for q, L in aus.items():
+            i = s.instr[q]
+            i.aus = sorted(L)[len(L) // 2]
+            i.orig = (i.h, i.aus)
+        for j, b in enumerate(k.samples):
+            x = f"SAMPLE {j + 1}"
+            s.samples[x] = mw.sample_datei(b)
+            q = s.neue_nummer()
+            s.instr[q] = Instrument(x, q, sample=x)
+            nr["s", j] = q
+        for n in range(len(s.spuren)):
+            s.schlaege += [Schlag(len(s.spuren) - 1 - n, round((t + 1) * T), nr["s", c - mp8song.NOTE]) for t, c, _ in k.ereignisse(n) if c >= mp8song.NOTE]
+        s.teile = [[0]]
+        s.ordne()
+        return s
 
     # ---- .VME ----
     def sichere(s, pfad):
         s.ordne()
         d = dict(
             vme=VERSION, titel=s.titel, text=s.text, karten=s.karten, stereo="".join(s.stereo), spuren="".join(s.spuren), ende=s.ende, dicht=s.dicht, info=s.info,
-            instrumente=[[q, i.n, i.f, i.h, i.aus, i.s, int(i.eigen), int(i.x), i.orig] for q, i in s.instr.items()],
+            instrumente=[[q, i.n, i.f, i.h, i.aus, i.s, int(i.x), i.orig] for q, i in s.instr.items()],
             kennlinien=[[v, P] for v, P in sorted(s.kenn.items()) if P], teile=s.teile, raster=s.raster, samples=list(s.samples),
-            noten=[[n.v, n.t, n.d, n.q, n.l, n.w, n.ton, n.laut] for n in s.noten], schlaege=[[x.k, x.t, x.q] for x in s.schlaege],
+            noten=[[n.v, n.t, n.d, n.q, n.l, n.ton] for n in s.noten], schlaege=[[x.k, x.t, x.q] for x in s.schlaege],
         )
         with open(pfad + ".neu", "wb") as f:
             with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
@@ -674,20 +652,22 @@ class Song:
             s.stereo, s.spuren = list(d["stereo"]), list(d["spuren"])
             s.dicht, s.info = bool(d["dicht"]), d["info"]
             s.teile, s.raster = d["teile"], d["raster"]
-            if d["vme"] == 1:
-                s._lies1(d)
-            else:
-                s.instr = {int(q): Instrument(n, f, h, aus, sample, bool(eigen), bool(x), orig and tuple(orig)) for q, n, f, h, aus, sample, eigen, x, orig in d["instrumente"]}
-                s.kenn = {int(v): P for v, P in d["kennlinien"]} if d["vme"] > 2 else {}
-                s.noten = [Note(int(v), int(t), int(l), ton, q, int(laut0), laut, int(w)) for v, t, l, q, laut0, w, ton, laut in d["noten"]]
-                s.schlaege = [Schlag(int(x[0]), int(x[1]), x[2]) for x in d["schlaege"]]
-                if d["vme"] == 2:
-                    s._lies2(d)
+            if d["vme"] < 3:
+                raise Fehler("Diese .VME-Datei ist von einer Version vor 1.2 und kann nicht mehr gelesen werden: bitte neu importieren")
+            if d["vme"] == 3:  # VMM Editor 1.2: notes could also have a course of their own
+                d["instrumente"] = [[*i[:6], *i[7:]] for i in d["instrumente"]]
+                d["noten"] = [[*n[:5], n[6]] for n in d["noten"]]
+            s.instr = {int(q): Instrument(n, f, h, aus, sample, bool(x), orig and tuple(orig)) for q, n, f, h, aus, sample, x, orig in d["instrumente"]}
+            s.kenn = {int(v): P for v, P in d["kennlinien"]}
+            s.noten = [Note(int(v), int(t), int(l), ton, q, int(laut)) for v, t, l, q, laut, ton in d["noten"]]
+            s.schlaege = [Schlag(int(x[0]), int(x[1]), x[2]) for x in d["schlaege"]]
             gut = s.karten in (1, 2, 3) and not set(s.stereo + s.spuren) - set("LMR") and s.ende > 0
             gut = gut and all(0 <= n.v < len(s.stereo) and n.ton and n.t >= 0 and s.instr[n.q].s is None for n in s.noten)
             gut = gut and all(i.s is None or i.s in s.samples for i in s.instr.values())
             if not gut or not all(0 <= x.k < len(s.spuren) and s.instr[x.q].s is not None for x in s.schlaege):
                 raise ValueError("song.json")
+            if len(s.spuren) > mp8song.SPUREN:
+                s._zwei_spuren()
         except Fehler:
             raise
         except OSError:
@@ -698,66 +678,35 @@ class Song:
             raise Fehler(f"Keine .VME-Datei oder beschaedigt: {os.path.basename(pfad)} ({type(x).__name__}: {x})") from None
         return s
 
-    def _lies1(s, d):
-        """Files of VMM Editor 1.0: no instruments, every note has its own envelope"""
-        s.noten = [Note(int(v), int(t), int(l), ton, q, 0, laut, int(w)) for v, t, l, q, w, ton, laut in d["noten"] if l > 0]
-        s._instrumente({int(q): "" if n.isdigit() else n for q, n in d["quellen"].items()}, True)
-        nr = {}
-        for n in s.samples:
-            nr[n] = s.neue_nummer()
-            s.instr[nr[n]] = Instrument(n, nr[n], sample=n)
-        s.schlaege = [Schlag(int(k), int(t), nr[n]) for k, t, n in d["schlaege"]]
-
-    def _lies2(s, d):
-        """Files of VMM Editor 1.1: envelopes and volume curves in steps of the card (32 = a factor of 2), also for sample tracks"""
-        gerade = lambda P: linear(P, lambda l: round(VOLL * AMP[max(0, min(255, round(l)))]))
-        kurve = lambda P: linear(P, lambda k: 0 if k <= -192 else min(HOECHST, round(VOLL * 2 ** (k / 32))))
-        for i in s.instr.values():
-            i.h = gerade(i.h)
-            i.orig = i.orig and (gerade(i.orig[0]), i.orig[1])
-        s.kenn = {int(n): kurve(P) for a, n, P in d["kennlinien"] if a == "v"}
-        # A stroke with a loudness of its own gets an instrument of its own
-        K = {int(n): P for a, n, P in d["kennlinien"] if a == "k"}
-        neu, bleibt = {}, []
-        for x, (_, _, _, l) in zip(s.schlaege, d["schlaege"]):
-            P = K.get(x.k)
-            k = l + (kennwert([[a, y * VOLL] for a, y in P], x.t) if P else 0)
-            if P and k <= -192:
-                continue
-            k = max(-160, min(0, 32 * round(k / 32)))
-            if k:
-                if (x.q, k) not in neu:
-                    i, q = s.instr[x.q], s.neue_nummer()
-                    f = 2 ** (k / 32)
-                    s.instr[q] = i.kopie(n=f"{i.n} ({100 * f:.0f} %)", f=q, h=[[a, round(y * f)] for a, y in i.h])
-                    neu[x.q, k] = q
-                x.q = neu[x.q, k]
-            bleibt.append(x)
-        s.schlaege = bleibt
+    def _zwei_spuren(s):
+        """A song with three sample tracks, from a version before 2.1: distribute the strokes to two"""
+        klang, wunsch, zahl = {}, {}, {}
+        for x in s.schlaege:
+            if x.q not in klang:
+                klang[x.q] = mk.huelle_db(pegelwerte(s.samples[s.instr[x.q].s])), mk.WICHTIG.get(s.instr[x.q].s, 1)
+            wunsch[x.q] = wunsch.get(x.q, 0) + {"L": 0.15, "M": 0.5, "R": 0.85}[s.spuren[x.k]]
+            zahl[x.q] = zahl.get(x.q, 0) + 1
+        st = mk.Stueck(s.titel, s.karten)
+        E = mk.spuren_legen(st, [(x.t / 1e6, x.q, 1, 9) for x in s.schlaege], klang, {q: w / zahl[q] for q, w in wunsch.items()}, min(mp8song.SPUREN, s.karten))
+        s.spuren, s.schlaege = list(st.spuren), [Schlag(j, us(t), q) for t, j, q in E]
+        s.info = [*s.info, *st.info]
+        s.ordne()
 
     # ---- sound ----
     def klang(s, stumm=()):
-        """Calculated sound of the whole piece as 16-bit values with 2 * RATE per second, as MP8 would play it with enough
-        memory"""
-        import numpy as np
-
-        st = s.stueck(stumm)
-        x = lambda t: round(t * RATE * 2)
-        ton = [[] for _ in s.stereo]
-        for t, v, d in st.ton:
-            ton[v].append((x(t), 1, d))
-        for t, v, l, _ in st.laut:
-            ton[v].append((x(t), 0, l))
-        sp = [[] for _ in s.spuren]
-        for t, k, n in st.spiel:
-            sp[k].append((x(t), st.daten[st.samples[n]]))
-        n = x(st.ende) + 4000
-        for E in ton + sp:
-            E.sort(key=lambda e: e[0])
-        y = mk.klang(ton, sp, st.stereo, st.spuren, n)
-        # the same loudness no matter what is muted
-        y *= 30000 / max(3.0, float(np.abs(y).max()))
-        return y.astype("<i2")
+        """Sound of the whole song as MP8.MC plays it with enough memory: 16-bit values, left and right, 2 * RATE per second.
+        stumm: voices and tracks ("v", n) or ("k", n) to leave out"""
+        k = Song()
+        for x in ("karten", "stereo", "spuren", "kenn", "instr", "samples", "ende", "teile"):
+            setattr(k, x, getattr(s, x))
+        k.noten = [n for n in s.noten if ("v", n.v) not in stumm]
+        k.schlaege = [x for x in s.schlaege if ("k", x.k) not in stumm]
+        nr, X = k.samplewerte()
+        try:
+            D, r = mp8song.notendaten(k, nr)
+        except mp8song.ZuGross:  # too many different envelopes: without the extra waves
+            D, r = mp8song.notendaten(k, nr, False)
+        return mk.klang_von(mp8song.datei(k, D, r["ticks"], X), 3.0)  # the same loudness no matter what is muted
 
     def hoere(s, pfad, stumm=()):
         mw.schreibe_wav(pfad, 2, RATE * 2, s.klang(stumm).tobytes())

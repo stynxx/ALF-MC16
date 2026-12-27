@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # (2026) VMM - Vintage Micro Music
-# Converter for MP8: MIDI, modules (Amiga MOD, S3M, XM, OctaMED) and ALF -> songs with samples (MC16SONG3, MC16SONG4 for 128K), or ALF format with --alf.
+# Converter for MP8: MIDI, modules (Amiga MOD, S3M, XM, OctaMED) and ALF -> songs for MP8.MC, or ALF format with --alf.
 #
 # Documentation: "5 Converters and Tools.pdf"
 #   options                          section 3
 #   aus_midi()   from MIDI           section 4
 #   aus_mod()    from modules        section 5 (tracker.py reads and plays them)
 #   aus_alf()    from ALF songs      section 6
-#   packe()      fitting into memory section 7
-# Output format: "2 MC16 Song and Sample Format.pdf", sections 3 and 4
+#   fitting into memory              section 7 (vme.Song.packe)
+# Output format: "2 MC16 Song and Sample Format.pdf"
 #
-# All sources are first turned into the intermediate form Stueck (timelines); packe() then searches the
-# finest resolution that fits, and mc16werkzeug.song_datei() writes the file.
+# All sources are first turned into the intermediate form Stueck (timelines). vme.Song makes notes and instruments of them, and
+# mp8song.py writes the file.
 # The text below is the help shown by the program (German; translated in Document 5, section 3).
 """(2026) VMM - Wandelt MIDI-, MOD-, S3M-, XM-, MED- und ALF-Dateien in Songs fuer den Player MP8.MC um (nur Python 3).
 
@@ -20,8 +20,6 @@
 QUELLE: .mid, .mod, .s3m, .xm, .med (auch .8med, .mmd0 bis .mmd3), .alf oder Disketten mit ALF-Songs (.dsk, .do, .po; mit --song auswaehlen)
   --disk ZIEL.dsk    Songs und Samples gleich auf diese Diskette schreiben (Kopie der Player-Diskette oder leere DOS-3.3-Diskette)
                      Auch ProDOS-Disketten (.po, .hdv, .2mg), auf Wunsch in einen Ordner: --in-ordner NAME
-  --getrennt         Song und Samples als einzelne, nicht komprimierte Dateien auf die Diskette schreiben (fuer Player vor
-                     MP8 1.2, oder um Samples auszutauschen). Sonst kommt beides komprimiert in eine Datei.
   --alf              ALF-Format statt des neuen Formats: MIDI wird in ALF umgewandelt, ALF-Songs werden unveraendert
                      uebernommen. Auf der Diskette heissen sie M:NAME, der Player spielt sie direkt (ohne Samples).
   --wav              Hoerprobe schreiben (braucht numpy)
@@ -33,13 +31,13 @@ QUELLE: .mid, .mod, .s3m, .xm, .med (auch .8med, .mmd0 bis .mmd3), .alf oder Dis
   --samples 1,3      MOD: diese Instrumente als Sample spielen      --toene 2,5   MOD: diese als Rechteckton
   --ohne-samples     alles mit Rechtecktoenen, ohne Schlagzeug-Samples
   --oktave N         alle Rechtecktoene um N Oktaven verschieben (-3 bis 3)
-  --voller           MOD: freie Stimmen spielen immer Zusatzwellen (Akkordtoene, Quinte, Oktave), auch wenn der Song
-                     dadurch kuerzer wird. Ohne Angabe geschieht das nur, wenn der Speicher reicht.
-  --einfach          MOD: keine Zusatzwellen, von Akkorden nur der tiefste Ton
+  --einfach          MOD: keine Zusatzwellen, von Akkorden nur der tiefste Ton. Sonst spielen freie Stimmen Akkordtoene, Quinte
+                     oder Oktave dazu, wenn der Speicher reicht.
   --ohne-instrumente 5,18      MOD: diese Instrumente weglassen
   --ohne-kanaele 1             MOD, MIDI: diese Kanaele weglassen (MIDI: 1-16, Schlagzeug = 10)
-  --ziel 64          Speicher des Rechners: 48, 64 oder 128 (KB). Mehrere Fassungen auf einmal: --ziel 48,64,128. Der Player
-                     zeigt den Song nur einmal und nimmt die Fassung, die am besten passt.
+  --ziel 64          Speicher des Rechners: 48 oder 64 (KB, auch fuer groessere). Beide Fassungen auf einmal: --ziel 48,64. Der
+                     Player zeigt den Song nur einmal und nimmt die Fassung, die am besten passt. Nur wenn ein Song mit allen
+                     Samples nicht in 48K passt, unterscheiden sie sich.
   --karten 3         Zahl der MC16-Karten, fuer die der Song gemacht wird: 1, 2 oder 3 (3, 6 oder 9 Kanaele)
   --huelle auto      MOD: Lautstaerkeverlauf der Rechtecktoene: "sample" wie im Sample, "adsr" als klassische Huellkurve
                      mit betontem Anschlag. auto: bei S3M, XM und MED adsr, wo das Sample gleichmaessig laut ist, sonst sample.
@@ -57,15 +55,12 @@ import operator
 from collections import Counter, defaultdict
 import mc16werkzeug as mw
 import tracker
-from mc16werkzeug import RATE, UHR, PEGEL, Fehler, teiler
+from mc16werkzeug import Fehler, teiler
+import mp8song
+from mp8song import PEGEL, RATE, SPUREN, UHR, code
 from midifile import frequenz
 
 HIER = os.path.dirname(os.path.abspath(__file__))
-
-
-def code(a):
-    """Amplitude 0..1 -> volume byte of the card"""
-    return 0 if a <= 0.0004 else min(255, max(1, bisect.bisect_left(PEGEL, a * PEGEL[255])))
 
 
 def sauber(s):
@@ -128,145 +123,11 @@ class Stueck:
         s.teile = [[0]]
         s.info = []
         s.daten = {}
-        # for the editor (vme.py), not used here: starts of the notes (time, voice, source), names of the sources, finest
-        # grid of the piece in seconds
-        s.gespart = False  # has sparen() already been used?
+        # starts of the notes (time, voice, source), names of the sources, finest grid of the piece in seconds
         s.anschlag = []
         s.quellen = {}
         s.sampletitel = {}
         s.raster = []
-
-    def ereignisse(s, raster, stufe, anker):
-        """Put events on a time grid per section and drop small volume steps. Note starts always stay fine (11 ms)."""
-
-        def lege(t, raster=0.011):
-            k = max(0, bisect.bisect_right(anker, t + 1e-6) - 1)
-            a = anker[k]
-            return a + round((t - a) / raster) * raster
-
-        E = []
-        nv = len(s.stereo)
-        T = defaultdict(list)
-        L = defaultdict(list)
-        for t, v, d in s.ton:
-            T[v].append((lege(t), d))
-        for t, v, l, wichtig in s.laut:
-            L[v].append((lege(t) if wichtig else lege(t, raster), l, wichtig))
-        for v in range(nv):
-            z = {}
-            for t, d in T[v]:
-                z[t] = d
-            alt = None
-            for t, d in sorted(z.items()):
-                if d != alt:
-                    E.append((t, "TON", v, d))
-                    alt = d
-            z = {}
-            w = {}
-            nx = 1e9
-            G = []
-            for t, l, wi in reversed(L[v]):
-                if wi:
-                    nx = t
-                elif t >= nx:
-                    continue
-                G.append((t, l, wi))
-            for t, l, wi in reversed(G):
-                z[t] = l
-                w[t] = w.get(t, False) or wi
-            alt = 0
-            for t, l in sorted(z.items()):
-                if l != alt and (w[t] or l == 0 or abs(l - alt) >= stufe):
-                    E.append((t, "LAUT", v, l))
-                    alt = l
-        for t, k, n in s.spiel:
-            E.append((lege(t), "SPIELE", k, n))
-        return E
-
-
-SAMPLESEITEN = {48: 45, 64: 75, 128: 85}  # pages for the samples of a module, by computer
-STUFEN = [(0.011, 3), (0.011, 5), (0.016, 6), (0.022, 7), (0.03, 9), (0.04, 12), (0.055, 16), (0.08, 24)]
-
-
-def sparen(st):
-    """Save memory: less for the samples of a module; only two toms instead of four, shorten own samples to 60 %"""
-    if getattr(st, "kuerzer", None):  # module
-        st.kuerzer()
-        return
-    um = {"TOM 2": "TOM 1", "TOM 3": "TOM 4"}
-    neu = []
-    for n in st.samples:
-        z = um.get(n, n)
-        if z not in neu:
-            neu.append(z)
-    st.spiel = [(t, k, neu.index(um.get(st.samples[n], st.samples[n]))) for t, k, n in st.spiel]
-    alt = st.daten
-    st.samples = neu
-    st.daten = {n: alt[n] if n in alt else lib(n) for n in neu}
-    for n in neu:
-        b = mw.sample_lesen(st.daten[n])
-        if os.path.exists(os.path.join(HIER, "Samples", n + ".bin")) or len(b) < 1500:
-            continue
-        k = int(len(b) * 0.6)
-        x = [PEGEL[v] * (-1 if v & 1 else 1) * min(1, (k - j) / (k * 0.35)) for j, v in enumerate(b[:k])]
-        st.daten[n] = mw.sample_datei(
-            kodiere(x, max(map(abs, x)) * PEGEL[255] * 0.97 / max(1, max(map(abs, x))))
-        )
-
-
-def packe(st, system=64):
-    """Find the finest resolution and the best section length that fit into memory (Document 5, section 7)"""
-
-    def probiere(r, stufe, ende):
-        best = None
-        for g in st.teile:
-            g = [x for x in g if x < ende - 0.05]
-            E = [e for e in st.ereignisse(r, stufe, g) if e[0] < ende]
-            try:
-                f = mw.song_datei(st.titel, st.stereo, st.spuren, st.samples, E, g, ende, bedarf=system, text=st.text)
-            except Fehler as x:
-                if "Songkopf" in str(x) or "Hoechstens" in str(x):
-                    raise
-                continue
-            so, hs, lc, ok = mw.groesse(f, st.daten, system)
-            if ok and system == 64 and mw.groesse(f, st.daten, 48)[3]:
-                f = f.replace(b"BEDARF=64", b"BEDARF=48", 1)
-            if ok and (best is None or so < best[1]):
-                best = (f, so, hs, lc)
-        return best
-
-    for durchgang in (0, 1):
-        for r, stufe in STUFEN[:5] if durchgang == 0 else STUFEN[2:]:
-            b = probiere(r, stufe, st.ende)
-            if b:
-                return b, r, stufe, st.ende
-        if durchgang == 0 and not st.gespart:
-            sparen(st)
-            st.gespart = True
-    G = max(st.teile, key=len)
-
-    def kuerze(r, stufe):
-        """does not fit: cut the end"""
-        lo, hi, b = 0, len(G), None
-        while hi - lo > 1:
-            m = (lo + hi) // 2
-            x = probiere(r, stufe, G[m]) if G[m] > 1 else None
-            if x:
-                lo, b = m, x
-            else:
-                hi = m
-        return b, r, stufe, G[lo]
-
-    x = kuerze(0.04, 12)
-    if getattr(st, "dicht", False) and x[3] < 0.9 * st.ende:  # a much shorter piece: rather coarser fades
-        y = kuerze(0.08, 24)
-        if y[3] > 1.1 * x[3] and (x[3] < 0.8 * st.ende or y[3] > 0.95 * st.ende):
-            x = y
-    if not x[0]:
-        raise Fehler("passt nicht in den Speicher")
-    st.info.append(f"zu lang fuer {system}K: auf {x[3]:.0f} von {st.ende:.0f} s gekuerzt")
-    return x
-
 
 SEITEN = {1: "M", 2: "LR", 3: "LMR"}  # sides of the cards
 
@@ -277,11 +138,8 @@ def stimmen_frei(st):
 
 
 def seiten_verteilen(st, wunsch):
-    """Map wanted sides (0 left .. 1 right) to the cards; three cards get equal numbers of voices, if possible"""
-    if st.karten == 3:
-        frei = dict.fromkeys("LMR", 2 if len(st.spuren) == 3 else 3)
-    else:
-        frei = {c: 3 - st.spuren.count(c) for c in SEITEN[st.karten]}
+    """Map wanted sides (0 left .. 1 right) to the channels that are free on the cards"""
+    frei = {c: 3 - st.spuren.count(c) for c in SEITEN[st.karten]}
     out = []
     for w in wunsch:
         c = min((c for c in frei if frei[c]), key=lambda c: abs({"L": 0.15, "M": 0.5, "R": 0.85}[c] - w))
@@ -307,7 +165,7 @@ def lib(name):
     return open(p, "rb").read()
 
 
-# ---------------- Drums: General MIDI key -> (sample, track); track 0 middle, 1 left, 2 right (Document 5, table 2) ----------------
+# ---------------- Drums: General MIDI key -> (sample, wanted side); 0 middle, 1 left, 2 right (Document 5, table 2) ----------------
 TROMMEL = {
     35: ("BASSDRUM", 0),
     36: ("BASSDRUM", 0),
@@ -338,78 +196,149 @@ TROMMEL = {
 }
 
 
-def trommeln_zusammen(st, namen):
-    """One track for each card: with one card everything, with two cards the hi-hats and cymbals have their own track.
-    Simultaneous strokes become one of the ready-made mixtures, or the more important one is played."""
-    ord_ = list(dict.fromkeys(x[0] for x in TROMMEL.values()))
-    spur = lambda sp: 1 if st.karten == 2 and sp == 2 else 0
-    G = defaultdict(list)
-    for t, sp, n in st.spiel:
-        G[t, spur(sp)].append(n)
-    alt = {}  # track -> (time, sample)
-    out = []
-    verl = 0
-    for (t, sp), N in sorted(G.items()):
-        N.sort(key=ord_.index)
-        n = N[0]
-        rest = len(N) - 1
-        if rest and N[0] in ("BASSDRUM", "SNARE") and "HIHAT" in N:
-            n += "+HIHAT"
-            rest -= 1
-        verl += rest
-        if n == "HIHAT" and sp in alt and alt[sp][1] != "HIHAT" and t - alt[sp][0] < 0.09:
-            verl += 1  # would cut off the stroke before
+def huelle_db(x):
+    """Course of the level of a sample: loudness of every block of 128 values, 0 where it cannot be heard any more"""
+    h = [math.sqrt(sum(y * y for y in x[a : a + 128]) / len(x[a : a + 128])) for a in range(0, len(x), 128)]
+    while len(h) > 1 and h[-1] < 0.03 * max(h):
+        h.pop()
+    return h
+
+
+def verteile(schlaege, klang, wunsch, spuren):
+    """Give every stroke the sample track where it disturbs least (Document 5, section 5). Returns (strokes (time, track, sound), side
+    that the sounds of each track want, number of strokes left out, number that go to the other track).
+
+    schlaege: (time, sound, strength, seconds until the source stops the sound); klang: {sound: (level of every block from huelle_db(),
+    importance)}; wunsch: {sound: wanted side 0 left .. 1 right}
+
+    1. Every sound has a home track. Sounds that often sound together get different ones.
+    2. A stroke goes to the other track only if its own one still sounds clearly and the other one is quieter.
+    3. If both are busy, the stroke replaces the sound that has faded most. If the new one is much weaker than that, it is left out.
+    The result depends only on what sounds at the moment, so equal bars get equal tracks and are stored once."""
+    B = 128 / RATE
+    schlaege = sorted(schlaege, key=lambda x: (round(x[0] / 0.008), -x[2] * klang[x[1]][1], str(x[1])))
+    zahl = Counter(x[1] for x in schlaege)
+    dauer = lambda k, d: min(d, len(klang[k][0]) * B)
+    # ---- 1: how much of the weaker sound would be lost if two sounds had the same track
+    stoert = Counter()
+    offen = []
+    for t, k, a, d in schlaege:
+        offen = [x for x in offen if x[0] > t + 0.004]
+        for bis, q, b in offen:
+            if q != k:
+                stoert[frozenset((k, q))] += min(a * klang[k][1], b * klang[q][1])
+        offen.append((t + dauer(k, d), k, a))
+    folge = sorted(zahl, key=lambda k: (-sum(w for p, w in stoert.items() if k in p), -zahl[k], str(k)))
+    heim = {}
+    last = [0] * spuren
+    kosten = lambda k, j: sum(stoert[frozenset((k, q))] for q, i in heim.items() if i == j and q != k)
+    for k in folge:
+        heim[k] = min(range(spuren), key=lambda j: (kosten(k, j), last[j]))
+        last[heim[k]] += zahl[k]
+    besser = spuren > 1
+    while besser:
+        besser = False
+        for k in folge:
+            j = min(range(spuren), key=lambda j: (round(kosten(k, j), 6), j != heim[k]))
+            if j != heim[k]:
+                heim[k] = j
+                besser = True
+    # ---- 2 and 3
+    spielt = [None] * spuren  # (start, sound, strength, end)
+    aus = []
+    weg = wechsel = 0
+    zuletzt = [-1.0] * spuren
+    for t, k, a, d in schlaege:
+        kraft = a * klang[k][1] * max(klang[k][0])
+
+        def pegel(j):
+            """Loudness of what still sounds on track j"""
+            x = spielt[j]
+            if not x or x[3] <= t + 0.004 or (x[1] == k and t > x[0] + 0.02):
+                return 0
+            h = klang[x[1]][0]
+            return x[2] * klang[x[1]][1] * h[min(len(h) - 1, int((t - x[0]) / B))]
+
+        h = heim[k]
+        frei = [j for j in range(spuren) if abs(zuletzt[j] - t) > 0.008]  # one start per tick
+        if not frei:
+            weg += 1
             continue
-        alt[sp] = (t, n)
-        out.append((t, sp, n))
-    st.spiel = out
-    namen[:] = sorted({n for _, _, n in out})
-    return verl
+        j = h if h in frei and pegel(h) < 0.4 * kraft else min(frei, key=lambda j: (pegel(j), j != h))  # a new stroke covers a faint rest
+        if pegel(j) > 1.5 * kraft:
+            weg += 1
+            continue
+        wechsel += j != h
+        spielt[j] = (t, k, a, t + dauer(k, d))
+        zuletzt[j] = t
+        aus.append((t, j, k))
+    seite = []
+    for j in range(spuren):
+        L = [(wunsch[k], zahl[k]) for k in heim if heim[k] == j]
+        seite.append(sum(a * n for a, n in L) / sum(n for _, n in L) if L else 0.5)
+    return aus, seite, weg, wechsel
+
+
+def spuren_legen(st, schlaege, klang, wunsch, spuren):
+    """Distribute the strokes and set the sides of the tracks: left and right, with one card the middle"""
+    aus, seite, weg, wechsel = verteile(schlaege, klang, wunsch, spuren)
+    genutzt = sorted({j for _, j, _ in aus}, key=lambda j: j)
+    if len(genutzt) == 2 and seite[genutzt[0]] > seite[genutzt[1]]:
+        genutzt.reverse()
+    st.spuren = "LR" if len(genutzt) == 2 else "" if not genutzt else "M" if st.karten != 2 else "L"
+    if weg:
+        st.info.append(f"{weg} Schlaege weggelassen, weil beide Sample-Spuren mit wichtigeren belegt sind" if spuren > 1 else f"{weg} Schlaege weggelassen, weil die Sample-Spur belegt ist")
+    # the most important track first: the one with the strongest strokes
+    kraft = Counter()
+    for t, j, k in aus:
+        kraft[j] += klang[k][1] * max(klang[k][0])
+    o = sorted(genutzt, key=lambda j: -kraft[j])
+    st.spuren = "".join(st.spuren[genutzt.index(j)] for j in o)
+    return [(t, o.index(j), k) for t, j, k in aus]
+
+
+def trommeln_zusammen(H, ord_):
+    """One card, one track: simultaneous strokes become one of the ready-made mixtures"""
+    G = defaultdict(list)
+    for t, n, sp, a in H:
+        G[round(t / 0.008)].append((t, n, sp, a))
+    out = []
+    for _, L in sorted(G.items()):
+        N = {x[1]: x for x in sorted(L, key=lambda x: x[3])}
+        for n in ("BASSDRUM", "SNARE"):
+            if n in N and "HIHAT" in N:
+                t, _, sp, a = N.pop(n)
+                del N["HIHAT"]
+                N[n + "+HIHAT"] = (t, n + "+HIHAT", sp, a)
+        out += N.values()
+    return out
+
+
+WICHTIG = {"BASSDRUM": 1.6, "SNARE": 1.6, "BASSDRUM+HIHAT": 1.6, "SNARE+HIHAT": 1.6, "HIHAT": 0.6}  # importance of the drums, others 1
 
 
 def trommeln(st, schlaege):
     """schlaege: strokes as (seconds, key, strength 0..1)"""
     weg = Counter()
-    namen = []
     H = []
     ord_ = list(dict.fromkeys(x[0] for x in TROMMEL.values()))
-    alle = sorted({TROMMEL[k][1] for _, k, a in schlaege if k in TROMMEL})
-    verl = 0
     for t, k, a in sorted(schlaege):
         if a < 0.03:
             continue
         if k not in TROMMEL:
             weg[k] += 1
         else:
-            H.append((t,) + TROMMEL[k])
-    i = 0
-    while i < len(H):  # spread simultaneous strokes over free tracks
-        j = i
-        while j < len(H) and H[j][0] < H[i][0] + 0.008:
-            j += 1
-        belegt = {}
-        G = sorted(set((n, sp) for _, n, sp in H[i:j]), key=lambda x: ord_.index(x[0]))
-        for n, sp in G:
-            if sp in belegt:
-                sp = next((q for q in alle if q not in belegt and q not in [x[1] for x in G]), None)
-            if sp is None:
-                verl += 1
-                continue
-            belegt[sp] = n
-            if n not in namen:
-                namen.append(n)
-            st.spiel.append((H[i][0], sp, n))
-        i = j
-    if st.karten < 3 and st.spiel:
-        verl += trommeln_zusammen(st, namen)
-    if verl:
-        st.info.append(f"{verl} gleichzeitige Schlaege ohne freie Spur weggelassen")
-    namen.sort(key=lambda n: (ord_.index(n.split("+")[0]), n))
-    genutzt = sorted({x[1] for x in st.spiel})
-    st.spuren = "".join(("MLR" if st.karten == 3 else SEITEN[st.karten])[i] for i in genutzt)
-    st.samples = namen
-    st.spiel = [(t, genutzt.index(sp), namen.index(n)) for t, sp, n in st.spiel]
-    st.daten = {n: lib(n) for n in namen}
+            H.append((t,) + TROMMEL[k] + (a,))
+    H = list({(round(t / 0.008), n): (t, n, sp, a) for t, n, sp, a in H}.values())
+    if st.karten == 1:
+        H = trommeln_zusammen(H, ord_)
+    st.daten = {n: lib(n) for n in {x[1] for x in H}}
+    klang = {n: (huelle_db([-PEGEL[v] if v & 1 else PEGEL[v] for v in mw.sample_lesen(b)]), WICHTIG.get(n, 1)) for n, b in st.daten.items()}
+    wunsch = {n: (0.5, 0.15, 0.85)[sp] for _, n, sp, _ in H}
+    aus = spuren_legen(st, [(t, n, 1, 9) for t, n, _, _ in H], klang, wunsch, min(SPUREN, st.karten))
+    st.samples = sorted({n for _, _, n in aus}, key=lambda n: (ord_.index(n.split("+")[0]), n))
+    st.daten = {n: st.daten[n] for n in st.samples}
+    st.spiel = [(t, sp, st.samples.index(n)) for t, sp, n in aus]
     if weg:
         st.info.append(
             f'{sum(weg.values())} Schlaege ohne passendes Sample weggelassen (Tasten {", ".join(map(str,sorted(weg)))})'
@@ -1020,11 +949,8 @@ def aus_mod(pfad, o):
             ton[i] = (ton[i][0] * 2 ** (d / 12), *ton[i][1:])
             if abs(d) > 0.1:
                 st.gestimmt = getattr(st, "gestimmt", []) + [f"{i} ({-100*d:+.0f})"]
-    # ---- Select and convert samples: frequent ones first, while there is room ----
+    # ---- Select and convert samples, in full length: vme.Song.packe shortens them if the memory is too small ----
     kurz = "".join(c for c in st.titel if c.isalnum())[:3].ljust(3, "X")
-    voll_ = getattr(o, "ungekuerzt", False)  # for the editor: whole samples, they are shortened when the song is exported
-    if o.system != 64 and not voll_:  # other samples than the version for 64K
-        kurz = kurz[:2] + {48: "4", 128: "8"}[o.system]
     fein = M["art"] != "MOD"
     voll = defaultdict(list)  # instrument -> usual volume of the loud strokes
     for _, Z in A:
@@ -1058,28 +984,21 @@ def aus_mod(pfad, o):
     for s in schlaege:
         dauer[s[2]] = max(dauer[s[2]], s[3])
         laut[s[2]] = max(laut[s[2]], s[4])
-    # Every sample gets as many pages as it is worth: frequent and loud parts first. A key that is worth too little uses
-    # the sample of the same instrument at a pitch close by, or is left out.
+    # A key that is worth too little uses the sample of the same instrument at a pitch close by, or is left out.
     def rauschen(x):
         """a long, even noise such as a cymbal"""
         y = x[: int(0.3 * RATE)]
         wechsel = sum((a < 0) != (b < 0) for a, b in zip(y, y[1:])) / len(y) * RATE / 2
         return len(x) > 0.25 * RATE and wechsel > 1200 and math.sqrt(sum(a * a for a in y) / len(y)) > 0.3 * max(map(abs, y))
 
-    # room in the text header for the names of the samples, with the clock (17 characters) or without it
-    hoechstens = lambda uhr: (248 - 75 - 17 * uhr - len(o.titel or st.titel)) // len(f"SAMPLE={kurz}01\r")
     lang = {}
     zischt = set()
     for k in zahl:
-        x = umrechnen(I[k[0]]["pcm"], rate[k], k[2], min(2.6 if voll_ else 0.8, dauer[k] + 0.02))
+        x = umrechnen(I[k[0]]["pcm"], rate[k], k[2], min(2.6, dauer[k] + 0.02))
         while len(x) > 256 and max(map(abs, x[-256:])) < 0.03 * max(map(abs, x)):
             x = x[:-256]  # silence at the end
-        if k[3] and len(x) > 768 and not voll_:  # the quiet version may be shorter
-            x = x[: max(768, int(0.6 * len(x)) // 256 * 256)]
-            x = [y * min(1, 1.6 * (1 - j / len(x))) for j, y in enumerate(x)]
-        if fein and rauschen(x):  # cymbals: 0.37 s that fade away have to do
-            n = len(x) if voll_ else min(len(x), 5120)
-            x = [y * (1 - j / n) ** 1.2 for j, y in enumerate(x[:n])]
+        if fein and rauschen(x):  # cymbals fade away
+            x = [y * (1 - j / len(x)) ** 1.2 for j, y in enumerate(x)]
             zischt.add(k)
         if len(x) >= 8 and any(x):
             lang[k] = x
@@ -1091,34 +1010,26 @@ def aus_mod(pfad, o):
         for k, x in lang.items()
     }
 
-    def verteile(budget, kand=None):
-        if not kand:
-            kand = sorted(lang, key=lambda k: -sum(wert[k][:6]))
-            if fein:  # first the best pitch of every instrument, so that none is missing because of variants of another
-                erste = list({k[0]: k for k in reversed(kand)}.values())
-                mehr = [k for k in kand if k not in erste]
-                kand = sorted(erste, key=kand.index) + [k for n, k in enumerate(mehr) if sum(q[0] == k[0] for q in mehr[:n]) < 2]
-            kand = kand[: min(12, hoechstens(fein))]
-        return teile_seiten(kand, wert, budget)
+    kand = sorted(lang, key=lambda k: -sum(wert[k][:6]))
+    if fein:  # first the best pitch of every instrument, so that none is missing because of variants of another
+        erste = list({k[0]: k for k in reversed(kand)}.values())
+        mehr = [k for k in kand if k not in erste]
+        kand = sorted(erste, key=kand.index) + [k for n, k in enumerate(mehr) if sum(q[0] == k[0] for q in mehr[:n]) < 2]
+    kand = kand[:12]
 
     # loudness of the tones: full level of the card for ref, times 0.42
     ref = max([max(h) * max(1, I[i]["vol"]) / 64 for i, (_, h, _, _) in ton.items()] or [1]) or 1
 
-    def schneide(budget):
-        n = verteile(budget)
-        spitze = {k: max(map(abs, lang[k])) * laut[k] / 64 for k in n}
-        mxs = max(spitze.values(), default=1) or 1
-        roh = {}
-        for k in n:
-            x = kuerze_sample(lang[k], n[k], fein)
-            p = min(1, spitze[k] / mxs)
-            p = max(0.2, p) if fein else 0.35 + 0.65 * p
-            if k in zischt:  # drums may be louder than in the module, but not a noise that goes on
-                p = min(p, max(0.1, 1.2 * 0.42 / ref * spitze[k] / 128))
-            roh[k] = (x, (max(map(abs, x)) or 1) / p)
-        return roh
-
-    roh = schneide(10**6 if voll_ else SAMPLESEITEN[o.system])
+    spitze = {k: max(map(abs, lang[k])) * laut[k] / 64 for k in kand}
+    mxs = max(spitze.values(), default=1) or 1
+    roh = {}  # sample values, and the value that is the full level of the DAC
+    for k in kand:
+        x = kuerze_sample(lang[k], -(-len(lang[k]) // 256), fein)
+        p = min(1, spitze[k] / mxs)
+        p = max(0.2, p) if fein else 0.35 + 0.65 * p
+        if k in zischt:  # drums may be louder than in the module, but not a noise that goes on
+            p = min(p, max(0.1, 1.2 * 0.42 / ref * spitze[k] / 128))
+        roh[k] = (x, (max(map(abs, x)) or 1) / p)
     ersatz = {}
     for k in zahl:
         if k not in roh:
@@ -1132,7 +1043,7 @@ def aus_mod(pfad, o):
             if k in roh:
                 G[round(t / 0.015)].add(k)
         paare = Counter(p for K in G.values() for p in [tuple(sorted(K, key=lambda k: -sum(wert[k][:6]))[:2])] if len(p) == 2)
-        paare = {p: n for p, n in paare.most_common(min({48: 1, 64: 1, 128: 4}[o.system], max(0, hoechstens(True) - len(roh)))) if n >= 8}
+        paare = {p: n for p, n in paare.most_common(min(4, 16 - len(roh))) if n >= 8}
         for p, n in paare.items():
             a, b = (roh[k] for k in p)
             x = [0.0] * max(len(a[0]), len(b[0]))
@@ -1169,73 +1080,20 @@ def aus_mod(pfad, o):
         x, g = roh[k]
         st.daten[st.samples[n]] = mw.sample_datei(kodiere(x, g))
 
-    def kuerzer():
-        """the same samples in about two thirds of the memory; the least important ones are left out"""
-        n = verteile(max(12, int(0.66 * sum(-(-len(x) // 256) for x, _ in roh.values()))), list(roh))
-        namen, D, um = [], {}, {}
-        for k, j in nr.items():
-            if k not in n:
-                continue
-            x, g = roh[k]
-            if 256 * n[k] < len(x):
-                x = x[: 256 * n[k]]
-                w = min(len(x) // 2, int(0.05 * RATE))
-                x = [y * min(1, (len(x) - q) / w) for q, y in enumerate(x)]
-            um[j] = len(namen)
-            namen.append(st.samples[j])
-            D[st.samples[j]] = mw.sample_datei(kodiere(x, g))
-        st.spiel = [(t, sp, um[j]) for t, sp, j in st.spiel if j in um]
-        st.samples, st.daten = namen, D
-        if len(n) < len(roh):  # correct the report
-            st.info = [z.replace(f" {len(roh)} Samples ", f" {len(n)} Samples ") for z in st.info if "seltene Sample" not in z]
-            st.info.insert(2, f"{weg_ + len(roh) - len(n)} seltene Sample/Tonhoehe-Paare weggelassen")
-
-    st.kuerzer = kuerzer
-    # ---- Sample tracks: channels with the most strokes get fixed tracks ----
-    heim = {c: j for j, (c, _) in enumerate(Counter(s[1] for s in schlaege if s[2] in nr).most_common(st.karten))}
-    spk = [0.0] * st.karten
-    verl = 0
-    if st.karten < 3:  # few tracks: the loudest of simultaneous strokes, and a weak one never cuts off a strong one
-        kraft = {k: sum(wert[k][:6]) / zahl[k] ** (0.6 if fein else 0.4) for k in nr}
-        G = defaultdict(list)
-        for x in schlaege:
-            if x[2] in nr:
-                G[round(x[0] / 0.015)].append(x)
-        alt = [(-9.0, 0.0)] * st.karten
-        for _, L in sorted(G.items()):
-            frei = set(range(st.karten))
-            for t, c, k, *_ in sorted(L, key=lambda x: -kraft[x[2]]):
-                j = min(frei, key=lambda j: (alt[j][0] > t - 0.12 and alt[j][1] > 1.5 * kraft[k], heim.get(c) != j, alt[j][0]), default=None)
-                if j is None or (alt[j][0] > t - 0.12 and alt[j][1] > 1.5 * kraft[k]):
-                    verl += 1
-                    continue
-                frei.discard(j)
-                alt[j] = (t, kraft[k])
-                st.spiel.append((t, j, nr[k]))
-        schlaege = []
-    for t, c, k, _, v, r in sorted(schlaege, key=lambda s: (s[0], heim.get(s[1], 9))):
-        if k not in nr:
-            continue
-        j = heim.get(c)
-        if j is None:
-            j = min(range(3), key=lambda j: spk[j])
-            if spk[j] > t + 0.01:
-                verl += 1
-                continue
-        spk[j] = t + len(roh[k][0]) / RATE
-        st.spiel.append((t, j, nr[k]))
-    if verl:
-        st.info.append(f"{verl} Samples ohne freie Spur weggelassen")
-    T = max([j for _, j, _ in st.spiel], default=-1) + 1
+    # ---- Sample tracks ----
     pan = lambda c: M["pan"][c]
-    pl = [""] * T
-    frei = SEITEN[st.karten]
-    for c, j in sorted(heim.items(), key=lambda x: x[1]):
-        if j < T:
-            q = min(frei, key=lambda s: abs({"L": 0.15, "M": 0.5, "R": 0.85}[s] - pan(c)))
-            frei = frei.replace(q, "")
-            pl[j] = q
-    st.spuren = "".join(x or frei[0] for x in pl)
+    g_ = Counter()
+    wunsch = Counter()
+    for t, c, k, d, v, r in schlaege:
+        if k in nr:
+            g_[k] += 1
+            wunsch[k] += pan(c)
+    # the values of a sample already contain its loudness: roh[k] = (values, value that is the full level)
+    klang_ = {k: (huelle_db([y / roh[k][1] for y in roh[k][0]]), 1.6 if k[0] == "mix" else 1.0) for k in g_}
+    st.spiel = [
+        (t, j, nr[k])
+        for t, j, k in spuren_legen(st, [(t, k, 1, d) for t, c, k, d, v, r in schlaege if k in nr], klang_, {k: wunsch[k] / n for k, n in g_.items()}, min(SPUREN, st.karten))
+    ]
     # ---- Square-wave voices: one per channel ----
     nv = min(M["kan"], stimmen_frei(st))
     # Chord samples: voices that no channel needs play the other chord tones (at most two per channel)
@@ -1470,7 +1328,7 @@ def aus_alf(d, name, o):
 # ---------------- Audio preview ----------------
 def klang(ton, sp, stereo, spuren, n):
     """Calculated sound as array (n, 2) with 2 * RATE values per second. ton: for each voice [(place, 0, volume) or (place, 1,
-    divisor)], sp: for each track [(place, content of the sample file)]; places count values, in order"""
+    divisor)], sp: for each track [(place, values for the DAC)]; places count values, in order"""
     import numpy as np
 
     fs = RATE * 2
@@ -1494,37 +1352,35 @@ def klang(ton, sp, stereo, spuren, n):
         for c in (0, 1):
             y[:, c] += z * pan[stereo[v]][c]
     for j, E in enumerate(sp):
-        for (t, datei), nx in zip(E, [e[0] for e in E[1:]] + [n]):
-            b = np.frombuffer(mw.sample_lesen(datei), np.uint8)
+        for (t, werte), nx in zip(E, [e[0] for e in E[1:]] + [n]):
+            b = np.frombuffer(werte, np.uint8)
             z = np.repeat(P[b] * np.where(b & 1, -1, 1), 2)[: max(0, min(nx, n) - t)]
             for c in (0, 1):
                 y[t : t + len(z), c] += z * pan[spuren[j]][c]
     return y
 
 
-def wav(f, samples, pfad):
+def klang_von(f, mindestens=1e-9):
+    """Sound of a song file, as the player plays it: 16-bit values, left and right, 2 * RATE per second. The loudest place gets the full
+    level, unless its value is below `mindestens`"""
     import numpy as np
 
-    s = mw.song_lesen(f)
-    A = list(mw.ablauf(s))
-    ton = [[] for _ in s["stereo"]]
-    sp = [[] for _ in s["spuren"]]
-    for t, p, v, p2, v2 in A:
-        if p & 128:
-            ton[p & 15].append((t * 2, 0, v))
-        elif p == 0x40:
-            ton[p2 & 15].append((t * 2, 1, v | v2 << 8))
-        elif p in (16, 18, 20):
-            sp[(p - 16) // 2].append((t * 2 + 128, samples[s["samples"][v]]))
-    y = klang(ton, sp, s["stereo"], s["spuren"], int(A[-1][0] * 2) + 4000)
-    y *= 30000 / max(1e-9, np.abs(y).max())
-    mw.schreibe_wav(pfad, 2, RATE * 2, y.astype("<i2").tobytes())
+    s = mp8song.lies(f)
+    V, S = s.verlauf()
+    S = [[(256 * t, s.samples[n]) for t, n in L] for L in S[: len(s.spuren)]]
+    y = klang([[(256 * t, k, x) for t, k, x in L] for L in V], S, s.stereo, s.spuren, 256 * s.ende + 4000)
+    y *= 30000 / max(mindestens, float(np.abs(y).max()))
+    return y.astype("<i2")
+
+
+def wav(f, pfad):
+    mw.schreibe_wav(pfad, 2, RATE * 2, klang_von(f).tobytes())
 
 
 # ---------------- Command line ----------------
-def mache(f, o, zusatz=4):
-    """Make a piece with f(). zusatz: at most so many free voices play extra waves"""
-    o.zusatz = 0 if o.einfach else zusatz
+def mache(f, o):
+    """Make a piece with f()"""
+    o.zusatz = 0 if o.einfach else 4  # at most so many free voices play extra waves
     st = f()
     if o.oktave:  # all square-wave voices, within the range of the card
         st.ton = [(t, v, max(356, min(63600, round(d / 2**o.oktave)))) for t, v, d in st.ton]
@@ -1533,34 +1389,6 @@ def mache(f, o, zusatz=4):
     if o.text is not None:
         st.text = [zeile(x)[:40] for x in o.text.split("|")][:4]
     return st
-
-
-def baue(f, o):
-    """Make a piece with f() and fit it into the memory of o.system: (Stueck, result of packe)"""
-
-    def bau(zusatz=4):
-        st = mache(f, o, zusatz)
-        return st, packe(st, o.system)
-
-    st, p = bau()
-    # extra waves must not shorten the song, nor make the fades coarser than 55 ms: then use fewer of them
-    passt = lambda st, p: p[3] > st.ende - 0.5 and p[1] < 0.056
-    if st.zusatz and not o.voller and not passt(st, p):
-        ganz = st.zusatz
-        st0, p0 = bau(0)
-        wahl = None
-        if p0[3] > st0.ende - 0.5:  # a song that is too long anyway needs the memory for its length
-            for n in range(ganz - 1, 0, -1):
-                st2, p2 = bau(n)
-                if st2.zusatz and passt(st2, p2):
-                    wahl = st2, p2
-                    st2.info.append(f"{st2.zusatz} von {ganz} Zusatzstimmen, sonst waere der Song kuerzer")
-                    break
-        if not wahl and (p0[3] > p[3] + 0.5 or p0[1] * 1.5 < p[1]):
-            wahl = st0, p0
-            st0.info.append("ohne Zusatzwellen, sonst waere der Song kuerzer")
-        st, p = wahl or (st, p)
-    return st, p
 
 
 def lies_argumente(a=None):
@@ -1584,17 +1412,14 @@ def lies_argumente(a=None):
     p.add_argument("--bis", type=float)
     p.add_argument("--oktave", type=int, default=0, choices=range(-3, 4))
     p.add_argument("--einfach", "--einzeltoene", action="store_true")
-    p.add_argument("--voller", "--akkorde", action="store_true")
     p.add_argument("--ohne-instrumente", type=zl, default=set())
     p.add_argument("--ohne-kanaele", type=zl, default=set())
     p.add_argument("--ziel", type=zl, default={64})
     p.add_argument("--karten", type=int, default=3, choices=(1, 2, 3))
-    p.add_argument("--getrennt", action="store_true")
     p.add_argument("--huelle", default="auto", choices=("auto", "sample", "adsr"))
     o = p.parse_args(a)
-    if not o.ziel or o.ziel - set(mw.SYSTEME):
-        p.error("--ziel: 48, 64 oder 128")
-    o.system = 64
+    if not o.ziel or o.ziel - set(mp8song.KLASSEN):
+        p.error("--ziel: 48 oder 64")
     o.von = max(0, o.von)
     o.bis = min(o.bis or 1e9, o.von + (o.sekunden or 1e9))
     if o.bis <= o.von:
@@ -1652,12 +1477,11 @@ def main():
             sys.exit("Fehler: --in-ordner geht nur mit einer ProDOS-Diskette")
         D.neuer_ordner(o.in_ordner)
         D.ordner = D.finde(o.in_ordner).eintrag.pfad
-    if D is not None and not o.getrennt and not mw.kann_gepackt(D):
-        print("Aelterer Player auf der Diskette: Songs und Samples werden als einzelne Dateien geschrieben")
-        o.getrennt = True
-    # classic ALF songs run on every computer, the others exist once for each memory size
-    jobs = [(*j, z) for j in jobs for z in ([64] if o.alf else sorted(o.ziel))]
-    for nm, f, roh, o.system in jobs:
+    if D is not None and not o.alf and mw.alter_player(D):
+        sys.exit(f"Fehler: {o.disk}: der Player darauf ist zu alt fuer diese Songs. Bitte erneuern: mc16werkzeug.py player {o.disk}")
+    import vme
+
+    for nm, f, roh in jobs:
         try:
             if o.alf and roh is not None:
                 n = "M:" + sauber(o.titel or nm)[:21]
@@ -1668,36 +1492,38 @@ def main():
                     D.alf(n, roh)
                 print(f"{n}: {len(roh)} Bytes")
                 continue
-            st, p = baue(f, o)
-            (F, so, hs, lc), r, stufe, ende = p
-            name = sauber(o.titel or st.titel or nm)[:21].strip()
-            alle, _, vor = mw.SYSTEME[o.system]
-            print(
-                f"{vor}{name}: {ende:.0f} s, {len(st.stereo)} Stimmen ({st.stereo}), {len(st.spuren)} Sample-Spuren, {len(F)} Bytes, Speicher {so+hs+lc} von {alle} Seiten, Raster {r*1000:.0f} ms"
-            )
-            [print("   " + x) for x in st.info]
-            if any(st.text):
-                print("   Text: " + "|".join(st.text))
-            pf = os.path.join(o.ordner, mw.dateiname(name) + ("" if o.system == 64 else f".{o.system}K"))
-            open(pf + ".song.bin", "wb").write(F)
-            for n, b in st.daten.items():
-                open(os.path.join(o.ordner, mw.dateiname(f"SAMPLE {n}") + ".bin"), "wb").write(b)
-            if o.wav:
-                wav(F, st.daten, pf + ".wav")
-            if D is not None:
-                alt = bytes(D.d)
-                try:
-                    if o.getrennt:
-                        D.schreibe(vor + name, F, schritt=mw.SCHRITT)
-                        for n, b in st.daten.items():
-                            D.schreibe("SAMPLE " + n, b, schritt=mw.SCHRITT)
-                    else:
-                        g = mw.packe_datei(F, st.daten)
-                        D.schreibe(vor + name, g, schritt=mw.SCHRITT_GEPACKT)
-                        print(f"   komprimiert mit Samples: {len(g)} Bytes")
-                except Fehler:
-                    D.d[:] = alt
-                    raise
+            st = mache(f, o)
+            s = vme.Song.aus_stueck(st)
+            s.titel = s.titel or sauber(nm)
+            alt = bytes(D.d) if D is not None else None
+            for z in sorted(o.ziel, reverse=True):
+                F, r = s.packe(z)
+                laeuft = r["laeuft"]
+                name = s.dateiname(laeuft)
+                print(
+                    f"{name}: {r['ende']:.0f} s, {len(st.stereo)} Stimmen ({st.stereo}), {len(st.spuren)} Sample-Spuren, {len(F)} Bytes, Speicher {r['seiten']} von {r['alle']} Seiten, laeuft ab {laeuft}K"
+                )
+                [print("   " + x) for x in s.info]
+                if r["gekuerzt"]:
+                    print(f"   zu lang fuer {z}K: auf {r['ende']:.0f} von {st.ende:.0f} s gekuerzt")
+                if r["gespart"]:
+                    print("   Samples gekuerzt, damit der Song passt")
+                if r["ohne_zusatz"]:
+                    print("   ohne Zusatzwellen, sonst waere der Song zu gross")
+                if any(st.text):
+                    print("   Text: " + "|".join(st.text))
+                pf = os.path.join(o.ordner, mw.dateiname(name.split(" ", 1)[1]) + (".48K" if z < max(o.ziel) else ""))
+                open(pf + ".song.bin", "wb").write(F)
+                if o.wav:
+                    wav(F, pf + ".wav")
+                if D is not None:
+                    try:
+                        D.schreibe(name, F, schritt=mw.SCHRITT)
+                    except Fehler:
+                        D.d[:] = alt
+                        raise
+                if laeuft < z:
+                    break  # this version already runs on the smaller computers
         except (Fehler, OSError, AssertionError) as x:
             print(f"Fehler bei {nm}: {x}")
             fehler = 1

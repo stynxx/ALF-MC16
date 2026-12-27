@@ -1,4 +1,4 @@
-VMM Disk Studio 3.1 and VMM Editor 1.2       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 4.1 and VMM Editor 2.1       (2026) VMM - Vintage Micro Music
 ==========
 Earlier names: MC16 Disk Studio, VMM Studio.
 For macOS, Windows and Linux.
@@ -60,8 +60,8 @@ A click into the bar at the bottom jumps to another position.
 General settings, for all pieces; the program remembers them:
   Cards        1, 2 or 3 ALF MC16. The converter arranges the piece for 3, 6 or 9
                channels. Other cards are listed, but not available yet.
-  Computer     memory of the Apple: 48K (II+), 64K or 128K (//e). More memory
-               allows longer pieces and samples.
+  Computer     memory of the Apple: 48K (II+) or 64K and more. Most songs also
+               fit into 48K; then this setting makes no difference.
 
 Settings for the selected file:
   Title        name in the menu of the player (at most 21 characters)
@@ -74,10 +74,8 @@ Settings for the selected file:
   Part         start and end, for example 0:12.5 to 2:30. "here" takes the
                position that is being played.
   Pitch        moves all square-wave tones by whole octaves
-  Fullness     for modules: "fuller" adds free square-wave voices as a
-               fifth, octave or chord tone. This needs memory, long pieces get
-               shorter. "Simple" leaves them out. "Automatic" uses as many
-               as fit without making the piece shorter.
+  Fullness     for modules: "automatic" adds free square-wave voices as a fifth,
+               octave or chord tone if there is room. "Simple" leaves them out.
   Envelope     for modules: "accented start" gives samples of even loudness a
                classic envelope, so that repeated notes do not merge
   Channels     for modules and MIDI: channels without a tick are left out
@@ -89,21 +87,18 @@ Changes take effect with the next "Convert". Until then the list shows
 An ALF disk (.dsk, .do, .po) dropped on the import field: select songs from it and
 use them unchanged.
 
-"Store new songs compressed" is switched on: song and samples are packed into
-one file and often need only one to two thirds of the space. This requires the
-player MP8 from V1.2. Without the tick, separate files are written, which
-older players can read as well.
-
-The list shows the kind of each song as the player does: MP8C compressed, MP8S
-with separate samples, ALF original ALF song, and 48K, 64K or 128K.
+Song and samples are always one compressed file. The list shows the kind of
+each file as the player does: MP8 with 48K or 64K (the smallest memory that is
+enough), or ALF for original ALF songs. Songs marked "earlier format" are from
+versions before MP8.MC 2.1. The present player does not play them: convert the
+music file again. The earlier player and programs are in the folder "Archiv"
+of the project.
 
 "Load files" puts finished files on the disk without a conversion: exported
-songs and samples (.bin) and ALF songs (.alf). You can also drop them on the
-list. Samples of an MP8S song must be in the same folder as the song.
+songs (.bin) and ALF songs (.alf). You can also drop them on the list.
 
-Songs on the disk can be played, renamed, exported and deleted. Deleting a
-song also removes the samples that no other song needs. "Edit > Undo" takes
-changes back.
+Songs on the disk can be played, renamed, exported and deleted.
+"Edit > Undo" takes changes back.
 
 Nothing is written until you save. The first time an existing disk is saved,
 the old version stays next to it as ".dsk.bak".
@@ -113,18 +108,18 @@ the old version stays next to it as ".dsk.bak".
 -------------
 Open a file or drop it on the window:
   - MIDI, modules (MOD, S3M, XM, MED) and ALF songs (.alf). A dialog asks for
-    the number of cards and the sound. Nothing is shortened here. The
-    envelopes are smoothed, which saves memory; choose "exactly as in the
-    original" if a piece sounds too plain.
+    the number of cards and the sound. Nothing is shortened here. Every
+    instrument gets one smoothed envelope.
   - .VME: your work in the format of the editor. Save in this format to
-    continue later.
-  - .bin: finished songs for MP8 (MP8C, MP8S). The samples of an MP8S song must
-    be in the same folder. Such files contain only tones and volumes: notes
-    and envelopes are reconstructed. Better use the original music file.
+    continue later. Files from version 1.2 on can be read.
+  - .bin: finished songs for MP8.MC from version 2.1 on. They contain the notes,
+    instruments and samples, but not the names of the instruments.
 
 Every voice is a lane, every bar a note. It shows the name of the tone, the
 instrument and the volume; "~" means that the tone changes within the note (arpeggio,
-slide). The sample tracks are below.
+slide). The sample tracks are below, at most two. The import puts them on the
+left and on the right; click L, M or R at the beginning of a track to move it to
+another card. Older files with three sample tracks get two when they are opened.
   Click          select; with Shift several; from empty space draw a frame
   Drag           move, also to another voice; at the right end: length
   Double click   into empty space: new note, on a note: hear it
@@ -152,11 +147,12 @@ it. The dotted line is 100 %, the top 150 %. All curves are linear.
 A voice plays only one note at a time: a note ends at the latest where the
 next one starts.
 
-"Memory" shows how many pages the song needs with 48K, 64K and 128K, and which
+"Memory" shows how many pages the song needs with 48K and with 64K, and which
 computer can play the whole song. The value is calculated in the background
 after each change. Only the export fits the song into the memory: shorter
-samples, no extra voices, coarser fades, and as the last means a shorter song.
-"Export" writes songs for MP8 (MP8C or MP8S). VMM Disk Studio puts them on a
+samples, then no extra voices, and as the last means a shorter song.
+"Export" writes songs for MP8.MC. If a song fits into 48K, one file is enough
+for all computers. VMM Disk Studio puts them on a
 disk with "Load files".
 
 Loading your own WAV files and editing samples will come in a later version.
@@ -164,9 +160,9 @@ Loading your own WAV files and editing samples will come in a later version.
 
 4. Good to know
 ---------------
-- "memory 160 of 182" is the number of memory pages the song needs on the
+- "memory 80 of 177" is the number of memory pages the song needs on the
   Apple II. Songs that are too long are shortened, and the program says so.
-- There are two players: MP8.MC plays songs with samples (MP8S, MP8C), AMP
+- There are two players: MP8.MC plays songs with samples, AMP
   plays original ALF songs. A new disk gets those that your songs need. You
   can select them above the list of files. If one is missing, the program
   says so. Without any tick the disk contains only songs. On the Apple, A and M change between them.
@@ -177,8 +173,8 @@ Loading your own WAV files and editing samples will come in a later version.
 - The player on a new disk uses the language of the program. You can change
   it above the list of files ("Player language").
 - If the program reports an earlier player, "Update player" puts the current
-  versions of MP8.MC and AMP on the disk and keeps the songs. Only the new player plays compressed
-  songs and songs for 48K or 128K.
+  versions of MP8.MC and AMP on the disk and keeps the songs. Songs in
+  the earlier format cannot be played after that.
 - On older demo disks with a title picture (before 26 December 2026) the
   first song is the title music. The program warns you before it is deleted
   or replaced. Newer ones have the title in files of its own (INTRO).
@@ -188,8 +184,7 @@ Loading your own WAV files and editing samples will come in a later version.
   songs only. It has more space but does not boot: put it into drive 2 and
   press D in the player. The program opens .dsk, .do, .po, .hdv and .2mg.
 - ProDOS disks can have folders: "New folder", a double click opens one,
-  ".." leads back, "Move" puts files and folders into another folder. New songs go into the folder that is open. Songs are
-  always compressed there, and names of ALF songs have at most 15 characters.
+  ".." leads back, "Move" puts files and folders into another folder. New songs go into the folder that is open. Names of ALF songs have at most 15 characters.
 - "Edit > Add the songs of another disk" copies all songs of another image,
   for example of your .dsk files.
 - The preview is calculated. Real cards can sound slightly different.

@@ -1,0 +1,147 @@
+3 Samples auf der MC16 (Deutsch)
+Digitale Samples auf der ALF MC16
+39c6464a|Digitale Samples auf der ALF MC16
+14408333|Wie eine Musikkarte von 1978, die nur Rechtecktöne kennt, ohne jeden Umbau aufgenommene Klänge spielt
+7089d921|Die ALF MC16 erzeugt Rechtecktöne mit einstellbarer Tonhöhe und Lautstärke. Für aufgenommene Klänge war sie nie gedacht. Ihre Schaltung enthält aber drei gute Digital-Analog-Wandler, und der Prozessor kann alles direkt erreichen, was man für sie braucht. Dieses Dokument erklärt die Schaltung, das Verfahren, das Zeitverhalten und eine Eigenschaft des Zeitgeber-Chips, die erst durch Messung gefunden wurde.
+001bd1ab|Die Schaltung
+127713f3|Jede Karte hat drei gleiche Kanäle. Das Bild zeigt einen davon, vereinfacht nach dem Schaltplan im ALF-Handbuch (Seiten 11-3 und 11-4). Die Angaben in Klammern sind die Plätze auf der Platine.
+380873b1|Apple-II-Bus
+82c23b19|Device Select
+0b3cc130|2 × 74LS75
+f3f09f3e|Datenspeicher
+b84566b2|74LS04, 74LS32
+7fe77128|Adress- und
+5a412d68|Schreiblogik
+e8a4b7da|Timer 8253 (C1)
+6200793a|Kanal 0, 1, 2
+b219f7f8|Ports 4–7
+c97b23d6|Latches (A3–D3)
+40f49521|Ports 0–3
+adf3f363|Daten
+f3a0c832|Freigabe
+4bf2eac0|Auswahl
+878a1f19|Quarz
+a9ef5636|1,782 MHz, LS324
+305f729a|CLK
+d62cc1b8|Vorzeichen (SB)
+2f4d2f13|OUT
+9f7e91fe|Vorz.
+cc5c5834|8 Bits
+35877d01|Betrag
+b82b9894|Gate
+73890a80|LM307
+e7752e34|von 2 anderen
+f314e2b6|Kanälen
+4cf20adc|LINKS
+439eb7a4|RECHTS
+2cdb4b2e|Signalweg eines Kanals der MC16. Die Ströme aller drei DACs addieren sich im LM307, eine Karte hat also ein Monosignal an beiden Ausgängen.
+9aaa8a9e|Der <b>8253</b> enthält drei Zähler. Jeder teilt die Quarzfrequenz durch einen 16-Bit-Teiler. Sein Ausgang führt zum <b>Vorzeicheneingang</b> des DAC und schaltet so die Ausgangsspannung zwischen Plus und Minus um.
+b3ff70d8|Der <b>DAC-76</b> ist ein „COMDAC“ für digitale Telefonanlagen. Er macht aus 8 Bits einen Strom entlang einer exponentiellen Kennlinie. ALF verwendete ihn als Lautstärkeregler, weil die Kennlinie zum Gehör passt.
+82114328|Die Karte kann nur beschrieben werden. Der Leseeingang des 8253 liegt fest an +5 V, ein Programm kann den Stand der Zähler also nicht abfragen.
+00143561|Die acht Ports
+a1718e17|Ports der Karte. Allgemein ist die Adresse $C080 + 16 × Slot + Port.
+e3a3f2f2|Port
+431d774f|Adresse (Slot 2)
+33d8746b|Funktion
+f85bd528|Lautstärke von Kanal 0, 1, 2 (Betrag)
+6be57a81|Gates der Zähler 0 und 1; Wert 3 für normalen Betrieb
+3fce7b82|Teiler von Kanal 0, 1, 2; erst das niedere, dann das hohe Byte
+6b7e934e|Steuerwort des 8253
+01aa62d5|Der relative Ausgangspegel für einen Lautstärkewert v ist 2<sup>⌊v/32⌋</sup> × (v mod 32 + 33) – 33, das ergibt 0 bis 8.159.
+11d9ebae|Die Idee: ein Zeitgeber, der nicht zählt
+80bcfdc2|Normalerweise schwingt der Zeitgeber, und die Lautstärke ändert sich langsam. Für Samples werden die Rollen vertauscht: <b>Der Ausgang des Zeitgebers steht still, und die Lautstärke ändert sich 15.945-mal pro Sekunde</b>. Der Zeitgeber bestimmt dann nur noch das Vorzeichen.
+d058c42e|Möglich wird das durch die Art, wie der 8253 startet. Ein Steuerwort setzt den Ausgang sofort auf einen festen Pegel, gezählt wird aber erst, wenn ein Teiler geschrieben wurde. Ohne Teiler bleibt der Ausgang, wo er ist:
+26c4d91d|Steuerworte für Port 7.
+6d44b7db|Kanal
+9488ce4b|Ausgang hoch (+)<br>Modus 3, Rechteck
+75434c83|Ausgang niedrig (–)<br>Modus 0
+66f7205e|Normal: Rechteckton
+be639a0b|Lautstärkeregister
+a2cf0af1|Ausgang des Zeitgebers = Vorzeichen
+49ca8b09|Spannung am Ausgang
+6f949845|Zeit
+96d22f07|Sample: beliebige Wellenform
+92279910|Dieselbe Schaltung in beiden Anwendungen. Links: Der Zeitgeber schwingt, die Lautstärke klingt langsam ab. Rechts: Das Programm setzt Lautstärke und Vorzeichen für jeden einzelnen Wert. (Prinzip; die Lautstärke ist linear gezeichnet.)
+e6625a01|Vom Samplewert zur Spannung
+83d17c0f|Ein Sample-Byte enthält alles, was die Hardware braucht. Das ganze Byte ist der Lautstärkewert. Bit 0 gibt zugleich das Vorzeichen an, benachbarte Werte haben also fast denselben Pegel, aber entgegengesetzte Vorzeichen. Für jeden Wert führt das Programm fünf Schritte aus:
+73a3bfbf|Wert holen
+a4c8916b|5 Takte
+4dbabb82|kop.
+58843461|Vorz. suchen
+686291f5|4 Takte
+52f59b81|Betrag schreiben
+d90bad63|Vorz. schreiben
+038d2113|19 Prozessortakte = 18,6 µs für einen DAC
+005aa67b|neuer Betrag
+1011523d|neues Vorz.
+9e277da2|Arbeit für einen Samplewert. Für zwei DACs läuft die Folge zweimal hintereinander, der zweite Kanal kommt also 18,6 µs später. Das ist nicht hörbar.
+ee0db782|Etwa vier Mikrosekunden lang hat nach jedem Vorzeichenwechsel der neue Betrag noch das alte Vorzeichen. Vorzeichen wechseln nahe der Nulllinie, wo der Betrag klein ist, der Fehler ist also kurz und schwach. Der DAC hält jeden Wert, bis der nächste kommt. Der Ausgang ist deshalb eine Treppe, und die Karte hat kein Filter, das sie glättet. Spiegelfrequenzen über 8 kHz bleiben und geben dem Klang einen leicht hellen, rauen Charakter. Ein Verstärker mit Höhenregler kann sie mildern.
+34567a47|Samples und Musik gleichzeitig
+44ec6160|Der Prozessor darf keinen Samplewert verpassen, auch nicht, während er die nächste Note liest. Das Abspielprogramm ist deshalb in <b>Zeitscheiben von genau 64 Prozessortakten</b> zerlegt. Jede Zeitscheibe schickt einen Wert an jeden der beiden DACs und erledigt dann einen kleinen, festen Schritt der Musik. Längere Aufgaben verteilen sich auf mehrere Zeitscheiben. Alle Zweige des Programms sind gleich lang; ungenutzte Zeit wird mit Wartebefehlen gefüllt.
+c01f23bf|Lage und
+9aeacc13|Pegel
+945147c1|Scheibe 1
+8c3bd8e1|+ Lautstärke,
+e9ffcb96|Tabelle
+0d58167b|Scheibe 2
+ffdb97f4|Zeit und Lage
+462ce4f5|setzen
+7a5f26ed|Scheibe 3
+521a037b|Lautstärke
+8152fd4f|schreiben
+e43bb34e|Scheibe 4
+14599a97|Lautstärke einer Rechteckstimme
+61f75ef0|ein neuer Ton braucht insgesamt 13 Zeitscheiben (0,8 ms)
+a6862f7c|L, R: je ein Samplewert, 19 Prozessortakte
+66188e9b|Sample-Ausgabe und Musik teilen sich jede Zeitscheibe. Beispiel: die letzten vier Scheiben eines neuen Tons, seine erste Lautstärke.
+063da448|Liest man über eine 256-Byte-Grenze hinweg, kostet das einen Prozessortakt mehr oder eine Adressrechnung. Beides vermeidet das Programm mit zwei Sätzen von Zeigern. Während der eine benutzt wird, wird der andere für die nächsten 128 Werte vorbereitet. Neue Samples können nur bei einem solchen Wechsel beginnen, alle 8 ms. Derselbe Abstand ist der Takt der Musik (Dokument 2, Abschnitt 5). Spielt auf einer Spur kein Sample, führt ihr Zeiger zu einer Seite Stille, das Zeitverhalten ändert sich also nie.
+9b506f21|Eine Falle im 8253
+08ded0ad|Die erste Testdiskette spielte Samples richtig. Als Musik auf dieselben Karten wie die Samples kam, zeigte eine Aufnahme der echten Karten <b>verstimmte Töne</b>, obwohl das Programm die richtigen Teiler schrieb. Im Emulator stimmte alles.
+96a7eeab|Die aufgenommenen Tonhöhen wurden mit der Liste aller Schreibzugriffe verglichen. Falsch waren nur Töne, bei denen zwischen dem niederen und dem hohen Byte eines Teilers ein Steuerwort an denselben 8253 gegangen war. Es waren die Steuerworte für das Vorzeichen der Samples, und sie galten einem anderen Zähler des Chips. Die gemessenen Frequenzen passen zu der Erklärung, dass das niedere Byte durch den augenblicklichen Stand des laufenden Zählers ersetzt wurde.
+16e7964d|Version 2: falsche Tonhöhe
+96ebcb19|Teiler, unteres Byte
+32f479c8|Vorz., Kanal 0
+6a5b1ee1|Teiler, oberes Byte
+7f05fc37|Steuerworte des Sample-Kanals fallen zwischen die beiden Bytes. Das niedere Byte geht verloren.
+21cf068a|Ab Version 3: richtige Tonhöhe
+c0eb735e|beide Bytes
+9d81c718|Beide Bytes werden erst gesammelt und dann in einer Zeitscheibe im Abstand von 6 Prozessortakten geschrieben.
+0fee52f8|Reihenfolge der Schreibzugriffe auf einen 8253 (die Zeit läuft von links nach rechts).
+043c13e5|<b>Regel für eigene Programme.</b> Zwischen dem niederen und dem hohen Byte eines Teilers darf kein Steuerwort an denselben 8253 gehen, auch nicht für einen anderen Zähler.
+f07f3dba|Mehrere Karten und Stereo
+53e8254c|Eine Karte ist mono. Bei mehreren Karten ist jede mit ihrer eigenen Seite des Verstärkers verbunden. Das ALF-Handbuch (Seite 1-1) gibt dem niedrigsten Slot die linke und dem höchsten die rechte Seite. Bei drei Karten geht die mittlere auf beide Seiten.
+4e152a0e|Übliche Aufteilung der Kanäle für einen Song mit zwei Sample-Spuren und sieben Stimmen.
+c50377f9|Karten
+4db7ac90|Sample-Kanäle
+11b0422a|Rechteck-Kanäle
+a980c5d1|Stereo
+8df0463f|mono
+7cbdc9b4|links, rechts
+a9ed61a5|Samples links und rechts, Stimmen links, Mitte und rechts
+324c932c|Wie das Verfahren entstand
+ad1d9999|Jede Stufe wurde erst berechnet, dann simuliert und erst dann auf dem echten Rechner erprobt:
+79936ddc|Hörtest
+277e2005|Modell der DAC-Kennlinie,
+50151663|Instrumente, mehrere Raten
+d79e3219|Taktzählung
+74dddef8|Programmzeiten von Hand,
+999d73cd|Grenzen für 1 bis 3 DACs
+9c696d3f|Emulator
+71ba656f|ganzer Apple IIe, Protokoll
+febe44f4|aller Zugriffe auf Karten
+26e68d79|echte Hardware
+59bf633a|Testdiskette, Aufnahme
+fc3237fe|am Verstärkerausgang
+806d0364|Vergleich: Tonhöhe und Schreibzugriffe
+4f79f72a|erklärt Abweichungen, führt zu neuen Regeln
+cedd2cef|verbessertes
+92ed7784|Programm
+866ee9ca|Arbeitsweise. Die Aufnahmen der echten Karten waren entscheidend, denn der Emulator kannte das in Abschnitt 6 beschriebene Verhalten nicht.
+d02eadac|Die Prüfungen im Emulator bestätigen auch, dass die Samplewerte durchgehend genau 64 Prozessortakte auseinanderliegen, dass jeder Wert an einem DAC zu einem Sample oder zur Stille gehört und dass kein Teiler von einem Steuerwort unterbrochen wird.
+0e305aa4|<b>Stand der Tests (Dezember 2026).</b> Die Wiedergabe von Samples wurde mit der ersten Testdiskette auf echten Karten in einem Apple IIe bestätigt, dann noch einmal im Kanaltest der zweiten. MP8.MC bis Version 1.7 mit der verbesserten Ansteuerung des 8253 ist auf einem Apple IIe mit 128 KB und drei Karten bestätigt. Ein Testprogramm, das Notenlisten liest, klang dort fast genauso. Die hier beschriebene Fassung mit zwei Sample-DACs und 15.945 Hz ist bisher nur im Emulator geprüft.
+43b1a1e0|Grenzen des Verfahrens
+bd4693fe|Der Prozessor ist voll ausgelastet. Während der Wiedergabe sind kein bewegtes Bild, kein Diskettenzugriff und außer einer Stopptaste keine Tastatureingabe möglich. MP8 zeigt eine Uhr, deren Ziffern in freien Zeitscheiben geschrieben werden.
+c735430a|Das Programm braucht einen 6502 oder 65C02 mit 1 MHz. Ein Beschleuniger muss abgeschaltet sein.
+8237d2d6|Höchste Frequenz 8 kHz. Höchstens zwei Samples gleichzeitig.
+195c7bf4|Samples beginnen auf einem Raster von 8 ms und spielen immer in ihrer aufgenommenen Tonhöhe. Andere Tonhöhen brauchen ein eigenes Sample.
+3f410515|Das Programm, das den Abspielteil erzeugt, ist <code>Source Code/MP8/sample_engine.py</code>. Emulator und Prüfungen liegen in <code>Source Code/Tests/</code>.

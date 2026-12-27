@@ -1,6 +1,6 @@
 ; ---- ProDOS: directories (inserted into menu.s; EINTRAG, ZUSATZ and ORDNAM: disk_prodos.s) ----
 SEITEN_E = 60             ; entries of one page of a long directory
-; Read the directory DIRB from entry SKIP on: directories, ALF songs (type INT) and songs (type BIN, by their first line).
+; Read the directory DIRB from entry SKIP on: directories, ALF songs (type INT) and songs (type BIN, by their header).
 ; The first entry of a subdirectory leads back, the last one of a full list to the following entries.
 LIESDIR LDA #0
        STA DN
@@ -91,63 +91,30 @@ PR11   LDA DI
        AND #3
        BNE PR17           ; ALF song or directory
        JSR OEFFNE         ; keeps PTR
-       LDX #7
+       LDX #8
 PR12   LDA BUF,X
        CMP KENN,X
        BNE PR18
        DEX
        BPL PR12
-       LDX #0             ; go through the lines of the header
-       STX KN             ; 64K
-PR13   JSR ZEILE
-       BCS PR16
-       LDA BUF,X
-       CMP #68            ; D = DATEN: end of the header
-       BEQ PR16
-       CMP #66            ; B = BEDARF=48, 64 or 128
-       BNE PR14
-       LDA BUF+7,X
-       CMP #$34
+       LDY #2
+       LDA BUF+9          ; memory class: 0 = 48K
        BNE PR13
        LDA #$10
-       STA KN
-       BNE PR13
-PR14   CMP #84            ; TI = TITEL=
-       BNE PR13
-       LDA BUF+1,X
-       CMP #73
-       BNE PR13
-       LDY #3
-PR15   LDA BUF+6,X
-       CMP #13
-       BNE PR15A
-       LDA #32
-       DEX
-PR15A  STA TMP            ; bit 7 stays, see GROESS
-       LDA (PTR),Y
-       AND #$80
-       ORA TMP
+       ORA (PTR),Y
        STA (PTR),Y
-       INX
+PR13   INY
+PR15   LDA BUF+KTITEL-3,Y ; title; bit 7 stays, see GROESS
+       ASL A
+       STA TMP
+       LDA (PTR),Y
+       ASL A
+       ROR TMP
+       LDA TMP
+       STA (PTR),Y
        INY
        CPY #24
        BNE PR15
-       BEQ PR13
-PR16
-       LDA BUF+8          ; MC16SONG3: 64K, 4: 128K, 5 and 6: the same, compressed
-       SEC
-       SBC #$33
-       LSR A
-       BCC PR16C
-       LDX #$20
-       STX KN
-PR16C  LSR A
-       LDA KN
-       BCC PR16D
-       ORA #$80
-PR16D  LDY #2
-       ORA (PTR),Y
-       STA (PTR),Y
 PR17   LDA LN             ; the entry stays: move it to the end of those that stay
        INC LN
        CMP DI

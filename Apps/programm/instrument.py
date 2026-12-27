@@ -44,19 +44,19 @@ class InstrumentFenster(QDialog):
         z.addWidget(s.l_art, 1)
         l.addLayout(z)
         s.kurve = Kurve()
-        s.kurve.geaendert.connect(lambda P: s.setze(h=[list(x) for x in P], eigen=True))
+        s.kurve.geaendert.connect(lambda P: s.setze(h=[list(x) for x in P]))
         l.addWidget(s.kurve, 1)
         z = QHBoxLayout()
         s.l_zeit, s.f_zeit = T(QLabel(), "i_zeit"), QComboBox()
         s.f_zeit.addItems([f"{x:g} s" for x in ZEITEN])
         s.f_zeit.activated.connect(lambda _: (setattr(s, "fest", True), s.zeige()))
         s.f_aus = QSpinBox(maximum=4000, singleStep=10, suffix=" ms", keyboardTracking=False)
-        s.f_aus.valueChanged.connect(lambda x: None if s.zeigt else s.setze(aus=x * 1000, eigen=True))
+        s.f_aus.valueChanged.connect(lambda x: None if s.zeigt else s.setze(aus=x * 1000))
         for w in (s.l_zeit, s.f_zeit, 20, T(QLabel(), "i_aus"), s.f_aus):
             z.addSpacing(w) if isinstance(w, int) else z.addWidget(w)
         z.addStretch()
         s.b_orig = K("i_original", s.original)
-        s.b_glatt = K("i_flach", lambda: s.setze(h=[[0, vme.VOLL]], aus=0, eigen=True))
+        s.b_glatt = K("i_flach", lambda: s.setze(h=[[0, vme.VOLL]], aus=0))
         z.addWidget(s.b_glatt)
         z.addWidget(s.b_orig)
         l.addLayout(z)
@@ -110,9 +110,9 @@ class InstrumentFenster(QDialog):
         for w in (s.l_zeit, s.f_zeit):
             w.setVisible(i.s is None)
         s.b_orig.setVisible(i.orig is not None)
-        s.b_orig.setEnabled(i.eigen)
+        s.b_orig.setEnabled(i.orig is not None and (i.h, i.aus) != tuple(i.orig))
         if i.s is None:
-            s.l_art.setText(tr("i_noten", n=zahl) + ("  ·  " + tr("i_importiert") if not i.eigen else "") + ("  ·  " + tr("i_zusatz") if i.x else ""))
+            s.l_art.setText(tr("i_noten", n=zahl) + ("  ·  " + tr("i_zusatz") if i.x else ""))
             if not s.fest:
                 lang = max(i.h[-1][0] * 1.25, 250000)
                 s.f_zeit.setCurrentIndex(next((j for j, x in enumerate(ZEITEN) if x * 1e6 >= lang), len(ZEITEN) - 1))
@@ -122,7 +122,7 @@ class InstrumentFenster(QDialog):
             d = vme.us(len(X) / vme.RATE)
             n = max(1, len(X) // 400)
             form = lambda X: [(min(X[a : a + n]) / vme.PEGEL[255], max(X[a : a + n]) / vme.PEGEL[255]) for a in range(0, len(X), n)]
-            gebacken = vme.pegelwerte(s.e.song.klangdatei(s.q))
+            gebacken = vme.pegelwerte(vme.mw.sample_datei(s.e.song.klangwerte(s.q)))
             welle = (form(X), form(gebacken)) if len(gebacken) != len(X) or gebacken != X else ((), form(X))
             welle = welle if welle[0] else (welle[1], welle[1])
             s.e.fuelle_samples(s.f_sample, i.s)
@@ -143,11 +143,11 @@ class InstrumentFenster(QDialog):
 
     def klassisch(s):
         a = {k: w.value() for k, w in s.a.items()}
-        s.setze(h=vme.adsr(a["a_an"] / 1000, a["a_ab"] / 1000, a["a_halten"] / 100), aus=a["a_aus"] * 1000, eigen=True)
+        s.setze(h=vme.adsr(a["a_an"] / 1000, a["a_ab"] / 1000, a["a_halten"] / 100), aus=a["a_aus"] * 1000)
 
     def original(s):
         h, aus = s.instr().orig
-        s.setze(h=h, aus=aus, eigen=False)
+        s.setze(h=h, aus=aus)
 
     def hoere(s):
         s.e.hoere_instrument(s.q)

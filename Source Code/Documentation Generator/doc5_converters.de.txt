@@ -1,0 +1,287 @@
+5 Konverter und Werkzeuge (Deutsch)
+Konverter und Werkzeuge
+76f5d337|Konverter und Werkzeuge
+14d43923|Aus MIDI-Dateien, Tracker-Modulen und ALF-Songs wird Musik für die MC16, und zurück
+a234ffb5|Mehrere Programme verbinden die Welt von ALF mit verbreiteten Musikformaten. Dieses Dokument zeigt, welches Programm was tut, wie man es bedient und welche Verfahren hinter der Umwandlung stehen. Die Formate beschreiben die Dokumente 1 und 2.
+1eb5b3ed|Überblick
+df462acd|.mid
+0c242628|Modul
+e9ed7047|.mod .s3m .xm .med
+09d7f5df|ALF-Song
+f6893e6f|.alf, .dsk, .po
+6c081740|WAV-Klang
+a800f07b|.wav, 16 Bit
+9c8f13b3|mc16konv.py
+be7f8011|Konverter für MP8
+c1ebd3de|PC, Python 3
+6ee3daab|alfconv.py
+896bc4ec|Archiv, Werkzeug für MC1
+c68021ba|MIDI2ALF.dsk
+97ed9e69|Konverter auf dem Apple
+b221602c|DOS 3.3, BASIC
+b8708c43|mc16werkzeug.py
+b7f9f04e|Disketten und Dateien
+37184ba4|SONG-Datei
+25f72430|mit ihren Samples
+4573fce6|für MP8
+a0675498|M:NAME
+be3f6c1c|MIDI, MP3
+6a8e36b1|SAMPLE-Datei,
+ac9ba7c5|Songs als Text,
+692b271b|Inhalt von Disketten
+a67d0d38|Quellen, Programme und Ergebnisse. Blau: MIDI; orange: Module; violett: ALF-Songs.
+484a3427|Welches Programm für welche Aufgabe?
+f24c741b|Aufgabe
+5d504e18|Programm
+8295c6b7|Song mit Samples aus MIDI, einem Tracker-Modul (MOD, S3M, XM, OctaMED) oder ALF
+e8ba8cbf|ALF-Song für die MC16 aus MIDI; ALF-Songs auf eine Player-Diskette kopieren
+b6458096|ALF-Song für die MC1 aus MIDI; ALF-Songs in MIDI oder MP3; viele Dateien auf einmal
+a9ba04fa|MIDI zu ALF direkt auf dem Apple II
+05054546|Player-Disketten anlegen und verwalten, Songs als Text zeigen, WAV-Dateien in Samples wandeln
+2767e25f|Die PC-Programme brauchen nur Python 3. Hörproben brauchen zusätzlich NumPy, die Ausgabe als MP3 SciPy und FFmpeg. Meldungen und Namen der Optionen sind deutsch.
+bab8e28b|<b>Mit Fenster.</b> VMM Disk Studio im Ordner <code>Apps</code> (macOS, Windows, Linux) bietet dieselben Funktionen mit einer grafischen Oberfläche auf Deutsch und Englisch. Es verwendet die Programme des Ordners <code>PC Tools</code>, die Ergebnisse sind also gleich. Außerdem spielt es zum Vergleich die Originaldatei und bearbeitet Disketten-Abbilder. Eine eigene Anleitung liegt bei.
+bb35d2c8|Schnellstart
+eebb9ce2|python3 mc16werkzeug.py neu MEINE.dsk           neue Player-Diskette, deutsche Texte\npython3 mc16konv.py song.mid --disk MEINE.dsk   MIDI umwandeln und dazulegen\npython3 mc16konv.py song.mod --disk MEINE.dsk   dasselbe für ein Amiga-Modul\npython3 mc16werkzeug.py liste MEINE.dsk         Verzeichnis zeigen
+d44ff947|Kopiere das Abbild auf eine Diskette oder ein Emulator-Laufwerk und boote es. Alle Dateien des Ordners <code>PC Tools</code> müssen zusammenbleiben.
+f2db0134|Der Konverter mc16konv.py
+5d2a0586|Option
+f08cc99e|Bedeutung
+a0d51214|den Song mit seinen Samples auf dieses Disketten-Abbild schreiben
+6106aab9|Ordner für die Song-Datei
+2141d1fc|zusätzlich eine Hörprobe schreiben
+9666ae3a|Titel und Dateiname
+b2921cab|Speicher des Rechners in KB, ohne Angabe 64 (auch für mehr). Beide Fassungen unterscheiden sich nur, wenn der Song nicht in 48 KB passt; der Player wählt dann die richtige (Dokument 4, Abschnitt 2)
+92eca8cd|Zahl der MC16-Karten, für die der Song gemacht wird, 1 bis 3: Töne und Schlagzeug werden auf 3, 6 oder 9 Kanäle verteilt
+1646a365|Beschreibung, die der Player zeigt, bis zu vier Zeilen mit 40 Zeichen. Ohne Angabe kommt sie aus der Datei: Namen der Instrumente (MOD), Texte und Spurnamen (MIDI) oder Titelzeilen (ALF)
+36e32cdf|nur den Teil von Sekunde S bis Sekunde S des Originals umwandeln
+cd751f69|aus einem Disketten-Abbild nur Songs nehmen, deren Name TEXT enthält
+9d9c7f62|MOD: diese Instrumente als Samples spielen
+ade7dba3|MOD: diese Instrumente als Rechtecktöne spielen
+63fb2d5c|nur Rechtecktöne verwenden
+5c504eae|alle Rechtecktöne um N Oktaven verschieben (-3 bis 3)
+565bee6d|MOD: freie Stimmen nie für Zusatzwellen verwenden
+c5064b9a|Module: <code>sample</code> folgt der Lautstärke des Samples, <code>adsr</code> gibt gleichmäßig lauten Samples eine klassische Hüllkurve mit betontem Anfang; <code>auto</code>: <code>sample</code> für MOD, <code>adsr</code> für die anderen Formate
+100e2ad7|MOD: diese Instrumente weglassen
+1ac9a332|MOD und MIDI: diese Kanäle weglassen (MIDI: 1 bis 16, Schlagzeug ist 10)
+15400fe3|nur die ersten N Sekunden umwandeln
+7e968b62|stattdessen das ALF-Format erzeugen: MIDI wird umgewandelt, ALF-Songs werden unverändert kopiert
+85930f48|Alle drei Arten von Quellen werden zuerst in dieselbe Zwischenform gebracht: Zeitlinien für bis zu neun Stimmen und zwei Sample-Spuren. Daraus entstehen Noten und Instrumente, genau wie im VMM Editor (Abschnitt 13), und die letzte Stufe schreibt die Song-Datei.
+51956953|Stimmen, Hüllkurven,
+667fc3a7|Schlagzeug zuordnen
+815311c2|MOD
+b934c49e|Tracker nachgebildet,
+8e806b35|Instrumente untersucht
+2c83c210|Player nachgebildet,
+1aaa7b59|Schlagzeug erkannt
+bf99f5a0|Zeitlinien
+d8bd0a58|bis 9 Stimmen,
+df186b8b|2 Sample-Spuren
+011ba68c|Noten
+00e1c20d|eine Hüllkurve
+7376b4ca|je Instrument
+848e97fb|Song-Datei
+bd6ce6db|Notenlisten, Samples,
+30683da8|an Speicher angepasst
+1c823212|Stufen der Umwandlung.
+2081b2d8|Aus MIDI
+dcf5502a|MIDI-Dateien der Formate 0 und 1 werden angenommen. Der Konverter geht so vor:
+98706038|<b>Noten lesen</b> mit Tempowechseln, Lautstärke, Ausdruck, Tonhöhenbeugung und Haltepedal. Dateien, die das Stück doppelt enthalten (eine alte Microsoft-Regel), werden erkannt, und die Kopie entfällt.
+a8df4aa8|<b>Schlagzeug auf Kanal 10</b> wird zu Samples aus dem mitgelieferten Satz (Tabelle 2). Sie werden auf die beiden Sample-Spuren verteilt (Abschnitt 5).
+fd4a2a37|<b>Andere Noten bekommen Stimmen,</b> bis zu sieben neben zwei Sample-Spuren oder neun ohne Schlagzeug. Sind es zu viele Noten zugleich, haben die höchste und die tiefste Vorrang, denn Melodie und Bass vermisst man am meisten.
+22e65f30|<b>Hüllkurven richten sich nach der Instrumentenfamilie.</b> Klavier und Gitarre setzen sofort ein und klingen aus. Streicher schwellen an und halten. Blechbläser beginnen mit einem kurzen Anstieg.
+cba35039|<b>Stereopositionen</b> werden auf links, Mitte und rechts gerundet, und die Stimmen werden nach Wichtigkeit sortiert.
+195e88ba|Schlagzeugsatz für MIDI- und ALF-Quellen. Andere Schlaginstrumente entfallen und werden gemeldet.
+cdb7ec94|Sample-Datei
+e33e3b9c|Klang
+331e9702|MIDI-Tasten
+317316fa|Gewünschte Seite
+ada00afe|BASSDRUM
+9b50cb48|Bassdrum
+9e801acf|Mitte
+3d390036|SNARE
+ca6dc286|Snare
+7a67e768|links
+256e239d|KLATSCHEN
+d06383b4|Händeklatschen
+b350c4f3|HIHAT
+8d38447b|geschlossene Hi-Hat
+3d2910c6|42, 44; auch Ride-Becken (51, 53, 59) und Shaker (54, 69, 70, 82)
+b4ca7514|rechts
+3949200e|HIHAT OFFEN
+0d5d83c7|offene Hi-Hat
+26885ca1|TOM 1 … TOM 4
+054dedc5|Toms, hoch bis tief
+ce5ee15c|links bis rechts
+8a459fd8|BECKEN
+719d19ec|Becken
+631153a4|Aus Modulen: MOD, S3M, XM und OctaMED
+f6549001|Ein Modul enthält Notenmuster und Samples. MOD-Dateien stammen vom Amiga, S3M-Dateien von Scream Tracker 3 und XM-Dateien von FastTracker 2 auf dem PC, MED-Dateien von OctaMED auf dem Amiga. Alle werden von einem nachgebildeten Tracker gespielt und gehen dann denselben Weg; die Optionen für MOD gelten auch für die anderen Formate. Die Noten sind leicht zu verwenden. Bei den Samples ist eine Entscheidung nötig, weil ein Sample auf der MC16 immer in seiner aufgenommenen Tonhöhe spielt. Eine Melodie aus Samples bräuchte für jede Tonhöhe eine eigene Datei, und der ganze Speicher für Songs fasst weniger als drei Sekunden.
+89f14d38|Tracker Schritt für Schritt nachbilden
+71f1919e|Tonhöhe, Lautstärke, Effekte, Sprünge
+5bf49fb8|jedes Instrument untersuchen
+7730f355|Trommelname oder wenige
+ca1b53e3|Tonhöhen ohne Schleife?
+75e735a9|ja
+67aa281f|nein
+e6bf031d|bleibt Sample
+3f48af03|jede Tonhöhe auf 15.945 Hz,
+f66eb8de|höchstens 12 Paare
+e8c39d6b|wird Rechteckton
+a1d3b2a0|Tonhöhe des Samples finden,
+200d269f|seiner Lautstärke folgen
+2a204b55|Zeitlinien für Spuren und Stimmen
+75760c3b|Umwandlung eines Moduls.
+ebeb61fb|Die Tonhöhe eines Melodieinstruments findet der Konverter durch Autokorrelation: Er sucht die Verschiebung, bei der die Wellenform am besten zu sich selbst passt. Bei einem aufgenommenen Akkord gehört diese Verschiebung zu einem Ton ein bis drei Oktaven unter dem Akkord, den niemand hört. Über die Oktave entscheidet deshalb das Spektrum: Fehlt der gefundene Ton darin, zählt der tiefste deutliche Teilton, und die anderen Teiltöne der nächsten Oktave sind die Akkordtöne. Noten unter 27,5 Hz werden um Oktaven angehoben. Der Lautstärkeverlauf des Samples wird in kurzen Schritten gemessen und mit der Lautstärke aus dem Muster multipliziert. Ein gezupfter Bass klingt so immer noch gezupft, obwohl er jetzt ein Rechteckton ist.
+61431d8a|<b>Zusatzwellen.</b> Ein Rechteckton hat nur ungerade Teiltöne und klingt hohl. Stimmen, die kein Kanal braucht, können eine zweite Welle dazulegen: die anderen Töne eines aufgenommenen Akkords, Quinte und Oktave bei einem Powerchord oder eine leise Oktave bei Klängen mit starkem zweiten Teilton. Sie entfallen nur, wenn der Song sonst nicht in den Speicher passt, oder mit <code>--einfach</code>. Die Melodieinstrumente werden außerdem aneinander angepasst, weil kleine Stimmfehler der Samples bei Rechtecktönen stärker auffallen.
+b16841f9|<b>Samples aus dem Modul.</b> Geräusche und Schlagzeug bleiben Samples. Ihr Speicher wird nach Häufigkeit und Lautstärke verteilt, eine häufige Snare darf also lang sein und ein seltener Effekt kurz. Die unwichtigsten Paare aus Sample und Tonhöhe werden durch eine ähnliche Tonhöhe ersetzt oder weggelassen, und das Programm meldet es.
+05ad847f|Ohne sprechenden Namen wird Schlagzeug an seinem Gebrauch erkannt: fast immer dieselbe Tonhöhe und entweder kurz und tief oder mit viel Rauschen. Das Programm nennt seine Entscheidung für jedes Instrument, zum Beispiel <code>1:Sample, 4:Ton</code>. Liegt ein Klang in der falschen Gruppe, korrigieren das <code>--samples</code> und <code>--toene</code>.
+8eafe394|<b>Mehr Kanäle als Stimmen.</b> S3M-, XM- und MED-Dateien verwenden oft 8 bis 16 Kanäle, neben zwei Sample-Spuren gibt es aber nur sieben Stimmen. Der Konverter verteilt dann einzelne Noten statt ganzer Kanäle, in dieser Reihenfolge: Melodie, Bass, Begleitung, Echos und doppelte Noten. Die Melodie ist der auffälligste hohe Ton, der Bass der tiefste. Ein Echo ist eine Note, die ein anderer Kanal kurz vorher in derselben Tonhöhe und mindestens so laut gespielt hat. Schlagzeug hat eigene Spuren. In wiederholten Mustern bekommt jede Note wieder dieselbe Stimme, deshalb werden sie nur einmal gespeichert. Das Programm meldet, wie viele Noten entfallen und wie viele davon Echos waren.
+a612bee8|<b>Verteilung der Samples.</b> Nur zwei Samples können zugleich klingen. Der Konverter wählt für jeden Schlag die Spur, auf der er am wenigsten stört. Jeder Klang hat eine Stammspur, damit eine Hi-Hat nicht zwischen links und rechts springt; Klänge, die oft zusammentreffen, bekommen verschiedene. Ein Schlag geht nur dann auf die andere Spur, wenn seine eigene noch deutlich klingt und die andere leiser ist. Sind beide belegt, ersetzt der neue Schlag den Klang, der am weitesten ausgeklungen ist; ist er viel schwächer als dieser, entfällt er. Bassdrum und Snare zählen mehr, eine geschlossene Hi-Hat weniger. Die Entscheidung hängt nur davon ab, was gerade klingt, deshalb werden gleiche Takte gleich verteilt und einmal gespeichert. All das geschieht am PC und kostet den Apple II keine Zeit.
+56c039cc|<b>Weniger Karten.</b> Ohne <code>--karten</code> wird ein Song für drei Karten gemacht, und der Player lässt weg, was nicht passt. Mit dieser Option entscheidet der Konverter; das klingt besser und spart Speicher. Eine Karte hat eine Sample-Spur und zwei Stimmen, zwei Karten haben zwei Spuren und vier Stimmen. Beginnen auf der einzigen Spur zwei Trommeln zugleich, gibt es für die häufigsten Paare eine Mischung aus beiden.
+3755b926|<b>Hüllkurven.</b> Manche Samples sind die ganze Zeit gleich laut, und nur ihr Klang zeigt, wo eine Note beginnt. Als Rechtecktöne würden wiederholte Noten zu einer verschmelzen. In S3M-, XM- und MED-Dateien bekommt ein solches Instrument eine klassische Hüllkurve: schneller Anstieg, Abfall innerhalb von etwa 70 ms und ein gehaltener Pegel. Je gleichmäßiger das Sample, desto stärker die Betonung.
+cd536109|<b>Lautstärke der Samples.</b> Der Player kennt keine Lautstärke für Samples. Die Schläge eines Instruments werden bei diesen Dateien deshalb in drei Klassen geteilt: laut, etwa halb so laut (ein zweites, leiseres Sample) und sehr leise (entfällt). Lange Geräusche wie Becken klingen aus und sind nicht lauter als im Modul.
+768823a8|<b>Berechnete Klänge.</b> AdLib-Instrumente in S3M-Dateien werden einfache Rechtecktöne, die halten oder ausklingen. Synthesizer-Klänge in MED-Dateien bestehen aus kurzen Wellenformen und zwei kleinen Programmen, eines für die Lautstärke und eines für Wellenform, Vibrato und Arpeggio. Die Nachbildung führt beide aus, der Rechteckton folgt also ihrer Lautstärke und Tonhöhe.
+72847e88|Eigenschaft
+4fb9d239|Unterstützung
+0a6280e0|Kanäle
+3d54efec|MOD: 4 bis 8; auch andere Kanalzahlen mit üblicher Kennung. S3M: bis 32. XM und MED: so viele, wie die Datei hat, bis 64
+65cc51dc|Instrumente
+d87da849|MOD: 15 oder 31. S3M: bis 99, 8 oder 16 Bit, mono oder stereo (linke Hälfte). XM: bis 128, mit mehreren Samples je Instrument, Lautstärke-Hüllkurve und Ausblendung. MED: bis 63, auch mit Samples für mehrere Oktaven, Halten und Abklingen, Synthesizer- und Mischklängen
+87b60536|Effekte
+ada5ee7c|die üblichen, darunter Arpeggio, Gleiten, Vibrato, Tremolo, Sample-Versatz, Retrigger, Notenverzögerung, Muster-Schleife und Tempo. MED: auch mehrere Befehlsseiten, der Modus mit 5–8 Kanälen und Tempo in Schlägen pro Minute
+34e888be|Dateiversionen
+5b931644|XM: 1.02 bis 1.04. MED (auch <code>.8med</code>): Module mit der Kennung MMD0 bis MMD3 (OctaMED und MED Soundstudio); bei Dateien mit mehreren Songs der erste
+0252c5eb|Nicht unterstützt
+c2e192e2|IT-Dateien, gepackte Module, die Variante FLT8, die ältesten MED-Dateien (Kennung MED statt MMD), MIDI-Instrumente und rückwärts gespielte Samples in MED-Dateien, Vibrato des Instruments und Hüllkurven für die Stereoposition in XM-Dateien
+d7d1e4cc|Aus ALF-Songs
+95faedb8|Nur zum Abspielen ist keine Umwandlung nötig, weil der Player AMP ALF-Songs direkt spielt. Sie lohnt sich, wenn ein Song Schlagzeug nachahmt, und das tun viele. Der originale Player wird nachgebildet, und die Parts werden nach Trommelklängen durchsucht. Typisch sind Rauschschläge und kurze, tiefe Töne, die schnell abklingen. Sie werden zu Samples, die anderen Parts behalten ihre genauen Hüllkurven.
+482a12f3|python3 mc16konv.py songs.1.po --song toccata --disk MEINE.dsk        mit Samples\npython3 mc16konv.py songs.1.po --song toccata --alf --disk MEINE.dsk  unverändert
+3097b588|Die zweite Form kopiert einen Song ohne jede Änderung, zum Beispiel von einem ProDOS-Abbild auf eine DOS-3.3-Diskette.
+c56577aa|Anpassen an den Speicher
+eef28862|Songdaten und Samples teilen sich bei 48 KB 124 Seiten zu 256 Bytes (31 KB) und ab 64 KB 177 Seiten (44 KB). Die Songdaten sind klein, weil eine Note nur zwei Bytes braucht und der Player die Hüllkurven berechnet. Der meiste Platz gehört den Samples. Passt ein Song nicht, versucht der Konverter diese Mittel der Reihe nach und hört beim ersten Erfolg auf:
+c2ca7ac6|Die Samples schrittweise kürzen und die unwichtigsten weglassen.
+c528c2d5|Die Zusatzwellen weglassen.
+d0796e68|Das Ende des Songs abschneiden.
+e799ccea|Gleiche Abschnitte werden in jedem Fall nur einmal gespeichert. Der Konverter versucht für jede Stimme mehrere Abschnittslängen, bei MOD-Dateien 64, 32 und 16 Zeilen, bei MIDI 1, 2, 4 und 8 Takte, und nimmt die, die am wenigsten Speicher braucht.
+b278e1e1|Umgewandelte Songs für 64 KB. Alle sind vollständig.
+93df419f|Song
+2713d02b|Songdaten
+d62f6eeb|Samples
+2cad992e|Datei
+22de6e36|Ode to Joy (Beispiel, MIDI, 60 s)
+5434241b|13 Seiten
+925b2d9c|73 Seiten
+668a7cc5|18.103 Bytes
+d4b17d77|Sternenflug (Beispiel, MOD, 77 s)
+a07b0008|17 Seiten
+51412020|5.396 Bytes
+5c9e3d28|Modul mit 4 Kanälen, 192 s
+16112366|33 Seiten
+1ed37e85|48 Seiten
+12ff61e6|15.580 Bytes
+74752499|Modul mit 8 Kanälen, 185 s
+2d3c30e2|40 Seiten
+9b56138c|64 Seiten
+b96a48eb|20.255 Bytes
+c990a962|Modul mit 16 Kanälen, 269 s; Samples gekürzt
+79ca2a64|111 Seiten
+ed10472e|34.037 Bytes
+84ed8272|Der Konverter meldet das Ergebnis, zum Beispiel <code>Speicher 34 von 177 Seiten, laeuft ab 48K</code>. Eine Zeile mit <code>gekuerzt</code> bedeutet, dass etwas gekürzt wurde. <code>Text:</code> zeigt die Beschreibung.
+2c9fff48|Das Werkzeug mc16werkzeug.py
+4177d348|Befehl
+33d8746b|Funktion
+c017cc8f|startfähige Diskette mit DOS 3.3, Startmenü und diesen Playern anlegen (ohne Namen: beide), ohne Songs; <code>en</code>: mit englischen Texten; <code>ohne-dos</code>: der erste Player startet ohne DOS
+1e3096b3|die aktuelle Fassung dieser Player auf eine Diskette bringen, die anderen entfernen und das Startmenü anpassen; ohne Namen: die Player, die ihre Songs brauchen
+f17038b6|dasselbe mit ProDOS; die Zahl der Blöcke ist wahlfrei (1600 = 800 KB). Auch <code>.hdv</code>
+5d4e397f|Diskette nur für Songs, ohne Player und Startmenü, als DOS-3.3- oder ProDOS-Diskette für das zweite Laufwerk; 528 freie Sektoren oder 1593 freie Blöcke
+6271a1bb|Player und Startmenü entfernen; <code>player</code> mit Namen bringt sie zurück
+e6bb3b0c|ProDOS: Ordner anlegen
+710e1fd2|ProDOS: Datei oder Ordner in einen anderen Ordner verschieben, ohne DIRECTORY ins Hauptverzeichnis
+e624471a|alle Songs einer anderen Diskette dazulegen. Beide dürfen DOS-3.3- oder ProDOS-Disketten sein; ein Ordner geht nur bei ProDOS
+16e75d14|eine Diskette ohne DOS in eine mit DOS 3.3 und Startmenü umwandeln
+5cc58894|Verzeichnis und freien Platz zeigen
+aa73f19e|Datei von der Diskette holen
+40274977|Datei auf die Diskette schreiben, eine gleichnamige wird ersetzt
+498439f4|Datei löschen
+460fd4a4|Notenlisten eines Songs als lesbaren Text zeigen (Dokument 2, Abschnitt 4)
+9e2a8e98|WAV-Datei in ein Sample wandeln
+ac8f6d79|Sample in eine WAV-Datei wandeln
+6894495b|DOS 3.3 und ProDOS gehören Apple. Das Programm nimmt sie von den Disketten <code>ALFMP8.dsk</code> und <code>MP8.po</code>, die es im eigenen Ordner und in <code>Binaries</code> sucht.
+c3662b11|<b>ProDOS-Volumes</b> (<code>.po</code>, <code>.hdv</code>, <code>.2mg</code>) gehen mit <code>liste</code>, <code>hole</code>, <code>setze</code> und <code>loesche</code> und mit <code>--disk</code> des Konverters. Songs haben dieselben Namen wie auf einer DOS-3.3-Diskette, wenn nötig mit dem Ordner davor, zum Beispiel <code>ALF/M:SAINTS</code>. In einen Ordner schreibt der Konverter mit <code>--in-ordner NAME</code>. Namen von ALF-Songs werden auf 15 Zeichen gekürzt.
+6e70e11c|Eigene Schlagzeugklänge für MIDI-Dateien wandelst du mit <code>sample</code> um und ersetzt damit Dateien in <code>PC Tools/Samples</code>, zum Beispiel <code>SNARE.bin</code>. Alle danach umgewandelten Songs enthalten den neuen Klang. Der Befehl <code>wav</code> macht aus einer solchen Datei wieder eine WAV-Datei, um zu hören, wie der Klang auf der Karte sein wird.
+3d8d3104|ALF-Songs, MIDI und MP3: alfconv.py
+bae79812|Dieses ältere Werkzeug arbeitet in beide Richtungen mit dem originalen ALF-Format und unterstützt beide Karten.
+df0521b0|python3 alfconv.py liste songs.1.po                      Songs einer Diskette zeigen\npython3 alfconv.py nach-midi songs.1.po -o midi --mp3    ALF zu MIDI, mit MP3\npython3 alfconv.py nach-alf song.mid --karte mc1 -o alf  MIDI zu ALF für die MC1\npython3 alfconv.py nach-mp3 song.alf --karte mc16        Klang der Karte als MP3
+ec3f9202|Die Option <code>--karte</code> wählt die Karte: <code>mc1</code>, <code>mc16</code> oder <code>beide</code>.
+4371e915|<b>ALF zu MIDI.</b> Der originale Player wird in Schritten von einer Zeitperiode nachgebildet. Aus Lautstärkeverläufen werden Expression-Controller, aus Vierteltönen Tonhöhenbeugungen. Schlagzeug wird an Rauschen, Tonhöhe und Abklingen erkannt und kommt auf Kanal 10.
+fd970d46|<b>MIDI zu ALF.</b> Noten werden Parts zugeteilt, Hüllkurven richten sich nach dem Instrument. Schlagzeug wird nachgeahmt: auf der MC1 mit Rauschen und Tönen, auf der MC16 nur mit Tönen. Snare, Hi-Hat und Becken fehlen deshalb auf der MC16. Wiederholte Stellen werden zu Unterprogrammen.
+15d15be8|<b>Nachbildung der Karten.</b> Die MP3-Ausgabe bildet die Soundchips der MC1 oder MC16 nach. Raum und Klangregler einer echten Anlage sind nicht enthalten.
+f6d1ab96|Umwandeln auf dem Apple II: MIDI2ALF
+dcdf457d|Die Diskette <code>MIDI2ALF.dsk</code> wandelt MIDI-Dateien ohne PC um. Es ist ein Programm in Applesoft BASIC mit einem schnellen Teil in Maschinensprache und läuft unter DOS 3.3.
+0543a9bf|Aus Gründen des Urheberrechts enthält die veröffentlichte Diskette kein DOS 3.3. Boote zuerst deine eigene DOS-3.3-Diskette, lege dann <code>MIDI2ALF.dsk</code> ein und gib <code>RUN HELLO</code> ein. Eine startfähige Diskette mit eigenen MIDI-Dateien entsteht am PC, mit dem DOS von einer deiner Disketten:
+4c056c15|python3 diskette.py MEINMIDI.dsk song1.mid song2.mid --dos MEIN_DOS33.dsk
+dcb67730|Wert
+5beec5f0|Rechner
+6295e2ec|Apple II+ mit 48 KB oder IIe mit 64 oder 128 KB
+14c6c425|Ergebnis
+5ee59ec1|ALF-Song <code>M:NAME</code> für die MC1 oder MC16
+57f28b54|Größe
+1a14c38a|bis 2.121 Noten, mit 128 KB bis 4.700
+19e91dd3|Eingabe
+cd3a188a|MIDI-Dateien der Formate 0 oder 1 als DOS-Dateien vom Typ B, höchstens 65.000 Bytes
+915f6519|Das Programm fragt nach Karte, Schlagzeug, Laufwerken, Datei und Songnamen und zeigt bei der Umwandlung den Fortschritt. Es ist einfacher als die PC-Fassung: Tempowechsel werden gemittelt, es gibt keine Vierteltöne und keine Unterprogramme, und Hüllkurven hängen nur von der Instrumentengruppe ab. Songs mit Samples kann es nicht erzeugen und MOD-Dateien nicht lesen, weil der Speicher des Apple II dafür zu klein ist. AMP spielt seine ALF-Songs direkt.
+fe9f1af4|Englische Diskette mit Menü: ALFMUSIC.dsk und ALFMP8.dsk
+cb657850|Diese Diskette vereint MIDI2ALF und die Player AMP und MP8.MC, alles mit englischen Texten. Ein Menü startet die Programme und zeigt eine Beschreibung. Vier kurze MIDI-Dateien und drei Songs für den Player sind enthalten. Das Menü erscheint nach dem Booten oder nach <code>RUN HELLO</code>, wenn die Diskette kein DOS hat. <code>ALFMP8.dsk</code> hat denselben Inhalt und enthält DOS 3.3, ist also startfähig. Dieser Befehl erzeugt eine solche Diskette mit deinem eigenen DOS:
+8a901e4a|python3 build_dos_disk.py ALFMUSIC.dsk --dos MEIN_DOS33.dsk
+b8a17535|Wie die Ergebnisse geprüft wurden
+784dd132|Prüfung
+52b76876|Nachgebildeter Tracker verglichen mit dem Referenzprogramm libopenmpt, 11 Module
+0725e7da|9 mit einer spektralen Ähnlichkeit von 0,96 bis 0,999; 2 weichen hörbar ab (0,63 und 0,78)
+081fdd24|Derselbe Vergleich für 5 S3M-Dateien, das leicht andere Tempo des Referenzprogramms berichtigt
+83a457f6|spektrale Ähnlichkeit 0,97 bis 0,996
+acfb16b5|XM-Dateien verglichen mit libopenmpt: 15 Musikstücke mit 4 bis 24 Kanälen
+f056b75d|spektrale Ähnlichkeit 0,95 bis 0,997
+c06c645a|MED-Dateien verglichen mit der Player-Bibliothek libxmp: 9 Musikstücke, MMD0, MMD1 und MMD3, eines mit Synthesizer-Klängen
+8e6bc960|spektrale Ähnlichkeit 0,987 bis 1,0
+366e0f83|Die Effekte von MED-Dateien einzeln, 36 kurze Testdateien, verglichen mit libxmp
+ddbf17e5|Tonhöhe und Lautstärke nehmen denselben Verlauf
+8f233e53|Song-Dateien ausgepackt vom PC-Programm und von MP8.MC im Emulator
+c40d7411|identisch mit dem Original
+a7d8305d|Umgewandelte Songs, gespielt von MP8.MC 2.1 im Emulator
+339f7332|alle Töne, Hüllkurven und Samples wie vorhergesagt
+2b247b41|Song-Datei vom VMM Editor gelesen und wieder exportiert
+ee58e160|dieselben Töne, Samples und Hüllkurven
+a76d7cc4|Nachgebildeter Player für ALF-Songs
+fb4ece01|30 Songs innerhalb von 39 ms zum Originalprogramm
+12c604bd|<b>Stand der Tests (Dezember 2026).</b> Diese Prüfungen geschahen in Nachbildungen und im Emulator. Im früheren Format spielten umgewandelte Songs auch auf einem echten Apple IIe mit 128 KB und drei MC16-Karten richtig; Songs mit Notenlisten klangen dort mit Testdisketten fast genauso. Das jetzige Format mit zwei Sample-DACs ist nur im Emulator geprüft. MED-Dateien liefen bisher nur im Emulator.
+0d176efb|Dateien im Repository
+31780935|Inhalt
+0d1d28d6|Konverter und Werkzeuge mit den Schlagzeug-Samples, sofort benutzbar
+2c7f5432|Disketten-Abbilder und MIDI-Dateien, von allen anderen Programmen verwendet
+6622bbc4|VMM Disk Studio, derselbe Konverter mit Fenster, und VMM Editor (Abschnitt 13)
+044595e5|Konverter für den Apple II (Abschnitt 10)
+36390a19|englische Diskette mit Menü, Konverter und Player (Abschnitt 10); <code>ALFMP8.dsk</code>: dasselbe mit DOS 3.3
+7c5adcd8|eine MIDI-Datei, ein Modul und ein ALF-Song zum Ausprobieren
+0e80a821|Quellen des Konverters für den Apple II und <code>diskette.py</code>
+0378826e|Menü, Beschreibung und Bauprogramm von <code>ALFMUSIC.dsk</code>
+abbb2857|Demo-Songs als Dateien des VMM Editors, Programme für die Beispiele
+205da343|Programm, das die Schlagzeug-Samples erzeugt
+9ee00f87|Vergleich mit libopenmpt, Prüfungen im Emulator
+f1d8b9ab|Der VMM Editor und Dateien .VME
+431264b5|Der VMM Editor im Ordner <code>Apps</code> zeigt einen Song als Noten. Der Konverter bildet zuerst für jede Stimme Zeitlinien aus Tönen und Lautstärken, unabhängig vom Speicher (Abschnitt 7). An dieser Stelle übernimmt sie der Editor, deshalb sind noch alle Noten und Hüllkurven da. <code>PC Tools/vme.py</code> macht daraus Noten und zurück. Der Import kürzt nichts: Samples haben ihre volle Länge, und alle Zusatzstimmen sind da. Erst der Export passt den Song an den Speicher von 48 oder 64 KB an. Der Konverter verwendet dieselben Funktionen, beide liefern also dasselbe Ergebnis (Abschnitt 7).
+6543a616|<b>Instrumente.</b> Jedes Instrument hat eine Hüllkurve. Aus einer importierten Quelle wird ein Instrument; haben manche ihrer Noten einen deutlich anderen Verlauf, bekommen sie eigene Instrumente (B, C, D). Zusatzstimmen sind mit + gekennzeichnet. Der Import glättet die Hüllkurve: Er nimmt den Median aller Noten, lässt die Kurve einmal steigen und einmal fallen und behält möglichst höchstens fünf Eckpunkte. Schwebungen und Tremolo eines Samples verschwinden, weil sie als Rechtecktöne unruhig klingen und viel Speicher brauchen. Eine Note enthält dann nur ihr Instrument und ihre Lautstärke.
+80c0a80e|<b>Lautstärke.</b> Hüllkurven und Lautstärkekurven sind linear in der Amplitude. Der Editor multipliziert die Hüllkurve des Instruments, die Lautstärke der Note und die Lautstärkekurve der Stimme und macht erst aus dem Ergebnis die fast logarithmischen Stufen der Karte. Änderungen unter 1 dB innerhalb einer Note entfallen. Die Hüllkurve eines Samples rechnet der Export in die Wellenform ein, der Apple II hat damit nichts zu tun, und jedes Sample wird einmal gespeichert. Sample-Spuren haben keine Lautstärkekurve, weil der Player keine Lautstärke für Samples kennt; eine leisere Fassung ist eine Kopie des Instruments mit niedrigerer Hüllkurve.
+75d7da72|Eine Datei <code>.VME</code> ist ein ZIP-Archiv mit <code>song.json</code> und den Samples als WAV-Dateien mit 16 Bit. Zeiten sind Mikrosekunden ab Beginn des Songs.
+2d807980|Inhalt einer Datei .VME.
+9b4c2417|Eintrag in song.json
+5f34ecc6|Version des Formats, 5; Versionen ab 3 (VMM Editor 1.2) sind lesbar, frühere nicht. Aus ihren drei Sample-Spuren werden zwei, und ihre Samples werden auf die neue Rate umgerechnet; ein neuer Import der Originaldatei klingt besser
+b743fc3f|Titel und bis zu vier Zeilen Beschreibung
+eecb478c|Zahl der Karten
+c0dcd337|Seite (L, M, R) jeder Stimme, die wichtigste zuerst, und jeder Sample-Spur
+e2aa9307|Länge des Songs
+c1d6ce28|Stellen, an denen der Song in Abschnitte geteilt werden darf, in mehreren Varianten; Raster des Originals
+7920d701|Nummer, Name, Farbe, Hüllkurve als [Zeit, 0 bis 1000], Ausklang am Ende, Sample oder null, Zusatzstimme, Hüllkurve beim Import
+3aadf6a2|Lautstärkekurven: Stimme, Punkte als [Zeit, 0 bis 1500], 1000 = unverändert
+19b170b2|Noten: Stimme, Beginn, Länge, Instrument, Lautstärke, Töne als [Zeit, Teiler]; die Zeiten zählen ab Beginn der Note
+124f6ed9|Namen der Samples in der Reihenfolge der WAV-Dateien; Schläge: Spur, Beginn, Instrument
+47385448|<b>Songs für MP8.MC lesen.</b> Die Song-Datei enthält Noten, Instrumente und Samples, der Editor kann also damit weiterarbeiten. Es fehlen Namen, Takte, Lautstärkekurven und die ursprüngliche Länge gekürzter Samples. Hebe für die weitere Arbeit die Datei <code>.VME</code> auf.

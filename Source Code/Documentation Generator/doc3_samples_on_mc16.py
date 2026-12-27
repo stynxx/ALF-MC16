@@ -107,7 +107,7 @@ d.p(
 )
 d.h2("The idea: a timer that does not count")
 d.p(
-    "In normal use the timer oscillates and the loudness changes slowly. For samples the roles are reversed: <b>the timer output stands still, and the loudness changes 13,790 times per second</b>. The timer then only decides the sign."
+    "In normal use the timer oscillates and the loudness changes slowly. For samples the roles are reversed: <b>the timer output stands still, and the loudness changes 15,945 times per second</b>. The timer then only decides the sign."
 )
 d.p(
     "The 8253 makes this possible because of the way it starts. A control word sets the output to a defined level at once, but counting begins only when a divisor has been written. Without a divisor, the output remains where it is:"
@@ -195,45 +195,38 @@ g.line([(a, 152), (a, 158), (b, 158), (b, 152)])
 g.text((a + b) / 2, 172, "3.9 µs", 11, "middle", SUB)
 d.fig(
     g,
-    "Work for one sample value. For three DACs this sequence runs three times in a row, so the three channels are offset by 18.6 µs each, which is inaudible.",
+    "Work for one sample value. For two DACs this sequence runs twice in a row, so the second channel is 18.6 µs later, which is inaudible.",
 )
 d.p(
-    "For about four microseconds after each change of sign the new magnitude still has the old sign. Signs change near the zero line, where the magnitude is small, so the error is short and weak. The DAC holds every value until the next one arrives. The output is therefore a staircase, and the card has no filter to smooth it. Image frequencies above 6.9 kHz remain and give the sound a slightly bright, rough character. An amplifier with a treble control can soften them."
+    "For about four microseconds after each change of sign the new magnitude still has the old sign. Signs change near the zero line, where the magnitude is small, so the error is short and weak. The DAC holds every value until the next one arrives. The output is therefore a staircase, and the card has no filter to smooth it. Image frequencies above 8 kHz remain and give the sound a slightly bright, rough character. An amplifier with a treble control can soften them."
 )
 d.h2("Samples and music at the same time")
 d.p(
-    "The processor must not miss a sample period, not even while it reads the next note. The playback program is therefore cut into <b>time slots of exactly 74 cycles</b>. Every slot sends one value to each of the three DACs and then performs one small, fixed step of the music. Longer tasks are spread over several slots. All branches of the program have the same length; unused time is filled with waiting instructions."
+    "The processor must not miss a sample period, not even while it reads the next note. The playback program is therefore cut into <b>time slots of exactly 64 cycles</b>. Every slot sends one value to each of the two DACs and then performs one small, fixed step of the music. Longer tasks are spread over several slots. All branches of the program have the same length; unused time is filled with waiting instructions."
 )
 g = Svg(640, 184)
-steps = [
-    ("read event code", "T"),
-    ("read value,", "write register"),
-    ("advance", "position"),
-    ("read event code", "…"),
-]
 for i in range(4):
     x = 14 + 154 * i
-    g.box(x, 34, 24, 46, "L", T3)
-    g.box(x + 24, 34, 24, 46, "M", T3)
-    g.box(x + 48, 34, 24, 46, "R", T3)
+    g.box(x, 34, 30, 46, "L", T3)
+    g.box(x + 30, 34, 30, 46, "R", T3)
     g.box(
-        x + 72,
+        x + 60,
         34,
-        78,
+        90,
         46,
-        [("read code"), ("read value, write"), ("next position"), ("read code")][i],
+        [["position and", "level"], ["add loudness,", "look up volume"], ["set time and", "position"], ["write volume", "to the voice"]][i],
         T2,
         size=10,
         bold=False,
     )
     g.text(x + 75, 24, f"slot {i+1}", 11, "middle", SUB)
-g.arrow((14 + 154 + 111, 80), (14 + 154 + 111, 108))
-g.box(180, 110, 190, 36, "loudness of a square-wave voice", T1, size=11.5, bold=False)
-g.text(395, 132, "one register write takes three slots (0.22 ms)", 11.5, color=SUB)
-g.text(14, 172, "L, M, R: one sample value each, 19 cycles", 11.5, color=SUB)
-d.fig(g, "Sample output and music data share every time slot.")
+g.arrow((14 + 462 + 111, 80), (14 + 462 + 111, 108))
+g.box(436, 110, 190, 36, "loudness of a square-wave voice", T1, size=11.5, bold=False)
+g.text(14, 132, "a new tone takes 13 slots (0.8 ms) in total", 11.5, color=SUB)
+g.text(14, 172, "L, R: one sample value each, 19 cycles", 11.5, color=SUB)
+d.fig(g, "Sample output and music share every time slot. Example: the last four slots of a new tone, its first volume.")
 d.p(
-    "Reading memory across a 256-byte boundary would take one extra cycle or need an address calculation. The program avoids both with two sets of pointers. While one set is in use, the other is prepared for the next 128 values. New samples can start only at such a change, every 9.3 ms. When no sample plays on a track, its pointer leads to a page of silence, so the timing never varies."
+    "Reading memory across a 256-byte boundary would take one extra cycle or need an address calculation. The program avoids both with two sets of pointers. While one set is in use, the other is prepared for the next 128 values. New samples can start only at such a change, every 8 ms. The same interval is the clock of the music (Document 2, section 5). When no sample plays on a track, its pointer leads to a page of silence, so the timing never varies."
 )
 d.h2("A pitfall in the 8253")
 d.p(
@@ -288,8 +281,8 @@ d.p(
 )
 d.table(
     ["Cards", "Sample channels", "Square-wave channels", "Stereo"],
-    [["1", "1", "2", "mono"], ["2", "2", "4", "left, right"], ["3", "3", "6", "left, middle, right"]],
-    "Typical division of the channels for a song with three sample tracks and six voices.",
+    [["1", "1", "2", "mono"], ["2", "2", "4", "left, right"], ["3", "2", "7", "samples left and right, voices left, middle and right"]],
+    "Typical division of the channels for a song with two sample tracks and seven voices.",
     widths=[14, 24, 30, 32],
 )
 d.h2("How the method was developed")
@@ -323,17 +316,17 @@ d.fig(
     "Working method. The recordings of the real cards were essential, because the emulator did not know the behaviour described in section 6.",
 )
 d.p(
-    "The emulator checks also confirm that the spacing of the sample values is exactly 74 cycles throughout, that every value sent to a DAC belongs to a sample or to silence, and that no divisor is interrupted by a control word."
+    "The emulator checks also confirm that the spacing of the sample values is exactly 64 cycles throughout, that every value sent to a DAC belongs to a sample or to silence, and that no divisor is interrupted by a control word."
 )
 d.note(
-    "<b>State of testing (December 2026).</b> Sample playback was confirmed on real cards in an Apple IIe with the first test disk, and again in the channel test of the second. The current player MP8 with the corrected handling of the 8253 has been confirmed on an Apple IIe with 128 KB and three cards."
+    "<b>State of testing (December 2026).</b> Sample playback was confirmed on real cards in an Apple IIe with the first test disk, and again in the channel test of the second. MP8.MC up to version 1.7, with the corrected handling of the 8253, has been confirmed on an Apple IIe with 128 KB and three cards. A test program that reads note lists sounded nearly the same there. The version described here, with two sample DACs and 15,945 Hz, has so far been checked only in the emulator."
 )
 d.h2("Limits of the method")
 d.ul(
     "The processor is fully occupied. No moving picture, no disk access and no keyboard input other than a stop key are possible during playback. MP8 shows a clock, whose digits are written in time slots that were free.",
     "The program needs a 6502 or 65C02 at 1 MHz. An accelerator must be switched off.",
-    "Highest frequency 6.9 kHz with three sample DACs.",
-    "Samples start on a grid of 9.3 ms and always play at their recorded pitch. Other pitches need their own sample.",
+    "Highest frequency 8 kHz. At most two samples at the same time.",
+    "Samples start on a grid of 8 ms and always play at their recorded pitch. Other pitches need their own sample.",
 )
 
 d.p(

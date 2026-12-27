@@ -12,9 +12,8 @@ import prodisk
 import texte
 from mc16werkzeug import Fehler
 
-ARTEN = (("SONG ", "song"), ("SONG48 ", "song"), ("SONG128 ", "song"), ("M:", "alf"), ("SAMPLE ", "sample"), ("TEST ", "test"), ("BILD ", "bild"))
+ARTEN = (("SONG ", "song"), ("SONG48 ", "song"), ("M:", "alf"), ("BILD ", "bild"))
 SYSTEM = ("HELLO", *mw.SPIELER, mw.ALT, "INTRO", "INTRO DATA")  # start menu, players, title of the demo disks
-SEITEN48 = 122  # player of the demo disk "Sternenflug 48K"
 
 
 class Datei:
@@ -122,34 +121,21 @@ class Disk:
             return s.D.inhalt(e)
         return s.D.roh(e)
 
-    def braucht(s, name):
-        """names of the samples that a song needs from the disk; a compressed song has its own"""
-        try:
-            f = s.lies(name)
-            return [] if mw.gepackt(f) else mw.song_lesen(f)["samples"]
-        except (Fehler, ValueError, IndexError, KeyError, struct.error):
-            return []
-
-    def bedarf(s, ohne=()):
-        n = set()
+    def alte_songs(s):
+        """names of the songs in an earlier format, which the present player does not know"""
+        N = []
         for f in s.dateien():
-            if f.art in ("song", "test") and f.name not in ohne:
-                n |= set(s.braucht(f.name))
-        return n
+            if f.art == "song":
+                try:
+                    if not mw.ist_song(s.lies(f.name)):
+                        N.append(f.name)
+                except (Fehler, IndexError, struct.error):
+                    N.append(f.name)
+        return N
 
-    def ueberfluessig(s, namen):
-        """samples of these songs that nothing needs any more when the songs are gone (ready-made mixtures included)"""
-        weg = set()
-        for n in namen:
-            weg |= set(s.braucht(n))
-        bleibt = s.bedarf(namen)
-        da = {f.titel for f in s.dateien() if f.art == "sample"}
-        weg = (weg & da) - bleibt
-        weg |= {x for x in da - bleibt if "+" in x and set(x.split("+")) & weg}
-        return sorted("SAMPLE " + x for x in weg if "SAMPLE " + x not in namen)
-
-    def kann_gepackt(s):
-        return mw.kann_gepackt(s.D)
+    def alter_player(s):
+        """is there a player that does not know the present song format?"""
+        return mw.alter_player(s.D)
 
     def version(s):
         """names and versions of the players as text, "" if unknown"""
@@ -181,8 +167,6 @@ class Disk:
             return "anders"  # demo disks and the one with MIDI2ALF keep their players
         if s.mit_dos():
             return "alt"
-        if b"\xa9\x3c\xc9\x40\xd0" in bytes(s.D.d[:256]):
-            return "48"
         # an earlier MP8 or Player 8; disks with a title picture have their own version
         t = bytes(b & 127 for b in b"".join(P.values()))
         if re.search(rb"ALF MC16 PLAYER 8|(MP8|MP8\.MC|AMP) V", t) and not s.hat_bild():
@@ -254,102 +238,45 @@ class Disk:
         with s.aenderung():
             s.D.d[:] = mw.zu_dos(s.D, sprache).d
 
-    def lege_ab(s, song, daten, samples, packen=False):
-        """song: name on the disk; daten: content of the file; samples {name: content}; packen: all in one file"""
+    def lege_ab(s, song, daten):
+        """song: name on the disk; daten: content of the file"""
         with s.aenderung(True):
-            if packen and not song.startswith("M:"):
-                if song in (f.name for f in s.dateien()):
-                    for n in s.ueberfluessig([song]):
-                        s.D.loesche(n)
-                return s._schreibe({song: (mw.packe_datei(daten, samples), 4)}, song, mw.SCHRITT_GEPACKT)
-            weg = s.ueberfluessig([song]) if song in (f.name for f in s.dateien()) else []
-            for n in weg:  # samples of the song that is replaced
-                if n[7:] not in samples:
-                    s.D.loesche(n)
-            if song.startswith("M:"):
-                return s._schreibe({song: (daten, 1)}, song)
-            daten, samples = s._eindeutig(song, daten, samples)
-            return s._schreibe({song: (daten, 4), **{"SAMPLE " + n: (b, 4) for n, b in samples.items()}}, song)
+            alt = next((f.sektoren for f in s.dateien() if f.name == song), 0)
+            n = -(-len(daten) // 256)
+            noetig, frei = n + -(-n // 122), s.frei() + alt
+            if noetig > frei:
+                raise Fehler(texte.tr("voll", noetig=noetig, frei=frei))
+            alf = song.startswith("M:")
+            s.D.schreibe(song, daten, 1 if alf else 4, None if alf else mw.SCHRITT)
 
-    def _schreibe(s, F, song, schritt=mw.SCHRITT):
-        da = {f.name: f for f in s.dateien()}
-        noetig = sum(-(-len(b) // 256) + -(-(-(-len(b) // 256)) // 122) for b, _ in F.values())
-        frei = s.frei() + sum(da[n].sektoren for n in F if n in da)
-        if noetig > frei:
-            raise Fehler(texte.tr("voll", noetig=noetig, frei=frei))
-        for n, (b, t) in F.items():
-            s.D.schreibe(n, b, t, schritt if t == 4 else None)
-
-    def _eindeutig(s, song, daten, samples):
-        """MOD samples are called after the first three letters of the module (6BE01 ...). When another song on the disk already
-        uses such a name for a different sound, the new song gets other names of the same length."""
-        da = {f.titel: f.name for f in s.dateien() if f.art == "sample"}
-        fremd = s.bedarf([song])
-        streit = [n for n in samples if n in da and n in fremd and s.lies(da[n]) != samples[n]]
-        if not streit:
-            return daten, samples
-        if not all(re.fullmatch(r"...\d\d", n) for n in samples):
-            raise Fehler(texte.tr("streit", namen=", ".join(streit)))
-        for z in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789":
-            um = {n: n[:2] + z + n[3:] for n in samples}
-            if not any(x in da for x in um.values()):
-                e = daten.index(b"\rDATEN\r")
-                k = daten[:e]
-                for a, b in um.items():
-                    k = k.replace(b"\rSAMPLE=" + a.encode(), b"\rSAMPLE=" + b.encode())
-                return k + daten[e:], {um[n]: b for n, b in samples.items()}
-        raise Fehler(texte.tr("streit", namen=", ".join(streit)))
-
-    def lade(s, pfad, packen=True, darf=lambda name: True):
-        """Put a file of this computer on the disk as it is: a song or sample for MP8, or an ALF song. darf(name) is asked before
+    def lade(s, pfad, darf=lambda name: True):
+        """Put a file of this computer on the disk as it is: a song for MP8.MC or an ALF song. darf(name) is asked before
         a file is replaced. Returns the name on the disk, None if it was not allowed"""
         import mc16konv
+        import mp8song
 
         with open(pfad, "rb") as f:
             b = f.read()
-        ordner, n = os.path.split(pfad)
-        n = os.path.splitext(n)[0]
-        S = {}
-        if b[:8] in (b"MC16SONG", b"MC16SMP1"):  # copied from a ProDOS volume with another program
-            b = mw.dos(b)
+        n = os.path.splitext(os.path.basename(pfad))[0]
         try:
             if pfad.lower().endswith(".alf"):
                 import alf
 
                 alf.analyse(alf.repair(b))
                 name, b = "M:" + mc16konv.sauber(n)[:25].strip(), struct.pack("<H", len(b)) + b
-            elif b[4:12] == b"MC16SONG":
-                k = mw.song_lesen(b)
-                m = re.match(r"SONG(48|128)? (.+)", n.upper())  # exported by this program
-                name = mw.SYSTEME[k["bedarf"] or 64][2] + (mc16konv.sauber(m[2]) if m else k["titel"])[:21].strip()
-                packen = packen or mw.gepackt(b)
-                b, S = mw.entpacke_datei(b)
-                if S is None:
-                    S = {}
-                    for x in k["samples"]:
-                        p = os.path.join(ordner, mw.dateiname("SAMPLE " + x) + ".bin")
-                        if not os.path.exists(p):
-                            raise Fehler(f"Sample-Datei fehlt: SAMPLE {x}.bin")
-                        with open(p, "rb") as f:
-                            S[x] = f.read()
-            elif b[4:11] == b"MC16SMP":
-                mw.sample_lesen(b)
-                name = "SAMPLE " + mc16konv.sauber(re.sub(r"^SAMPLE ", "", n.upper()))[:23].strip()
             else:
-                raise ValueError
+                k = mp8song.lies(b)
+                m = re.match(r"SONG(48)? (.+)", n.upper())  # exported by this program
+                name = mw.songname((mc16konv.sauber(m[2]) if m else k.titel)[:21].strip(), k.system)
+                if b[:4] == b"MC16":  # copied from a ProDOS volume with another program
+                    b = mw.dos(b)
         except Fehler:
             raise
         except Exception:  # damaged, or something else
             raise Fehler(texte.tr("e_datei", name=os.path.basename(pfad))) from None
         if name in (f.name for f in s.dateien()) and not darf(name):
             return None
-        if name.startswith("SAMPLE "):
-            if s.prodos:
-                raise Fehler(texte.tr("e_sample"))
-            with s.aenderung():
-                s.D.schreibe(name, b, 4, mw.SCHRITT)
-        else:
-            s.lege_ab(name, b, S, packen and s.kann_gepackt())
+        s.lege_ab(name, b)
         return name
 
     def loesche(s, namen):
@@ -450,11 +377,9 @@ class DiskP(Disk):
         while s.D.ordner and not s.D.v.gibt_es(s.D.ordner):  # the directory was new
             s.D.ordner = s.D.ordner.rpartition("/")[0]
 
-    def lege_ab(s, song, daten, samples, packen=True):
+    def lege_ab(s, song, daten):
         with s.aenderung(True):
-            if song.startswith("M:"):
-                return s.D.schreibe(song, daten, 1)
-            s.D.schreibe(song, mw.packe_datei(daten, samples))
+            s.D.schreibe(song, daten, 1 if song.startswith("M:") else 4)
 
     def benenne(s, name, neu):
         with s.aenderung():

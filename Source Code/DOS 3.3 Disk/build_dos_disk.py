@@ -11,7 +11,7 @@ disk image of yours. Without it, boot any DOS 3.3 disk, insert this one and type
   HELLO        start menu (hello.bas.txt)          README    description (README.TXT)
   MIDI2ALF     converter, Applesoft part           MIDIKERN  converter, 6502 part
   MP8.MC, AMP  players, started with BRUN          *.MID     examples from midi_examples.py
-  SONG/SAMPLE/M: files                             music for the players
+  SONG, M:     files                               music for the players
 
 Documentation: "5 Converters and Tools.pdf", section 10; "4 MP8 Manual and Internals.pdf", section 7
 """
@@ -29,7 +29,6 @@ for d in ("MP8", "../PC Tools", "Demo Songs", "MIDI2ALF", "Common"):
 import basictok
 import build_midi2alf
 import build_player
-import demo_songs
 import mc16werkzeug as mw
 import midi_examples
 import modbau
@@ -81,7 +80,7 @@ def convert(folder, *args):
     open(disk, "wb").write(mw.neue_diskette("en", dos=False, spieler=("MP8.MC",)).d)
     tool = os.path.join(HERE, "..", "..", "PC Tools", "mc16konv.py")
     subprocess.run(
-        [sys.executable, tool, *args, "--getrennt", "--disk", disk, "-o", folder], check=True, stdout=subprocess.DEVNULL
+        [sys.executable, tool, *args, "--disk", disk, "-o", folder], check=True, stdout=subprocess.DEVNULL
     )
     d = mw.Diskette(open(disk, "rb").read())
     return {d.name(e): d.inhalt(e) for e in d.dateien()}
@@ -113,11 +112,8 @@ def build(dos=None):
         music.update(convert(tmp, mod))
         music.update(convert(tmp, midi["JINGLE BELLS"]))
         music.update(convert(tmp, midi["SILENT NIGHT"], "--alf"))
-    music["TEST SAMPLES"] = demo_songs.test()
-    for n in ("BASSDRUM+HIHAT", "SNARE+HIHAT"):  # mixtures for one or two cards (Document 4, section 5)
-        music["SAMPLE " + n] = demo_songs.sample(n)
-    for name in sorted(music, key=lambda n: (n.startswith(("SAMPLE", "TEST")), n)):
-        d.schreibe(name, music[name], 1 if name.startswith("M:") else 4)
+    for name in sorted(music):
+        d.schreibe(name, music[name], 1 if name.startswith("M:") else 4, mw.SCHRITT if name.startswith("SONG") else None)
     return d
 
 

@@ -45,7 +45,6 @@ LAF9   RTS
 OEFFNE LDA DI
        JSR EINTR
        LDY #0
-       STY PACKT
        STY HALB
        STY TI
        STY SQ

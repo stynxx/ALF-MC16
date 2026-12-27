@@ -12,8 +12,8 @@ texte.T.update({
         "The preview is calculated. The real cards can sound slightly different.",
     ),
     "leer": (
-        "Musik (MIDI, MOD, S3M, XM, MED, ALF),\nSongs für MP8 (.bin) oder .VME-Dateien hierher ziehen",
-        "Drop music (MIDI, MOD, S3M, XM, MED, ALF),\nsongs for MP8 (.bin) or .VME files here",
+        "Musik (MIDI, MOD, S3M, XM, MED, ALF),\nSongs für MP8.MC (.bin) oder .VME-Dateien hierher ziehen",
+        "Drop music (MIDI, MOD, S3M, XM, MED, ALF),\nsongs for MP8.MC (.bin) or .VME files here",
     ),
     "stimme": ("Stimme {n}", "Voice {n}"),
     "spur": ("S{n}", "S{n}"),
@@ -32,13 +32,6 @@ texte.T.update({
         "Gepunktet: unverändert (100 %), ganz unten: stumm, ganz oben: 150 %.",
         "Volume of the voice in the course of the song, to swell and fade. Click: new point, drag: move, right mouse button: remove. "
         "Dotted: unchanged (100 %), at the bottom: silent, at the top: 150 %.",
-    ),
-    "f_genau": ("Lautstärke:", "Volume:"),
-    "genau_nein": ("geglättete Hüllkurven", "smoothed envelopes"),
-    "genau_ja": ("genau wie im Original", "exactly as in the original"),
-    "t_genau": (
-        "Geglättet: jedes Instrument hat eine einfache Hüllkurve, das spart Speicher. Genau: jede Note behält ihren eigenen Verlauf, bis du die Hüllkurve änderst.",
-        "Smoothed: every instrument has one simple envelope, which saves memory. Exact: every note keeps its own course until you change the envelope.",
     ),
     "instrument": ("Instrument", "Instrument"),
     "instrumente": ("Instrumente", "Instruments"),
@@ -59,10 +52,6 @@ texte.T.update({
     "i_noten": ("{n} Noten", "{n} notes"),
     "i_schlaege": ("{n}-mal gespielt", "played {n} times"),
     "i_laenge": ("{ms} ms, {seiten} Speicherseiten", "{ms} ms, {seiten} pages of memory"),
-    "i_importiert": (
-        "wie importiert: Jede Note behält ihren genauen Verlauf, die Kurve zeigt den typischen. Sobald du sie änderst, gilt sie für alle Noten.",
-        "as imported: every note keeps its exact course, the curve shows the typical one. As soon as you change it, it applies to all notes.",
-    ),
     "i_zeit": ("Anzeige:", "Shown:"),
     "i_aus": ("Ausklingen am Ende:", "Fade at the end:"),
     "i_original": ("Wie importiert", "As imported"),
@@ -103,8 +92,8 @@ texte.T.update({
     "sp_kurz": ("{z}K: gekürzt auf {t}", "{z}K: shortened to {t}"),
     "sp_nicht": ("{z}K: passt nicht", "{z}K: does not fit"),
     "t_passt": (
-        "{seiten} von {alle} Speicherseiten, davon {samples} für Samples. Ausklingende Töne in Schritten von {raster} ms.",
-        "{seiten} of {alle} pages of memory, {samples} of them for samples. Fading tones in steps of {raster} ms.",
+        "{seiten} von {alle} Speicherseiten, davon {samples} für Samples.",
+        "{seiten} of {alle} pages of memory, {samples} of them for samples.",
     ),
     "t_gespart": ("Damit der Song passt, werden Samples gekürzt.", "To make the song fit, samples are shortened."),
     "k_song": ("Song", "Song"),
@@ -151,10 +140,8 @@ texte.T.update({
     "exp_laeuft": ("Der Song wird exportiert …", "Exporting the song …"),
     "imp_titel": ("{name} importieren", "Import {name}"),
     "imp_ok": ("Importieren", "Import"),
-    "exp_titel": ("Song für MP8 exportieren", "Export song for MP8"),
+    "exp_titel": ("Song für MP8.MC exportieren", "Export song for MP8.MC"),
     "exp_fuer": ("Für diese Rechner:", "For these computers:"),
-    "exp_c": ("MP8C: komprimiert, Song und Samples in einer Datei", "MP8C: compressed, song and samples in one file"),
-    "exp_s": ("MP8S: Samples in eigenen Dateien (nur DOS 3.3)", "MP8S: samples in separate files (DOS 3.3 only)"),
     "exp_fertig": (
         "Diese Dateien legt VMM Disk Studio mit „Dateien laden“ auf eine Diskette:",
         "VMM Disk Studio puts these files on a disk with “Load files”:",
@@ -163,10 +150,10 @@ texte.T.update({
     "exp_spart": ("{z}K: Samples wurden gekürzt.", "{z}K: Samples were shortened."),
     "f_sichern": ("Die Änderungen an „{name}“ sind noch nicht gesichert.", "The changes to “{name}” have not been saved."),
     "verlust": (
-        "Aus einem fertigen MP8-Song gelesen: Noten und Hüllkurven sind zurückgerechnet, Takte und Instrumente fehlen.",
-        "Read from a finished MP8 song: notes and envelopes are reconstructed, bars and instruments are missing.",
+        "Aus einem fertigen Song für MP8.MC gelesen: Noten und Hüllkurven sind enthalten, die Namen der Instrumente und die Takte fehlen.",
+        "Read from a finished song for MP8.MC: notes and envelopes are there, the names of the instruments and the bars are missing.",
     ),
-    "voll_spuren": ("Für {n} Karten sind keine weiteren Stimmen oder Spuren möglich.", "No more voices or tracks are possible with {n} cards."),
+    "voll_spuren": ("Mehr geht nicht: {n} Karten haben zusammen {n} × 3 Kanäle, davon höchstens zwei für Samples.", "No more are possible: {n} cards have {n} × 3 channels, at most two of them for samples."),
     "karten_n": ("{n} Karten", "{n} cards"),
     "info_import": ("Vom Import:", "From the import:"),
 })

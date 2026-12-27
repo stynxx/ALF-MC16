@@ -1,4 +1,4 @@
-VMM Disk Studio 3.1 und VMM Editor 1.2       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 4.1 und VMM Editor 2.1       (2026) VMM - Vintage Micro Music
 ==========
 Frühere Namen: MC16 Disk Studio, VMM Studio.
 Für macOS, Windows und Linux.
@@ -64,8 +64,8 @@ Allgemeine Einstellungen, für alle Stücke; das Programm merkt sie sich:
   Karten       1, 2 oder 3 ALF MC16. Der Konverter teilt das Stück für 3, 6
                oder 9 Kanäle ein. Weitere Karten stehen schon in der Liste,
                sind aber noch nicht verfügbar.
-  Zielsystem   Speicher des Apple: 48K (II+), 64K oder 128K (//e). Mehr
-               Speicher erlaubt längere Stücke und Samples.
+  Zielsystem   Speicher des Apple: 48K (II+) oder 64K und mehr. Die meisten
+               Songs passen auch in 48K, dann ist die Einstellung egal.
 
 Einstellungen für die gewählte Datei:
   Titel        Name im Menü des Players (höchstens 21 Zeichen)
@@ -78,10 +78,9 @@ Einstellungen für die gewählte Datei:
   Ausschnitt   Anfang und Ende, zum Beispiel 0:12.5 bis 2:30. "hier" nimmt die
                Stelle, die gerade gespielt wird.
   Tonlage      verschiebt alle Rechtecktöne um ganze Oktaven
-  Klangfülle   bei Modulen: "voller" legt freie Rechteckstimmen als
-               Quinte, Oktave oder Akkordton dazu. Das braucht Speicher, lange
-               Stücke werden kürzer. "Einfach" lässt sie weg. "Automatisch"
-               nimmt so viele, wie ohne Kürzung des Stücks passen.
+  Klangfülle   bei Modulen: "automatisch" legt freie Rechteckstimmen als Quinte,
+               Oktave oder Akkordton dazu, wenn Platz ist. "Einfach" lässt sie
+               weg.
   Hüllkurve    bei Modulen: "betonter Anschlag" gibt gleichmäßig lauten
                Samples eine klassische Hüllkurve, damit wiederholte Töne
                nicht verschmelzen
@@ -96,22 +95,19 @@ Diskette legen.
 Eine ALF-Diskette (.dsk, .do, .po) im Feld links: Du wählst Songs daraus
 aus und kannst sie unverändert übernehmen.
 
-"Neue Songs komprimiert speichern" ist eingeschaltet: Song und Samples stehen
-dann gepackt in einer Datei und brauchen oft nur ein Drittel bis zwei Drittel
-des Platzes. Dafür ist der Player MP8 ab V1.2 nötig. Ohne Häkchen entstehen
-einzelne Dateien, die auch ältere Player lesen.
-
-Die Art der Songs steht in der Liste wie im Player: MP8C komprimiert, MP8S mit
-einzelnen Samples, ALF originaler ALF-Song, dazu 48K, 64K oder 128K.
+Song und Samples stehen immer gepackt in einer Datei. Die Art der Dateien steht
+in der Liste wie im Player: MP8 mit 48K oder 64K (der kleinste Speicher, der
+reicht) oder ALF für originale ALF-Songs. Songs mit dem Hinweis "früheres
+Format" stammen aus der Zeit vor MP8.MC 2.1. Der jetzige Player spielt sie
+nicht: Wandle die Musikdatei neu um. Der frühere Player und die früheren
+Programme liegen im Ordner "Archiv" des Projekts.
 
 "Dateien laden" legt fertige Dateien ohne Umwandlung auf die Diskette:
-exportierte Songs und Samples (.bin) und ALF-Songs (.alf). Du kannst sie auch
-in die Liste ziehen. Die Samples eines MP8S-Songs müssen im selben Ordner
-liegen wie der Song.
+exportierte Songs (.bin) und ALF-Songs (.alf). Du kannst sie auch in die Liste
+ziehen.
 
 Auf der Diskette kannst du Songs anhören, umbenennen, exportieren und
-löschen. Beim Löschen gehen auch die Samples weg, die kein anderer Song mehr
-braucht. "Bearbeiten > Widerrufen" macht Änderungen rückgängig.
+löschen. "Bearbeiten > Widerrufen" macht Änderungen rückgängig.
 
 Gesichert wird erst, wenn du es sagst. Beim ersten Sichern einer
 vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
@@ -121,19 +117,19 @@ vorhandenen Diskette bleibt die alte Fassung als ".dsk.bak" daneben liegen.
 -------------
 Datei öffnen oder in das Fenster ziehen:
   - MIDI, Module (MOD, S3M, XM, MED) und ALF-Songs (.alf). Ein Dialog fragt
-    nach Zahl der Karten und Klang. Gekürzt wird hier nichts. Die
-    Hüllkurven werden geglättet, das spart Speicher; klingt ein Stück
-    dadurch zu schlicht, wähle "genau wie im Original".
+    nach Zahl der Karten und Klang. Gekürzt wird hier nichts. Jedes
+    Instrument bekommt eine geglättete Hüllkurve.
   - .VME: deine Arbeit im Format des Editors. Sichere in diesem Format, um
-    später weiterzumachen.
-  - .bin: fertige Songs für MP8 (MP8C, MP8S). Die Samples eines MP8S-Songs
-    müssen im selben Ordner liegen. Solche Dateien enthalten nur Tonhöhen und
-    Lautstärken: Noten und Hüllkurven werden zurückgerechnet. Nimm lieber die
-    ursprüngliche Musikdatei.
+    später weiterzumachen. Lesbar sind Dateien ab Version 1.2.
+  - .bin: fertige Songs für MP8.MC ab Version 2.1. Sie enthalten Noten,
+    Instrumente und Samples, aber nicht die Namen der Instrumente.
 
 Jede Stimme ist eine Spur, jeder Balken eine Note. Darin stehen Ton,
 Instrument und Lautstärkeverlauf; "~" heißt, dass sich der Ton in der Note ändert
-(Arpeggio, Gleiten). Darunter liegen die Sample-Spuren.
+(Arpeggio, Gleiten). Darunter liegen die Sample-Spuren, höchstens zwei. Der
+Import legt sie nach links und rechts; ein Klick auf L, M oder R im Spurkopf
+legt eine Spur auf eine andere Karte. Aus älteren Dateien mit drei Sample-
+Spuren werden beim Öffnen zwei.
   Klick          auswählen; mit Umschalt mehrere; aus dem Leeren einen Rahmen
                  ziehen
   Ziehen         verschieben, auch in eine andere Stimme; am rechten Rand: Länge
@@ -164,12 +160,12 @@ linear.
 Eine Stimme spielt immer nur eine Note: Sie endet spätestens, wo die nächste
 beginnt.
 
-"Speicher" zeigt, wie viele Seiten der Song mit 48K, 64K und 128K braucht und
+"Speicher" zeigt, wie viele Seiten der Song mit 48K und mit 64K braucht und
 welcher Rechner ihn ganz spielen kann. Der Wert wird nach jeder Änderung im
 Hintergrund berechnet. Erst der Export passt den Song an den Speicher an: mit
-kürzeren Samples, ohne Zusatzstimmen, mit gröberem Ausklingen und zuletzt mit
-einem kürzeren Song.
-"Exportieren" schreibt Songs für MP8 (MP8C oder MP8S). VMM Disk Studio legt
+kürzeren Samples, dann ohne Zusatzstimmen und zuletzt mit einem kürzeren Song.
+"Exportieren" schreibt Songs für MP8.MC. Passt ein Song in 48K, reicht eine
+Datei für alle Rechner. VMM Disk Studio legt
 sie mit "Dateien laden" auf eine Diskette.
 
 Eigene WAV-Dateien laden und Samples bearbeiten kommt in einer späteren
@@ -178,9 +174,9 @@ Fassung.
 
 4. Gut zu wissen
 ----------------
-- "Speicher 160 von 182": So viele Speicherseiten braucht der Song auf dem
+- "Speicher 80 von 177": So viele Speicherseiten braucht der Song auf dem
   Apple II. Zu lange Songs kürzt das Programm und zeigt es an.
-- Es gibt zwei Player: MP8.MC spielt Songs mit Samples (MP8S, MP8C), AMP
+- Es gibt zwei Player: MP8.MC spielt Songs mit Samples, AMP
   spielt originale ALF-Songs. Auf eine neue Diskette kommen von selbst die,
   die deine Songs brauchen. Über der Dateiliste kannst du sie an- und
   abwählen. Fehlt einer, erscheint ein Hinweis. Ganz ohne Häkchen enthält
@@ -194,8 +190,8 @@ Fassung.
 - Der Player auf einer neuen Diskette hat die Sprache des Programms. Ändern
   lässt sie sich über der Dateiliste ("Player-Sprache").
 - Meldet das Programm einen älteren Player, bringt "Player erneuern" die
-  aktuellen Fassungen von MP8.MC und AMP auf die Diskette, die Songs bleiben. Komprimierte Songs
-  und Songs für 48K oder 128K spielt nur der neue Player.
+  aktuellen Fassungen von MP8.MC und AMP auf die Diskette. Songs im früheren
+  Format spielt sie danach nicht mehr.
 - Bei älteren Demo-Disketten mit Titelbild (vor dem 26.12.2026) ist der
   erste Song die Titelmusik. Vor dem Löschen oder Ersetzen kommt eine
   Warnung. Neuere haben den Titel in eigenen Dateien (INTRO).
@@ -207,8 +203,7 @@ Fassung.
 - ProDOS-Disketten können Ordner haben: "Neuer Ordner", ein Doppelklick
   öffnet ihn, ".." führt zurück, "Verschieben" legt Dateien und Ordner in
   einen anderen Ordner. Neue Songs kommen in den Ordner,
-  der gerade offen ist. Songs liegen dort immer komprimiert, und die Namen
-  von ALF-Songs haben höchstens 15 Zeichen.
+  der gerade offen ist. Die Namen von ALF-Songs haben höchstens 15 Zeichen.
 - "Bearbeiten > Songs einer anderen Diskette dazulegen" holt alle Songs eines
   anderen Abbilds, zum Beispiel deiner bisherigen .dsk-Dateien.
 - Die Vorschau ist berechnet. Echte Karten können etwas anders klingen.

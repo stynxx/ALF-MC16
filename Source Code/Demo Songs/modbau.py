@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, "..", "..", "PC Tools")
 sys.path[:0] = [HERE, TOOLS]
 import mc16werkzeug as mw
-import modsong
+from theory import key
 
 PER = [
     856,
@@ -52,6 +52,29 @@ PER = [
     127,
     120,
     113,
+]
+
+
+# Melody of "Sternenflug", one line per bar
+MA = [
+    "A4 - - C5 - - E5 - D5 - C5 - D5 - E5 -",
+    "C5 - - A4 - - F4 - A4 - C5 - D5 - C5 -",
+    "E5 - - G5 - - E5 - D5 - C5 - D5 - E5 -",
+    "D5 - - - B4 - D5 - G5 - - - F5 - D5 -",
+    "E5 - - A5 - - G5 - E5 - D5 - C5 - D5 -",
+    "C5 - - F5 - - E5 - C5 - A4 - C5 - D5 -",
+    "E5 - C5 - G4 - C5 - E5 - G5 - E5 - C5 -",
+    "D5 - - B4 - - G4 - B4 - D5 - G5 - - -",
+]
+MB = [
+    "A5 - - - G5 - F5 - E5 - F5 - G5 - A5 -",
+    "B5 - - - A5 - G5 - D5 - - - G5 - - -",
+    "C6 - - B5 - - A5 - E5 - - - A5 - B5 -",
+    "C6 - B5 - A5 - G5 - E5 - D5 - C5 - - -",
+    "A4 - C5 - F5 - - - E5 - D5 - C5 - - -",
+    "B4 - D5 - G5 - - - F5 - E5 - D5 - - -",
+    "E5 - - - G5 - - - C6 - - - G5 - - -",
+    "D5 - - - G5 - - - B5 - A5 - G5 - - -",
 ]
 
 
@@ -94,10 +117,10 @@ def bau():
     pat = []
     for nr, (akk, mel) in enumerate(
         (
-            ("AFCG", modsong.MA[:4]),
-            ("AFCG", modsong.MA[4:]),
-            ("FGAA", modsong.MB[:4]),
-            ("FGCG", modsong.MB[4:]),
+            ("AFCG", MA[:4]),
+            ("AFCG", MA[4:]),
+            ("FGAA", MB[:4]),
+            ("FGCG", MB[4:]),
         )
     ):
         P = b""
@@ -118,7 +141,7 @@ def bau():
             k2 = z(4, g + (12 if i % 4 == 2 else 0)) if i % 2 == 0 else z(0, None, 10, 4)
             k3 = z(5, g + 12, 0, arp) if i == 0 else z(0, None, 0, arp)
             w = mel[r // 16].split()[i]
-            m = modsong.key(w) - 60 if w != "-" else None
+            m = key(w) - 60 if w != "-" else None
             k4 = (
                 z(
                     7 if nr == 1 else 6,

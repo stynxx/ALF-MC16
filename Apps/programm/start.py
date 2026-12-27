@@ -23,7 +23,7 @@ UMG = os.path.join(OBEN, ".umgebung")
 PY = os.path.join(UMG, *(("Scripts", "python.exe") if WIN else ("bin", "python")))
 # the converter: part of the ZIP file, in the repository in the folder "PC Tools"
 W = next((p for p in (os.path.join(HIER, "tools"), os.path.join(OBEN, "..", "PC Tools")) if os.path.exists(os.path.join(p, "mc16konv.py"))), None)
-MODULE = ("tracker", "mc16konv", "mc16werkzeug", "midi2alf", "alf", "alfdrums", "prodos", "prodisk", "original", "vme")
+MODULE = ("tracker", "mc16konv", "mc16werkzeug", "midi2alf", "alf", "alfdrums", "prodos", "prodisk", "original", "mp8song", "vme")
 OHNE = ("scipy", "tkinter", "PySide6.QtNetwork", "PySide6.QtQml", "PySide6.QtQuick")
 
 
