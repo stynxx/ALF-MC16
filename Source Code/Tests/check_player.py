@@ -242,7 +242,7 @@ def liste(DAT, system=64):
     """Songs in the order of the menu; of two versions of a song the one that the player chooses"""
     if "MP8.MC.SYSTEM" in DAT:  # ProDOS: directories too
         return [n for n in DAT if n.startswith("SONG") or not DAT[n]]
-    rang = ("SONG48 ", "SONG ") if system == 48 else ("SONG ", "SONG48 ")
+    rang = {48: ("SONG48 ", "SONG ", "SONG128 "), 64: ("SONG ", "SONG48 ", "SONG128 "), 128: ("SONG128 ", "SONG ", "SONG48 ")}[system]
     L = [n.split(" ", 1)[1] for n in DAT if n.startswith(rang)]
     return [next(r + x for r in rang if r + x in DAT) for x in dict.fromkeys(L)]
 

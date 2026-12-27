@@ -35,9 +35,11 @@ QUELLE: .mid, .mod, .s3m, .xm, .med (auch .8med, .mmd0 bis .mmd3), .alf oder Dis
                      oder Oktave dazu, wenn der Speicher reicht.
   --ohne-instrumente 5,18      MOD: diese Instrumente weglassen
   --ohne-kanaele 1             MOD, MIDI: diese Kanaele weglassen (MIDI: 1-16, Schlagzeug = 10)
-  --ziel 64          Speicher des Rechners: 48 oder 64 (KB, auch fuer groessere). Beide Fassungen auf einmal: --ziel 48,64. Der
+  --ziel 64          Speicher des Rechners: 48, 64 oder 128 (KB, auch fuer groessere). Mehrere Fassungen auf einmal: --ziel 48,64,128. Der
                      Player zeigt den Song nur einmal und nimmt die Fassung, die am besten passt. Nur wenn ein Song mit allen
                      Samples nicht in 48K passt, unterscheiden sie sich.
+  --gewicht mitte    was zuerst wegfaellt, wenn der Speicher nicht reicht. klang: lange Samples, eher fehlt das Ende des Songs.
+                     laenge: der ganze Song, eher mit kurzen oder ohne Samples und mit weniger Stimmen. mitte: abgewogen
   --karten 3         Zahl der MC16-Karten, fuer die der Song gemacht wird: 1, 2 oder 3 (3, 6 oder 9 Kanaele)
   --huelle auto      MOD: Lautstaerkeverlauf der Rechtecktoene: "sample" wie im Sample, "adsr" als klassische Huellkurve
                      mit betontem Anschlag. auto: bei S3M, XM und MED adsr, wo das Sample gleichmaessig laut ist, sonst sample.
@@ -1429,11 +1431,12 @@ def lies_argumente(a=None):
     p.add_argument("--ohne-instrumente", type=zl, default=set())
     p.add_argument("--ohne-kanaele", type=zl, default=set())
     p.add_argument("--ziel", type=zl, default={64})
+    p.add_argument("--gewicht", default="mitte", choices=("klang", "mitte", "laenge"))
     p.add_argument("--karten", type=int, default=3, choices=(1, 2, 3))
     p.add_argument("--huelle", default="auto", choices=("auto", "sample", "adsr"))
     o = p.parse_args(a)
     if not o.ziel or o.ziel - set(mp8song.KLASSEN):
-        p.error("--ziel: 48 oder 64")
+        p.error("--ziel: 48, 64 oder 128")
     o.von = max(0, o.von)
     o.bis = min(o.bis or 1e9, o.von + (o.sekunden or 1e9))
     if o.bis <= o.von:
@@ -1511,11 +1514,11 @@ def main():
             s.titel = s.titel or sauber(nm)
             alt = bytes(D.d) if D is not None else None
             for z in sorted(o.ziel, reverse=True):
-                F, r = s.packe(z)
+                F, r = s.packe(z, o.gewicht)
                 laeuft = r["laeuft"]
                 name = s.dateiname(laeuft)
                 print(
-                    f"{name}: {r['ende']:.0f} s, {len(st.stereo)} Stimmen ({st.stereo}), {len(st.spuren)} Sample-Spuren, {len(F)} Bytes, Speicher {r['seiten']} von {r['alle']} Seiten, laeuft ab {laeuft}K"
+                    f"{name}: {r['ende']:.0f} s, {len(st.stereo)} Stimmen ({st.stereo}), {len(st.spuren)} Sample-Spuren, {len(F)} Bytes, Speicher {mw.kb(256 * r['seiten'])} von {mw.kb(256 * r['alle'])} K, laeuft ab {laeuft}K"
                 )
                 [print("   " + x) for x in s.info]
                 if r["gekuerzt"]:
@@ -1523,11 +1526,15 @@ def main():
                     print(f"   zu lang fuer {z}K: auf {zeit(r['ende'])} von {zeit(st.ende)} gekuerzt")
                 if r["gespart"]:
                     print("   Samples gekuerzt, damit der Song passt")
+                if r["ohne_samples"]:
+                    print("   ohne Samples, damit der Song ganz passt")
+                if r["stimmen"] < len(st.stereo):
+                    print(f"   nur {r['stimmen']} von {len(st.stereo)} Stimmen, damit der Song ganz passt")
                 if r["ohne_zusatz"]:
                     print("   ohne Zusatzwellen, sonst waere der Song zu gross")
                 if any(st.text):
                     print("   Text: " + "|".join(st.text))
-                pf = os.path.join(o.ordner, mw.dateiname(name.split(" ", 1)[1]) + (".48K" if z < max(o.ziel) else ""))
+                pf = os.path.join(o.ordner, mw.dateiname(name.split(" ", 1)[1]) + (f".{z}K" if z < max(o.ziel) else ""))
                 open(pf + ".song.bin", "wb").write(F)
                 if o.wav:
                     wav(F, pf + ".wav")

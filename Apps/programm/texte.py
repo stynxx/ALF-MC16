@@ -41,7 +41,7 @@ T = {
     "sp_titel": ("Titel", "Title"),
     "sp_art": ("Art", "Type"),
     "sp_ergebnis": ("Dauer", "Length"),
-    "sp_sektoren": ("Sektoren", "Sectors"),
+    "sp_groesse": ("Größe", "Size"),
     "sp_hinweis": ("Hinweis", "Note"),
     "einst": ("Einstellungen", "Settings"),
     "f_titel": ("Titel:", "Title:"),
@@ -73,10 +73,19 @@ T = {
     "psprache": ("Player-Sprache:", "Player language:"),
     "f_ziel": ("Zielsystem:", "Computer:"),
     "ziel_48": ("48K", "48K"),
-    "ziel_64": ("ab 64K", "64K or more"),
+    "ziel_64": ("64K", "64K"),
+    "ziel_128": ("128K", "128K"),
     "t_ziel": (
-        "Speicher des Apple II. Die meisten Songs passen auch in 48K; dann ist die Einstellung ohne Bedeutung. Sonst bleiben ab 64K längere Samples erhalten.",
-        "Memory of the Apple II. Most songs also fit into 48K; then this setting makes no difference. Otherwise longer samples are kept with 64K or more.",
+        "Speicher des Apple II. Der Song läuft auch auf jedem größeren. Passt er ganz in weniger Speicher, ist die Einstellung ohne Bedeutung. Sonst bleiben mit mehr Speicher längere Samples erhalten. 128K hat ein //e mit erweiterter 80-Zeichen-Karte, ein //c oder ein IIGS.",
+        "Memory of the Apple II. The song also runs on every larger one. If it fits into less memory, this setting makes no difference. Otherwise longer samples are kept with more memory. A //e with extended 80-column card, a //c or a IIGS has 128K.",
+    ),
+    "f_gewicht": ("Gewichtung:", "Priority:"),
+    "ge_klang": ("Komplexer: genauer Klang", "More complex: accurate sound"),
+    "ge_mitte": ("Ausbalanciert", "Balanced"),
+    "ge_laenge": ("Länger: ganzer Song", "Longer: whole song"),
+    "t_gewicht": (
+        "Was zuerst wegfällt, wenn der Song nicht in den Speicher passt. Komplexer: Die Samples bleiben lang, dafür fehlt eventuell bis zu ein Drittel am Ende. Länger: Der Song bleibt möglichst ganz, dafür mit kürzeren oder ohne Samples und notfalls mit weniger Stimmen. Ausbalanciert wägt beides ab. Passt alles, klingen alle drei gleich.",
+        "What is given up first if the song does not fit into the memory. More complex: the samples stay long, but up to a third may be missing at the end. Longer: the song stays whole if possible, with shorter samples or none, and with fewer voices if necessary. Balanced weighs up both. If everything fits, all three sound the same.",
     ),
     "k_samples": ("Töne und Samples", "Tones and samples"),
     "k_toene": ("nur Töne, ohne Samples", "tones only, no samples"),
@@ -117,9 +126,7 @@ T = {
     "samples_zeigen": ("Andere Dateien anzeigen", "Show other files"),
     "unbenannt": ("Neue Diskette", "New disk"),
     "geaendert": ("geändert", "edited"),
-    "frei": ("{frei} von {alle} Sektoren frei", "{frei} of {alle} sectors free"),
-    "frei_p": ("{frei} von {alle} Blöcken frei ({kb} KB)", "{frei} of {alle} blocks free ({kb} KB)"),
-    "sp_bloecke": ("Blöcke", "Blocks"),
+    "frei": ("{frei} von {alle} K frei", "{frei} of {alle} K free"),
     "a_ordner": ("Ordner", "Folder"),
     "neuer_ordner": ("Neuer Ordner …", "New folder …"),
     "f_ordner": ("Name des Ordners (höchstens 15 Zeichen: Buchstaben, Ziffern, Punkte):", "Name of the folder (at most 15 characters: letters, digits, periods):"),
@@ -179,8 +186,8 @@ T = {
     "dos_ok": ("Diskette mit DOS 3.3 und Startmenü angelegt. Bitte noch sichern.", "Disk with DOS 3.3 and start menu created. Please save it."),
     "f_dos": ("Diese Diskette startet MP8 ohne DOS. Wie soll sie werden?", "This disk starts MP8 without DOS. What should it become?"),
     "f_dos_text": (
-        "Mit DOS 3.3 hat sie ein Startmenü und lässt sich mit üblichen Programmen kopieren und bearbeiten. Das braucht 44 Sektoren mehr. Die Songs bleiben erhalten.",
-        "With DOS 3.3 it has a start menu and can be copied and edited with common programs. This needs 44 more sectors. The songs are kept.",
+        "Mit DOS 3.3 hat sie ein Startmenü und lässt sich mit üblichen Programmen kopieren und bearbeiten. Das braucht 11 K mehr. Die Songs bleiben erhalten.",
+        "With DOS 3.3 it has a start menu and can be copied and edited with common programs. This needs 11 K more. The songs are kept.",
     ),
     "alt_ok": ("Player erneuert. Bitte noch sichern.", "Player updated. Please save the disk."),
     "a_alf": ("ALF", "ALF"),
@@ -196,8 +203,8 @@ T = {
     "rechnet": ("wird umgewandelt …", "converting …"),
     "fehler": ("Fehler", "Error"),
     "erg_kurz": ("{dauer} von {ganz}, gekürzt", "{dauer} of {ganz}, shortened"),
-    "erg_song": ("{dauer} · Speicher {seiten} von {max}", "{dauer} · memory {seiten} of {max}"),
-    "erg_alf": ("{dauer} · {kb} KB", "{dauer} · {kb} KB"),
+    "erg_song": ("{dauer} · Speicher {seiten} von {max} K", "{dauer} · memory {seiten} of {max} K"),
+    "erg_alf": ("{dauer} · {kb} K", "{dauer} · {kb} K"),
     "altes_format": ("früheres Format", "earlier format"),
     "altes_kurz": ("alt", "old"),
     "t_altes_format": (
@@ -249,8 +256,8 @@ T = {
         "The player on this disk does not know the new song format. Update it? After that it no longer plays songs in the earlier format.",
     ),
     "voll": (
-        "Die Diskette ist zu voll: {noetig} Sektoren nötig, {frei} frei. Lösche zuerst etwas oder nimm eine neue Diskette.",
-        "The disk is too full: {noetig} sectors needed, {frei} free. Delete something first or use a new disk.",
+        "Die Diskette ist zu voll: {noetig} K nötig, {frei} K frei. Lösche zuerst etwas oder nimm eine neue Diskette.",
+        "The disk is too full: {noetig} K needed, {frei} K free. Delete something first or use a new disk.",
     ),
     "wahl_songs": ("ALF-Songs auswählen", "Select ALF songs"),
     "wahl_text": ("Songs auf {name}:", "Songs on {name}:"),
@@ -299,6 +306,8 @@ M = [
     (r"Huellkurve mit betontem Anschlag: Instrument (.*)", r"envelope with accented start: instrument \1"),
     (r"FLT8-Module werden nicht unterstuetzt", "FLT8 modules are not supported"),
     (r"leeres Modul", "empty module"),
+    (r"ohne Samples, damit der Song ganz passt", "without samples, to make the whole song fit"),
+    (r"nur (\d+) von (\d+) Stimmen, damit der Song ganz passt", r"only \1 of \2 voices, to make the whole song fit"),
     (r"ohne Zusatzwellen, sonst waere der Song zu gross", "without extra waves, otherwise the song would be too large"),
     (r"nach einer Stunde abgebrochen", "stopped after one hour"),
     (r"Samples gekuerzt, damit der Song passt", "samples shortened to make the song fit"),
@@ -328,13 +337,13 @@ M = [
     (r"Ein Ordner kann nicht in sich selbst liegen", "A folder cannot be moved into itself"),
     (r"Diese Diskette hat ein eigenes Startmenue und behaelt ihre Player", "This disk has its own start menu and keeps its players"),
     (r"MP8.po fehlt.*", "MP8.po (ProDOS) is missing: please put it from the folder Binaries next to the programs"),
-    (r"Volume voll: (\d+) Bloecke noetig, (\d+) frei", r"The disk is too full: \1 blocks needed, \2 free. Delete something first or use a new disk."),
+    (r"(?:Volume|Diskette) voll: ([\d.]+) K noetig, ([\d.]+) K frei", r"The disk is too full: \1 K needed, \2 K free. Delete something first or use a new disk."),
     (r"Hauptverzeichnis voll.*", "the main directory is full (51 entries): please use folders"),
     (r'"(.*)" gibt es schon', r"“\1” already exists"),
     (r"Endlosschleife ohne Dauer", "endless loop in the song"),
 ]
 UML = [("fuer", "für"), ("zusaetzlich", "zusätzlich"), ("ueber", "über"), ("Schlaege", "Schläge"), ("schlaege", "schläge"), ("Kanaele", "Kanäle"), ("gekuerzt", "gekürzt"), ("kuerzer", "kürzer"), ("waere", "wäre"),
-       ("gross", "groß"), ("Startmenue", "Startmenü"), ("behaelt", "behält"), ("Bloecke", "Blöcke"), ("noetig", "nötig"), ("Eintraege", "Einträge"), ("Tonhoehe", "Tonhöhe"), ("hoechstens", "höchstens"), ("Hoechstens", "Höchstens"), ("groeber", "gröber"), ("Huellkurve", "Hüllkurve"), ("frueher", "früher"), ("koennen", "können"), ("Toenen", "Tönen"),
+       ("gross", "groß"), ("Startmenue", "Startmenü"), ("behaelt", "behält"), ("Bloecke", "Blöcke"), ("noetig", "nötig"), ("moeglich", "möglich"), ("Eintraege", "Einträge"), ("Tonhoehe", "Tonhöhe"), ("hoechstens", "höchstens"), ("Hoechstens", "Höchstens"), ("groeber", "gröber"), ("Huellkurve", "Hüllkurve"), ("frueher", "früher"), ("koennen", "können"), ("Toenen", "Tönen"),
        ("haelt", "hält"), ("toene", "töne"), ("beschaedigt", "beschädigt"), ("unterstuetzt", "unterstützt"), ("laenge", "länge"), ("kuerzere", "kürzere")]
 
 sprache = "de"
@@ -345,14 +354,21 @@ def tr(k, **w):
     return t.format(**w) if w else t
 
 
+def kb(n):
+    """Bytes as kilobytes: 11392 -> 11,13 or 11.13; the size of a file on a disk and of memory pages is exact"""
+    t = f"{n / 1024:.2f}".rstrip("0").rstrip(".")
+    return t if sprache == "en" else t.replace(".", ",")
+
+
 def meldung(z):
     """One message of the converter in the current language"""
     if sprache == "en":
         for a, b in M:
             m = re.fullmatch(a, z)
             if m:
-                return m.expand(b)
+                return re.sub(r"(\d),(\d+ K)", r"\1.\2", m.expand(b))
         return z
+    z = re.sub(r"(\d)\.(\d+ K)", r"\1,\2", z)
     for a, b in UML:
         z = z.replace(a, b)
     return z

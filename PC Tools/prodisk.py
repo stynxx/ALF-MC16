@@ -139,7 +139,7 @@ class ProDiskette:
         except Fehler:
             pass
         t, aux = prodos.BIN, 0
-        m = re.match(r"SONG(48)? (.*)", n)
+        m = re.match(r"SONG(48|128)? (.*)", n)
         if n.startswith("M:"):
             titel, t, daten = n[2:], prodos.INT, daten[2:]
         elif m:

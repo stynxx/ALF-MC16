@@ -6,8 +6,8 @@ song   LOG SONG.bin WAV          preview of a song file
 alf    LOG SONG.alf WAV          preview of an ALF song
 ton    LOG WAV                   play a file (Windows only)
 vme      LOG OUT.vme FILE NAMES OPTIONS...    import for the VMM Editor; NAMES: the 16 groups of General MIDI
-passt    LOG SONG.vme 64 OUT.json       does the song fit into the memory?
-export   LOG SONG.vme FOLDER 48,64      songs for MP8.MC for these computers
+passt    LOG SONG.vme OUT.json          does the song fit into the memory? For every size
+export   LOG SONG.vme FOLDER            song for MP8.MC, nothing is shortened
 original LOG FILE WAV            the music file itself, before the conversion
 """
 import contextlib
@@ -91,14 +91,14 @@ def lauf(a):
 
         import vme
 
-        with open(a[3], "w") as f:
-            json.dump(vme.Song.lies(a[1]).packe(int(a[2]))[1], f)
+        with open(a[2], "w") as f:
+            json.dump(vme.Song.lies(a[1]).bedarf(), f)
     elif a[0] == "export":
         import json
 
         import vme
 
-        print("EXPORT " + json.dumps(vme.Song.lies(a[1]).exportiere(a[2], [int(x) for x in a[3].split(",")])))
+        print("EXPORT " + json.dumps(vme.Song.lies(a[1]).exportiere(a[2])))
     elif a[0] == "original":
         import original
 

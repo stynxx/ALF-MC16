@@ -10,7 +10,7 @@ d = Doc(
     4,
 )
 d.p(
-    "Two programs for the Apple II play the music of this project. <b>MP8.MC</b> (Music Player 8 for the MC16) plays songs with samples in the format MC16SONG8 (Document 2). <b>AMP</b> (ALF Music Player) plays original ALF songs (Document 1). They look alike and come from the same sources. Below, MP8 stands for MP8.MC, and “the player” for both. The first part of this document is a manual, the second explains how the player works. This text describes MP8.MC 2.1 and AMP 1.2. MP8.MC does not play songs in the earlier formats MC16SONG3 to 6; they must be converted again, or played with MP8.MC 1.7 from the folder <code>Archiv</code>. Document 6 explains the change."
+    "Two programs for the Apple II play the music of this project. <b>MP8.MC</b> (Music Player 8 for the MC16) plays songs with samples in the format MC16SONG8 (Document 2). <b>AMP</b> (ALF Music Player) plays original ALF songs (Document 1). They look alike and come from the same sources. Below, MP8 stands for MP8.MC, and “the player” for both. The first part of this document is a manual, the second explains how the player works. This text describes MP8.MC 2.2 and AMP 1.3. MP8.MC does not play songs in the earlier formats MC16SONG3 to 6; they must be converted again, or played with MP8.MC 1.7 from the folder <code>Archiv</code>. Document 6 explains the change."
 )
 d.h2("Requirements")
 d.table(
@@ -24,7 +24,7 @@ d.table(
     widths=[20, 80],
 )
 d.p(
-    "The same disk works on all these computers. The player finds out how much memory there is. From 64 KB on it has room for longer songs and more samples; more than 64 KB gives no further advantage."
+    "The same disk works on all these computers. The player finds out how much memory there is. More memory gives room for longer songs and longer samples: 31 KB with 48 KB, 44 KB with 64 KB and 80 KB with 128 KB."
 )
 d.p(
     "The MC1 is not supported yet; players for other cards will get names of their own. Both players exist for DOS 3.3 and for ProDOS (section 7). Each reads only its own kind of disk. The PC tools transfer songs between both (Document 5)."
@@ -38,13 +38,13 @@ d.p(
 )
 d.screen(
     [
-        "MP8.MC V2.1 (2026) VMM               64K",
+        "MP8.MC V2.2 (2026) VMM               64K",
         "CARDS 3   SLOT 234  DISK S6 D1 CONT NO",
         "O:OPTIONS  L:READ DISK  A:AMP  ESC:QUIT",
         "-" * 40,
-        "",
-        "  59 MP8  STERNENFLUG (MOD)         48K",
-        "  78 MP8  ZWEI SAMPLES              48K",
+        "DISK TYPE   TITLE              MEMORY",
+        " 15K MP8    STERNENFLUG (MOD)       48K",
+        " 20K MP8    ZWEI SAMPLES            48K",
         "",
         "",
         "",
@@ -92,23 +92,24 @@ d.table(
     widths=[16, 24, 60],
 )
 d.p(
-    "The number at the beginning of a line is the length of the file on the disk, as in the directory: sectors of 256 bytes with DOS 3.3, blocks of 512 bytes with ProDOS. <code>MP8</code> marks a song with samples, <code>ALF</code> an original ALF song. On the right is the smallest memory that the song needs. The player takes it from the name of the file. The list holds up to 64 entries."
+    "The number at the beginning of a line is the size of the file on the disk, rounded to whole kilobytes. <code>MP8</code> marks a song with samples, <code>ALF</code> an original ALF song. On the right is the smallest memory that the song needs. The player takes it from the name of the file. The list holds up to 64 entries."
 )
 d.p(
     "<b>Clock and description.</b> While a song with samples plays, the status line shows the elapsed time and the length. Below it are up to four lines that describe the song, for example its author or instruments. They stay until another song is loaded."
 )
 d.h3("Memory of the computer")
 d.table(
-    ["File", "Runs with", "Pages for song data and samples"],
+    ["File", "Runs with", "Room for song data and samples"],
     [
-        ["<code>SONG48 NAME</code>", "48 KB and more", "up to 124 (31 KB)"],
-        ["<code>SONG NAME</code>", "64 KB and more", "up to 177 (44 KB)"],
+        ["<code>SONG48 NAME</code>", "48 KB and more", "up to 31 KB"],
+        ["<code>SONG NAME</code>", "64 KB and more", "up to 44.25 KB"],
+        ["<code>SONG128 NAME</code>", "128 KB", "up to 80.5 KB, of which 36 KB for song data"],
     ],
-    "Names of the songs on a disk with DOS 3.3. A page has 256 bytes.",
+    "Names of the songs on a disk with DOS 3.3.",
     widths=[34, 26, 40],
 )
 d.p(
-    "The converter chooses the name. Most songs fit into 48 KB, and one file is enough. If a song does not, a disk can hold a shortened version for 48 KB next to the full one. The list shows the title once, and the player loads the version that suits the computer."
+    "The converter chooses the name. Most songs fit into 48 KB, and one file is enough. If a song does not, a disk can hold versions for 48, 64 and 128 KB next to each other. The list shows the title once, and the player loads the version that suits the computer."
 )
 d.h3("Which card is left?")
 d.p(
@@ -120,7 +121,7 @@ d.table(
     [
         [
             "NEEDS 64K - FOUND 48K<br>BRAUCHT 64K - VORHANDEN 48K",
-            "The song needs more memory. Convert it again for 48 KB.",
+            "The song needs more memory. Convert it again for your computer.",
         ],
         ["UNKNOWN FORMAT<br>UNBEKANNTES FORMAT", "The file is damaged or has an earlier format. Convert the music file again."],
         ["THE FILE AMP IS NOT ON THIS DISK<br>DATEI AMP FEHLT AUF DER DISKETTE", "The other player is neither on the disk shown nor on the one in drive 1."],
@@ -247,21 +248,21 @@ for c in range(2):
     bar(c, 24, 34, "$0000", "system area, screen", T0)
     bar(c, 58, 44, "$0900", "playback program", T2)
     bar(c, 102, 40, "$2300", "tables of the program, silence", T2)
-bar(0, 142, 96, "$2A00", ["song data and samples", "124 pages"], T3)
+bar(0, 142, 96, "$2A00", ["song data and samples", "31 KB"], T3)
 bar(0, 238, 36, "$A600", "directory, disk buffer", T1)
 bar(0, 274, 46, "$AD00", ["loader, assignment, menu"], T2)
-bar(1, 142, 142, "$2A00", ["song data and samples", "144 pages"], T3)
+bar(1, 142, 142, "$2A00", ["song data and samples", "36 KB"], T3)
 bar(1, 284, 36, "$BA00", "directory", T1)
 for c in range(2):
     bar(c, 320, 30, "$C000", "input and output, cards", T0)
 x = COL[1][0]
-g.box(x, 350, W / 2, 46, ["samples", "33 pages"], T3, size=11, bold=False, rx=2)
+g.box(x, 350, W / 2, 46, ["samples", "8.25 KB"], T3, size=11, bold=False, rx=2)
 g.box(x + W / 2, 350, W / 2, 46, ["menu", ""], T2, size=11, bold=False, rx=2)
 g.text(x + 4, 361, "$D000", 9, mono=True, color=SUB)
 bar(1, 396, 34, "$F100", "loader, disk buffer", T2)
 g.box(COL[0][0], 350, W, 80, ["ROM"], T0, size=11, bold=False, rx=2)
 g.text(COL[0][0] + 4, 361, "$D000", 9, mono=True, color=SUB)
-d.fig(g, "Memory while a song is loaded (heights not to scale). Green areas hold the song.")
+d.fig(g, "Memory while a song is loaded (heights not to scale). Green areas hold the song. A song for 128 KB has its samples in the auxiliary memory.")
 d.p(
     "<b>64 KB.</b> The language card area from $D000 appears twice. One bank holds samples, the other the menu, in AMP also the playback program. The part above $F100 is always visible and switches between them."
 )
@@ -272,7 +273,7 @@ d.p(
     "<b>Tables.</b> $2300: return addresses for the change of pointers; $2500: MAP, from the sum of level and loudness to the volume byte; $2600: control words for the signs; $2800: silence; $2900: the page that follows each page of the samples, and the first page of every sample. Sides, ports and counters of the voices are at $0900–$0964, positions and durations of the tracks in the zero page from $36 on."
 )
 d.p(
-    "<b>128 KB.</b> The auxiliary memory of the IIe is not used. In the earlier format long songs needed it; the note lists are so short that a second kind of song file is not worthwhile."
+    "<b>128 KB.</b> A song of the third kind keeps its song data in the main memory ($2A00–$B9FF, 36 KB). Its samples go to the language card first and then to $2F00–$BFFF of the auxiliary memory. Before playing, the loader copies the playback program, its tables and the five tables of the song to the same addresses of the auxiliary memory. There the program runs and reads the samples without any switching. Only the four time slots that read a byte of a note list switch to the main memory with $C002 and back with $C003; the same instructions are at the same place in both memories. 80STORE keeps the clock on the visible screen. A RAM disk in the auxiliary memory is overwritten."
 )
 d.p(
     "<b>Clock.</b> The numbers for the clock on the screen are also written in time slots that were free. A second has 125 or 124 ticks of the music, so the program only counts ticks."
@@ -353,7 +354,7 @@ d.table(
     widths=[56, 44],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> <b>MP8.MC 2.1 and AMP 1.2 have been checked in the emulator, but not yet on real hardware.</b> Test disks with note lists, but still with three sample DACs and 13,790 Hz, were compared with version 1.7 on an Apple IIe with three MC16 cards and sounded nearly the same. The versions before (MP8.MC 1.7, AMP 1.1) have been confirmed on an Apple IIe with 128 KB and three cards in slots 2, 3 and 4 and on an Apple II+ with 64 KB, including the start menu, “continue”, stopping with a key, the change between the players, ProDOS and the demo disks. Not tested on real hardware: 48 KB, and the start from a controller in a slot other than 6."
+    "<b>State of testing (December 2026).</b> <b>MP8.MC 2.2 with its songs for 128 KB and AMP 1.3 have been checked in the emulator, but not yet on real hardware.</b> Test disks with note lists, but still with three sample DACs and 13,790 Hz, were compared with version 1.7 on an Apple IIe with three MC16 cards and sounded nearly the same. The versions before (MP8.MC 1.7, AMP 1.1) have been confirmed on an Apple IIe with 128 KB and three cards in slots 2, 3 and 4 and on an Apple II+ with 64 KB, including the start menu, “continue”, stopping with a key, the change between the players, ProDOS and the demo disks. Not tested on real hardware: 48 KB, and the start from a controller in a slot other than 6."
 )
 
 d.h2("Files in the repository")

@@ -3,8 +3,8 @@
 
     python3 check_app.py                 convert the example files with VMM Disk Studio and compare the songs with
                                          those of PC Tools/mc16konv.py; import them with VMM Editor and export songs;
-                                         open both windows for some seconds without a screen; use the window of
-                                         VMM Disk Studio (check_window.py)
+                                         open both windows for some seconds without a screen; use the windows of
+                                         both (check_window.py, check_editor.py)
     python3 check_app.py --pack FILE.zip pack the apps
 
 mc16konv.py runs in the environment that the build script has made (Apps/.umgebung)."""
@@ -36,7 +36,8 @@ def content(folder):
 
 def check():
     tmp = tempfile.mkdtemp()
-    subprocess.run([PYTHON, os.path.join(HERE, "check_window.py")], check=True, timeout=300)
+    for test in ("check_window.py", "check_editor.py"):
+        subprocess.run([PYTHON, os.path.join(HERE, test)], check=True, timeout=300)
     for i, name in enumerate(("sternenflug.mod", "ode to joy.mid", "ode example.alf")):
         source = os.path.join(ROOT, "Binaries", "Examples", name)
         args = [source, "--titel=WHAT? " + str(i), *(["--alf"] if name.endswith(".alf") else [])]  # ? is not allowed in names of Windows
@@ -53,7 +54,7 @@ def check():
         song, log = os.path.join(tmp, f"{i}.vme"), log + "e"
         o = os.path.join(tmp, "o" + str(i))
         os.makedirs(o)
-        for args in (["vme", log, song, source, ",".join(["Instrument"] * 16)], ["export", log, song, o, "64"]):  # import and export of the editor
+        for args in (["vme", log, song, source, ",".join(["Instrument"] * 16)], ["export", log, song, o]):  # import and export of the editor
             r = subprocess.run([exe(NAMES[1]), "--worker", *args], timeout=300).returncode
             with open(log, encoding="utf-8") as f:
                 text = f.read()

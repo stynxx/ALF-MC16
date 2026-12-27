@@ -2,6 +2,7 @@
 """Window of the VMM Editor for one instrument: name, colour, envelope, and the sample it plays"""
 from PySide6.QtWidgets import QColorDialog, QComboBox, QDialog, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSpinBox, QVBoxLayout
 
+import texte
 import vme
 from spuren import Kurve, farbe
 from texte import tr
@@ -126,7 +127,7 @@ class InstrumentFenster(QDialog):
             welle = (form(X), form(gebacken)) if len(gebacken) != len(X) or gebacken != X else ((), form(X))
             welle = welle if welle[0] else (welle[1], welle[1])
             s.e.fuelle_samples(s.f_sample, i.s)
-            s.l_art.setText(tr("i_schlaege", n=zahl) + "  ·  " + tr("i_laenge", ms=d // 1000, seiten=-(-len(gebacken) // 256)))
+            s.l_art.setText(tr("i_schlaege", n=zahl) + "  ·  " + tr("i_laenge", ms=d // 1000, kb=texte.kb(-(-len(gebacken) // 256) * 256)))
         s.kurve.setze(i.h, d, i.aus, c, welle)
         s.f_aus.setValue(i.aus // 1000)
         s.zeigt = False

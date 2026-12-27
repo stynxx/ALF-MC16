@@ -11,9 +11,9 @@ ZDA    = $05D0+20
 ZKANAL = $05D0+18
 TMENU  DW $0400
 ;#IF MP8
-       DB "MP8.MC V2.1 (2026) VMM                 K",0
+       DB "MP8.MC V2.2 (2026) VMM                 K",0
 ;#ELSE
-       DB "AMP V1.2 (2026) VMM                    K",0
+       DB "AMP V1.3 (2026) VMM                    K",0
 ;#END
        DW $0480
        DB "CARDS 3   SLOT 234  DISK S6 D1 CONT NO  ",0
@@ -29,6 +29,13 @@ TMENU  DW $0400
        DB "----------------------------------------",0
        DW $05D0
        DB " ARROWS:SELECT   RETURN:PLAY",0
+       DW 0
+TKOPF  DW $0600
+;#IF MP8
+       DB "DISK TYPE   TITLE              MEMORY   ",0
+;#ELSE
+       DB "DISK TYPE   TITLE",0
+;#END
        DW 0
 TOPT   DW $0681
        DB "OPTIONS",0

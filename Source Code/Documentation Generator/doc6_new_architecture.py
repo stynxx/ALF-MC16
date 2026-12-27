@@ -35,7 +35,7 @@ def make(lang):
             [L("Square-wave voices", "Rechteckstimmen"), "6", "7", L("the channel of the third sample DAC is free", "der Kanal des dritten Sample-DAC ist frei")],
             [L("Steps of the envelopes", "Schritte der Hüllkurven"), "11–80 ms", "8 ms", L("125 per second are finer than the ear can tell apart", "125 pro Sekunde sind feiner, als das Ohr unterscheidet")],
             [L("Memory for songs, 48 / 64 KB", "Speicher für Songs, 48 / 64 KB"), "30 / 45 KB", "31 / 44 KB", L("the new playback program is short", "das neue Abspielprogramm ist kurz")],
-            [L("128 KB", "128 KB"), L("a format of its own, 82 KB", "eigenes Format, 82 KB"), L("like 64 KB", "wie 64 KB"), L("no longer necessary", "nicht mehr nötig")],
+            [L("128 KB", "128 KB"), L("a format of its own, 82 KB", "eigenes Format, 82 KB"), L("like 64 KB; from version 2.2 on 80 KB in the same format", "wie 64 KB; ab Version 2.2 80 KB im selben Format"), L("only useful for long samples", "nur für lange Samples nützlich")],
         ],
         L("Both architectures, for three cards.", "Beide Architekturen, bei drei Karten."),
         widths=[19, 25, 26, 30],

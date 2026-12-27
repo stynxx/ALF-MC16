@@ -32,7 +32,7 @@
   sample  klang.wav sample.bin              WAV (16 Bit PCM) in Sample-Datei wandeln
   wav     sample.bin klang.wav              Sample-Datei in WAV wandeln
 
-Dateinamen auf der Diskette: Songs "SONG <Titel>" (64K), "SONG48 <Titel>" (48K), originale ALF-Songs "M:<Name>" (Typ I). Auf ProDOS-Disketten (.po, .hdv, .2mg) gelten dieselben Namen,
+Dateinamen auf der Diskette: Songs "SONG <Titel>" (64K), "SONG48 <Titel>" (48K), "SONG128 <Titel>" (128K), originale ALF-Songs "M:<Name>" (Typ I). Auf ProDOS-Disketten (.po, .hdv, .2mg) gelten dieselben Namen,
 auf Wunsch mit Ordner davor: "ALF/M:SAINTS".
 """
 
@@ -62,7 +62,7 @@ def teiler(f):
 
 # ---------- Disk with the players (Document 4, section 7) ----------
 # name on the disk: beginning of the files with the program (from Source Code/MP8/build_player.py), beginnings of the files it plays
-SPIELER = {"MP8.MC": ("mp8mc", ("SONG ", "SONG48 ")), "AMP": ("amp", ("M:",))}
+SPIELER = {"MP8.MC": ("mp8mc", ("SONG ", "SONG48 ", "SONG128 ")), "AMP": ("amp", ("M:",))}
 ALT = "MP8"  # up to version 1.5 one program for both kinds of songs
 
 
@@ -254,11 +254,16 @@ def player_version(D, name=None):
 
 
 # ---------- Songs and samples ----------
-VORNE = ("SONG ", "SONG48 ")  # first word of the file names of songs: for 64K and for 48K
+def kb(n):
+    """Bytes as kilobytes, exactly: 11328 -> "11,06"; whole sectors have at most two decimals"""
+    return f"{n / 1024:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+VORNE = ("SONG ", "SONG48 ", "SONG128 ")  # first word of the file names of songs: for 64K, 48K and 128K
 
 
 def songname(titel, system=64):
-    return ("SONG48 " if system == 48 else "SONG ") + titel
+    return {48: "SONG48 ", 128: "SONG128 "}.get(system, "SONG ") + titel
 
 
 def musik_von(Q, ordner=""):

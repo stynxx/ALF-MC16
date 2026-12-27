@@ -50,7 +50,7 @@ a0d51214|den Song mit seinen Samples auf dieses Disketten-Abbild schreiben
 6106aab9|Ordner für die Song-Datei
 2141d1fc|zusätzlich eine Hörprobe schreiben
 9666ae3a|Titel und Dateiname
-b2921cab|Speicher des Rechners in KB, ohne Angabe 64 (auch für mehr). Beide Fassungen unterscheiden sich nur, wenn der Song nicht in 48 KB passt; der Player wählt dann die richtige (Dokument 4, Abschnitt 2)
+da8caaa4|Speicher des Rechners in KB, ohne Angabe 64; der Song läuft auch mit mehr. Die Fassungen unterscheiden sich nur, wenn der Song nicht in den kleineren Speicher passt; der Player wählt dann die richtige (Dokument 4, Abschnitt 2)
 92eca8cd|Zahl der MC16-Karten, für die der Song gemacht wird, 1 bis 3: Töne und Schlagzeug werden auf 3, 6 oder 9 Kanäle verteilt
 1646a365|Beschreibung, die der Player zeigt, bis zu vier Zeilen mit 40 Zeichen. Ohne Angabe kommt sie aus der Datei: Namen der Instrumente (MOD), Texte und Spurnamen (MIDI) oder Titelzeilen (ALF)
 36e32cdf|nur den Teil von Sekunde S bis Sekunde S des Originals umwandeln
@@ -158,7 +158,7 @@ d7d1e4cc|Aus ALF-Songs
 482a12f3|python3 mc16konv.py songs.1.po --song toccata --disk MEINE.dsk        mit Samples\npython3 mc16konv.py songs.1.po --song toccata --alf --disk MEINE.dsk  unverändert
 3097b588|Die zweite Form kopiert einen Song ohne jede Änderung, zum Beispiel von einem ProDOS-Abbild auf eine DOS-3.3-Diskette.
 c56577aa|Anpassen an den Speicher
-eef28862|Songdaten und Samples teilen sich bei 48 KB 124 Seiten zu 256 Bytes (31 KB) und ab 64 KB 177 Seiten (44 KB). Die Songdaten sind klein, weil eine Note nur zwei Bytes braucht und der Player die Hüllkurven berechnet. Der meiste Platz gehört den Samples. Passt ein Song nicht, versucht der Konverter diese Mittel der Reihe nach und hört beim ersten Erfolg auf:
+352bc97a|Songdaten und Samples teilen sich 31 KB bei 48 KB, 44,25 KB bei 64 KB und 80,5 KB bei 128 KB, dort mit höchstens 36 KB Songdaten. Die Songdaten sind klein, weil eine Note nur zwei Bytes braucht und der Player die Hüllkurven berechnet. Der meiste Platz gehört den Samples. Passt ein Song nicht, versucht der Konverter diese Mittel der Reihe nach und hört beim ersten Erfolg auf:
 c2ca7ac6|Die Samples schrittweise kürzen und die unwichtigsten weglassen.
 c528c2d5|Die Zusatzwellen weglassen.
 d0796e68|Das Ende des Songs abschneiden.
@@ -169,24 +169,16 @@ b278e1e1|Umgewandelte Songs für 64 KB. Alle sind vollständig.
 d62f6eeb|Samples
 2cad992e|Datei
 22de6e36|Ode to Joy (Beispiel, MIDI, 60 s)
-5434241b|13 Seiten
-925b2d9c|73 Seiten
 668a7cc5|18.103 Bytes
 d4b17d77|Sternenflug (Beispiel, MOD, 77 s)
-a07b0008|17 Seiten
 51412020|5.396 Bytes
 5c9e3d28|Modul mit 4 Kanälen, 192 s
-16112366|33 Seiten
-1ed37e85|48 Seiten
 12ff61e6|15.580 Bytes
 74752499|Modul mit 8 Kanälen, 185 s
-2d3c30e2|40 Seiten
-9b56138c|64 Seiten
 b96a48eb|20.255 Bytes
 c990a962|Modul mit 16 Kanälen, 269 s; Samples gekürzt
-79ca2a64|111 Seiten
 ed10472e|34.037 Bytes
-84ed8272|Der Konverter meldet das Ergebnis, zum Beispiel <code>Speicher 34 von 177 Seiten, laeuft ab 48K</code>. Eine Zeile mit <code>gekuerzt</code> bedeutet, dass etwas gekürzt wurde. <code>Text:</code> zeigt die Beschreibung.
+56e02c24|Der Konverter meldet das Ergebnis, zum Beispiel <code>Speicher 8,5 von 44,25 K, laeuft ab 48K</code>. Eine Zeile mit <code>gekuerzt</code> bedeutet, dass etwas gekürzt wurde. <code>Text:</code> zeigt die Beschreibung.
 2c9fff48|Das Werkzeug mc16werkzeug.py
 4177d348|Befehl
 33d8746b|Funktion
@@ -268,7 +260,7 @@ abbb2857|Demo-Songs als Dateien des VMM Editors, Programme für die Beispiele
 205da343|Programm, das die Schlagzeug-Samples erzeugt
 9ee00f87|Vergleich mit libopenmpt, Prüfungen im Emulator
 f1d8b9ab|Der VMM Editor und Dateien .VME
-431264b5|Der VMM Editor im Ordner <code>Apps</code> zeigt einen Song als Noten. Der Konverter bildet zuerst für jede Stimme Zeitlinien aus Tönen und Lautstärken, unabhängig vom Speicher (Abschnitt 7). An dieser Stelle übernimmt sie der Editor, deshalb sind noch alle Noten und Hüllkurven da. <code>PC Tools/vme.py</code> macht daraus Noten und zurück. Der Import kürzt nichts: Samples haben ihre volle Länge, und alle Zusatzstimmen sind da. Erst der Export passt den Song an den Speicher von 48 oder 64 KB an. Der Konverter verwendet dieselben Funktionen, beide liefern also dasselbe Ergebnis (Abschnitt 7).
+b01fa8b1|Der VMM Editor im Ordner <code>Apps</code> zeigt einen Song als Noten. Der Konverter bildet zuerst für jede Stimme Zeitlinien aus Tönen und Lautstärken, unabhängig vom Speicher (Abschnitt 7). An dieser Stelle übernimmt sie der Editor, deshalb sind noch alle Noten und Hüllkurven da. <code>PC Tools/vme.py</code> macht daraus Noten und zurück. Der Import kürzt nichts: Samples haben ihre volle Länge, und alle Zusatzstimmen sind da. Auch der Export kürzt nichts. Der Editor zeigt, wie viel Speicher der Song mit 48, 64 und 128 KB braucht und auf welchem Rechner er läuft. Ist er zu groß, entscheidest du, was gekürzt wird. Der Konverter passt einen Song von selbst an den Speicher an (Abschnitt 7).
 6543a616|<b>Instrumente.</b> Jedes Instrument hat eine Hüllkurve. Aus einer importierten Quelle wird ein Instrument; haben manche ihrer Noten einen deutlich anderen Verlauf, bekommen sie eigene Instrumente (B, C, D). Zusatzstimmen sind mit + gekennzeichnet. Der Import glättet die Hüllkurve: Er nimmt den Median aller Noten, lässt die Kurve einmal steigen und einmal fallen und behält möglichst höchstens fünf Eckpunkte. Schwebungen und Tremolo eines Samples verschwinden, weil sie als Rechtecktöne unruhig klingen und viel Speicher brauchen. Eine Note enthält dann nur ihr Instrument und ihre Lautstärke.
 80c0a80e|<b>Lautstärke.</b> Hüllkurven und Lautstärkekurven sind linear in der Amplitude. Der Editor multipliziert die Hüllkurve des Instruments, die Lautstärke der Note und die Lautstärkekurve der Stimme und macht erst aus dem Ergebnis die fast logarithmischen Stufen der Karte. Änderungen unter 1 dB innerhalb einer Note entfallen. Die Hüllkurve eines Samples rechnet der Export in die Wellenform ein, der Apple II hat damit nichts zu tun, und jedes Sample wird einmal gespeichert. Sample-Spuren haben keine Lautstärkekurve, weil der Player keine Lautstärke für Samples kennt; eine leisere Fassung ist eine Kopie des Instruments mit niedrigerer Hüllkurve.
 75d7da72|Eine Datei <code>.VME</code> ist ein ZIP-Archiv mit <code>song.json</code> und den Samples als WAV-Dateien mit 16 Bit. Zeiten sind Mikrosekunden ab Beginn des Songs.
@@ -285,3 +277,5 @@ c1d6ce28|Stellen, an denen der Song in Abschnitte geteilt werden darf, in mehrer
 19b170b2|Noten: Stimme, Beginn, Länge, Instrument, Lautstärke, Töne als [Zeit, Teiler]; die Zeiten zählen ab Beginn der Note
 124f6ed9|Namen der Samples in der Reihenfolge der WAV-Dateien; Schläge: Spur, Beginn, Instrument
 47385448|<b>Songs für MP8.MC lesen.</b> Die Song-Datei enthält Noten, Instrumente und Samples, der Editor kann also damit weiterarbeiten. Es fehlen Namen, Takte, Lautstärkekurven und die ursprüngliche Länge gekürzter Samples. Hebe für die weitere Arbeit die Datei <code>.VME</code> auf.
+77fde8c9|Mit <code>--gewicht klang</code> bleiben die Samples möglichst lang, dafür kann bis zu ein Drittel des Songs am Ende fehlen. Mit <code>--gewicht laenge</code> bleibt möglichst der ganze Song: Die Samples werden noch kürzer, dann entfallen sie, zuletzt die unwichtigsten Stimmen. Erst wenn das nicht reicht, wird das Ende gekürzt. Passt alles, liefern alle drei denselben Song.
+78f0bda3|was zählt, wenn der Song nicht in den Speicher passt: <code>klang</code>, <code>laenge</code> oder <code>mitte</code> (ausgewogen), siehe Abschnitt 7

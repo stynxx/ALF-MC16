@@ -1,4 +1,4 @@
-VMM Disk Studio 4.3 und VMM Editor 2.1       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 4.4 und VMM Editor 2.2       (2026) VMM - Vintage Micro Music
 ==========
 Frühere Namen: MC16 Disk Studio, VMM Studio.
 Für macOS, Windows und Linux.
@@ -64,8 +64,10 @@ Allgemeine Einstellungen, für alle Stücke; das Programm merkt sie sich:
   Karten       1, 2 oder 3 ALF MC16. Der Konverter teilt das Stück für 3, 6
                oder 9 Kanäle ein. Weitere Karten stehen schon in der Liste,
                sind aber noch nicht verfügbar.
-  Zielsystem   Speicher des Apple: 48K (II+) oder 64K und mehr. Die meisten
-               Songs passen auch in 48K, dann ist die Einstellung egal.
+  Zielsystem   Speicher des Apple: 48K (II+), 64K oder 128K. Der Song läuft
+               auch auf jedem größeren. Die meisten Songs passen in 48K, dann
+               ist die Einstellung egal. Bei Songs mit langen Samples klingt
+               die Fassung für 128K deutlich besser.
 
 Einstellungen für die gewählte Datei:
   Titel        Name im Menü des Players (höchstens 21 Zeichen)
@@ -84,6 +86,11 @@ Einstellungen für die gewählte Datei:
   Hüllkurve    bei Modulen: "betonter Anschlag" gibt gleichmäßig lauten
                Samples eine klassische Hüllkurve, damit wiederholte Töne
                nicht verschmelzen
+  Gewichtung   was zählt, wenn der Song nicht in den Speicher passt.
+               Komplexer: lange Samples, dafür fehlt eventuell bis zu ein
+               Drittel am Ende. Länger: möglichst der ganze Song, dafür
+               kurze oder keine Samples und notfalls weniger Stimmen.
+               Ausbalanciert: dazwischen. Passt alles, klingen alle gleich.
   Kanäle       bei Modulen und MIDI: Kanäle ohne Häkchen werden
                weggelassen
   Instrumente  bei Modulen: jedes Instrument als Sample oder als Ton. Ein
@@ -98,8 +105,8 @@ Eine ALF-Diskette (.dsk, .do, .po) im Feld links: Du wählst Songs daraus
 aus und kannst sie unverändert übernehmen.
 
 Song und Samples stehen immer gepackt in einer Datei. Die Art der Dateien steht
-in der Liste wie im Player: MP8 mit 48K oder 64K (der kleinste Speicher, der
-reicht) oder ALF für originale ALF-Songs. Songs mit dem Hinweis "alt"
+in der Liste wie im Player: MP8 mit 48K, 64K oder 128K (der kleinste Speicher,
+der reicht) oder ALF für originale ALF-Songs. Songs mit dem Hinweis "alt"
 stammen aus der Zeit vor MP8.MC 2.1. Der jetzige Player spielt sie
 nicht: Wandle die Musikdatei neu um. Der frühere Player und die früheren
 Programme liegen im Ordner "Archiv" des Projekts.
@@ -162,13 +169,14 @@ linear.
 Eine Stimme spielt immer nur eine Note: Sie endet spätestens, wo die nächste
 beginnt.
 
-"Speicher" zeigt, wie viele Seiten der Song mit 48K und mit 64K braucht und
-welcher Rechner ihn ganz spielen kann. Der Wert wird nach jeder Änderung im
-Hintergrund berechnet. Erst der Export passt den Song an den Speicher an: mit
-kürzeren Samples, dann ohne Zusatzstimmen und zuletzt mit einem kürzeren Song.
-"Exportieren" schreibt Songs für MP8.MC. Passt ein Song in 48K, reicht eine
-Datei für alle Rechner. VMM Disk Studio legt
-sie mit "Dateien laden" auf eine Diskette.
+"Speicher" zeigt für 48K, 64K und 128K, wie viele Kilobytes der Song braucht
+oder wie viele zu viel sind, und auf welchen Rechnern er läuft. Der Tooltip
+teilt den Wert in Noten und Samples auf. Er wird nach jeder Änderung im
+Hintergrund berechnet. Der Editor kürzt nichts von selbst, weder den Song noch
+die Samples: Ist ein Song zu groß, entscheidest du, was wegfällt.
+"Exportieren" schreibt den Song für MP8.MC, wie er ist, in eine Datei für den
+kleinsten passenden und alle größeren Rechner. VMM Disk Studio legt sie mit
+"Dateien laden" auf eine Diskette.
 
 Eigene WAV-Dateien laden und Samples bearbeiten kommt in einer späteren
 Fassung.
@@ -176,7 +184,7 @@ Fassung.
 
 4. Gut zu wissen
 ----------------
-- "Speicher 80 von 177": So viele Speicherseiten braucht der Song auf dem
+- "Speicher 20 von 44,25 K": So viel Speicher braucht der Song auf dem
   Apple II. Der Konverter liest immer das ganze Stück, höchstens eine Stunde.
   Passt es nicht in den Speicher, kürzt er es am Ende: In der Liste steht
   dann "⚠︎" vor der Dauer und in der Mitte zum Beispiel "8:02 von 10:15".
@@ -189,7 +197,7 @@ Fassung.
 - Neue Disketten enthalten DOS 3.3, ein Startmenü (HELLO), die Player als
   Dateien und deine Songs. Sie lassen sich mit üblichen Programmen
   kopieren. Ältere Disketten, die MP8 ohne DOS starten, wandelt
-  "Bearbeiten > In DOS-3.3-Diskette umwandeln" um; das braucht 44 Sektoren
+  "Bearbeiten > In DOS-3.3-Diskette umwandeln" um; das braucht 11 K
   mehr.
 - Der Player auf einer neuen Diskette hat die Sprache des Programms. Ändern
   lässt sie sich über der Dateiliste ("Player-Sprache").

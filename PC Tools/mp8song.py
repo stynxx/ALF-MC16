@@ -395,25 +395,32 @@ def datei(s, D, ticks, samples, system=None):
     return dos(kopf + druecke(b"", D) + bytes(ord(c) | 128 for z in text for c in z) + b"".join(druecke(b"", x) for x in klang))
 
 
+def platz(system):
+    """Pages for song data and samples"""
+    return sum(SPEICHER[system]) + (HILFS if system == 128 else 0)
+
+
 def passt(seiten, lang, system):
-    """Does the loader find room for these pages? Samples go to the language card first, in the order of the file"""
+    return not fehlt(seiten, lang, system)
+
+
+def fehlt(seiten, lang, system):
+    """Number of pages for which the loader does not find room. Samples go to the language card first, in the order of the file"""
     haupt, karte = SPEICHER[system]
-    if system == 128:  # the loader unpacks every sample behind the song data before it moves it to the auxiliary memory
+    if system == 128:
         hilfs = HILFS
         for n in lang:
             if n <= karte:
                 karte -= n
-            elif seiten + n > haupt or n > hilfs:
-                return False
             else:
                 hilfs -= n
-        return seiten <= haupt
+        return max(0, seiten - haupt) + max(0, -hilfs)
     for n in lang:
         if n <= karte:
             karte -= n
         else:
             seiten += n
-    return seiten <= haupt
+    return max(0, seiten - haupt)
 
 
 # ---------- Reading ----------

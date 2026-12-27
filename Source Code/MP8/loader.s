@@ -128,7 +128,7 @@ KSPL   = HDR+KO+60        ; pages of each sample
 KLANG  = 76               ; length of the header
 DIRMAX = 64
 ; Directory DIR: track, sector, kind, 21 characters (bit 7 of the first nine: length of the file, see GROESS). Kinds: 0 song, $10 song for 48K,
-; 1 ALF song. A song must stay below page DIRG-1.
+; $20 song for 128K, 1 ALF song. A song must stay below page DIRG-1.
 ; ==================== Part 1 ====================
        ORG PROG
 ; setup.s has copied all parts to their places
@@ -536,11 +536,15 @@ EP4    AND #127
        ADC ZIEL+1
        STA PTR+1
        LDY #0
+EPW    STA $C004          ; or auxiliary memory, see SLX. This program is in the language card
+EPR    STA $C002
 EP5    LDA (PTR),Y
        STA (ZIEL),Y
        INY
        CPY CNT
        BNE EP5
+       STA $C004
+       STA $C002
        TYA
        JSR KO2
        JMP ENTP
@@ -580,12 +584,18 @@ GESAMT DB 0,0,0,0         ; length of the song, m:ss
 KOPIE  STA CNT
        LDX BO
        LDY #0
+;#IF MP8
+KOW    STA $C004
+;#END
 KO1    LDA BUF,X
        STA (ZIEL),Y
        INX
        INY
        CPY CNT
        BNE KO1
+;#IF MP8
+       STA $C004
+;#END
        TYA
        BNE KO2
        INC ZIEL+1
@@ -723,19 +733,19 @@ SLAD   LDA KSPL,X
        LDX LCP
        STA LCP
        BNE SL2
-SL1    LDA NP
+SL1    LDY BED
+       CPY #2
+       BEQ SLX
+       LDA NP
        CLC
        ADC MP
        BCS HOG
        CMP #DIRG
        BCS HOG
-       LDY BED
-       CPY #2
-       BEQ SLX
        LDX MP
        STA MP
 SL2    STX ZIEL+1
-SL2A   TXA
+       TXA
        LDY SN
        STA NXT+9,Y        ; first page, see slot TX of the engine
        LDA #0
@@ -754,24 +764,26 @@ SL4    STA NXT,X
        CPY #0
        BNE SL3
        JMP ENTP
-SLX    LDA NP             ; 128K: unpack it behind the song data, then copy it to the auxiliary memory
+SLX    LDA NP             ; 128K: into the auxiliary memory
        CLC
        ADC AXP
        BCS HOG
        CMP #$C1
        BCS HOG
-       LDX AXP
-       STA AXP
-       TXA
-       PHA
-       LDY MP
-       STY ZIEL+1
-       JSR SL2A
-       PLA
-       TAX
        LDY AXP
-       LDA MP
-       JMP INAUX
+       STA AXP
+       LDX #5             ; $C005, $C003
+       JSR SLX1
+       TYA
+       TAX
+       JSR SL2
+       LDX #4             ; $C004, $C002
+SLX1   STX KOW+1
+       STX EPW+1
+       DEX
+       DEX
+       STX EPR+1
+       RTS
 ;#END
 ;#IF AMP
 ; Is there room for LEN bytes from page ORD? Sets ZIEL and MP

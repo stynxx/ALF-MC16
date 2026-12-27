@@ -4,7 +4,8 @@
 Song.importiere(["file.mod", options of mc16konv.py ...])   any piece the converter can read, in full length
 Song.aus_datei(content)                                       song file of MP8.MC
 Song.lies(path), song.sichere(path)                           .VME
-song.packe(64)                                                song for MP8.MC, fitted into the memory of a computer with 48 or 64K
+song.packe(64)                                                song for MP8.MC, fitted into the memory of a computer with 48, 64 or 128K
+song.exportiere(folder)                                       the same as it is, if it fits
 
 A song has instruments. Each one has one envelope; it plays tones or a sample. The loudness of a note is the product of its
 instrument's envelope, its own loudness and the volume curve of its voice. Envelopes and curves are linear: 1000 is the full
@@ -15,6 +16,7 @@ smoothed. mp8song.py writes notes, instruments and samples as a song file. All t
 
 A file .VME is a ZIP archive: song.json, and samples/NAME.wav (16 bits)."""
 
+import copy
 import io
 import json
 import math
@@ -458,52 +460,102 @@ class Song:
             raise Fehler("Der Song ist leer")
 
     # ---- export: only here the song is fitted into the memory ----
-    def packe(s, system=64):
-        """Song for MP8.MC: (song file, report). If the memory is too small: first shorter samples, then without the extra waves of the
-        converter, at last a shorter song"""
+    def bedarf(s):
+        """Does the song fit as it is? {system: report} for every size of memory, in pages: seiten needed, alle there are, fehlt too many"""
         s.pruefe()
         nr, X = s.samplewerte()
-        lang = lambda X: [-(-len(x) // 256) for x in X]
+        lang = [-(-len(x) // 256) for x in X]
+        r = mp8song.notendaten(s, nr)[1]
+        song, samples = r["song"], sum(lang)
+        return {z: dict(r, system=z, samples=samples, seiten=song + samples, alle=mp8song.platz(z), fehlt=mp8song.fehlt(song, lang, z)) for z in mp8song.KLASSEN}
+
+    def packe_ganz(s):
+        """Song for MP8.MC as it is, nothing is shortened: (song file, report) for the smallest computer that has room for it"""
+        B = s.bedarf()
+        r = next((r for r in B.values() if not r["fehlt"]), None)
+        if not r:
+            r = B[max(B)]
+            raise Fehler(f"Der Song ist zu gross: {mw.kb(r['seiten'] * 256)} K noetig, {mw.kb(r['alle'] * 256)} K moeglich")
+        nr, X = s.samplewerte()
+        D, b = mp8song.notendaten(s, nr)
+        return mp8song.datei(s, D, b["ticks"], X, r["system"]), dict(r, laeuft=r["system"])
+
+    def packe(s, system=64, gewicht="mitte"):
+        """Song for MP8.MC, fitted into the memory: (song file, report). gewicht: what is given up first if the memory is too small.
+        mitte: shorter samples, then the extra waves of the converter, at last the end of the song. klang: the samples stay
+        long, rather the end is missing. laenge: the end stays, rather shorter samples or none, then without the last voices"""
+        s.pruefe()
         haupt, karte = mp8song.SPEICHER[system]
         raum = lambda song: karte + (mp8song.HILFS if system == 128 else haupt - song)  # pages for samples
+        lang = lambda X: [-(-len(x) // 256) for x in X]
+        nr, X = s.samplewerte()
+        alles = sum(lang(X))
 
-        def versuch(zusatz, ende, wenigstens):
-            """ende: length of the song; wenigstens: pages that the samples need if they are shortened"""
+        def versuch(q, zusatz, ende, wenigstens):
+            """q: the song or a part of it; ende: its length; wenigstens: pages that the samples need if they are shortened"""
             try:
-                D, r = mp8song.notendaten(s, nr, zusatz, ende)
+                D, r = mp8song.notendaten(q, nr, zusatz, ende)
             except mp8song.ZuGross:
                 return None
-            Y = X
+            Y = X if q.schlaege else []
             while not mp8song.passt(r["song"], lang(Y), system):
                 frei = min(raum(r["song"]), sum(lang(Y)) - 1)
-                if frei < min(wenigstens, sum(lang(X))):
+                if frei < min(wenigstens, alles):
                     return None
-                Z = s.kuerze_samples(nr, X, frei)
+                Z = q.kuerze_samples(nr, X, frei)
                 if sum(lang(Z)) >= sum(lang(Y)):
                     return None
                 Y = Z
-            return D, r, Y
+            return D, dict(r, song_von=q), Y
 
-        reihe = [True, False] if any(i.x for i in s.instr.values()) else [True]
-        viel = {48: 45, 64: 75, 128: 75}[system]
-        r = next((r for w in (viel, viel // 2) for z in reihe for r in [versuch(z, s.ende, w)] if r), None)
-        if not r:  # cut the end
-            G = sorted({x for g in s.teile for x in g if 1e6 < x < s.ende})
-            lo, hi = -1, len(G)
+        def gekuerzt(q, zusatz, wenigstens, mindestens=0):
+            """cut the end, but keep so much of the length"""
+            G = sorted({x for g in s.teile for x in g if max(1e6, mindestens * s.ende) < x < s.ende})
+            lo, hi, r = -1, len(G), None
             while hi - lo > 1:
                 m = (lo + hi) // 2
-                x = versuch(reihe[-1], G[m], viel // 2)
+                x = versuch(q, zusatz, G[m], wenigstens)
                 if x:
                     lo, r = m, x
                 else:
                     hi = m
+            return r
+
+        def plan():
+            """the attempts, one after the other"""
+            reihe = [True, False] if any(i.x for i in s.instr.values()) else [True]
+            viel = {48: 45, 64: 75, 128: 75}[system]
+            if gewicht == "klang" and alles:
+                w = int(min(0.8 * alles, 0.75 * raum(0)))
+                while w > viel:
+                    yield versuch(s, True, s.ende, w)
+                    yield gekuerzt(s, True, w, 2 / 3)
+                    w = int(0.9 * w)
+            for w in (viel, viel // 2, *((viel // 4, 1) if gewicht == "laenge" else ())):
+                for z in reihe:
+                    yield versuch(s, z, s.ende, w)
+            q = s
+            if gewicht == "laenge":
+                q = copy.copy(s)
+                if s.noten:
+                    q.schlaege, q.spuren = [], []
+                    yield versuch(q, reihe[-1], s.ende, 0)
+                    while len(q.stereo) > max(3, len(s.stereo) // 2):
+                        q = copy.copy(q)
+                        q.stereo = q.stereo[:-1]
+                        q.noten = [n for n in q.noten if n.v < len(q.stereo)]
+                        yield versuch(q, reihe[-1], s.ende, 0)
+            yield gekuerzt(q, reihe[-1], viel // 2 if q is s else 0)
+
+        r = next((r for r in plan() if r), None)
         if not r:
             raise Fehler("passt nicht in den Speicher")
         D, b, Y = r
         samples = sum(lang(Y))
-        b.update(system=system, samples=samples, seiten=b["song"] + samples, alle=haupt + karte + (mp8song.HILFS if system == 128 else 0))
-        b.update(gekuerzt=b["ende"] < s.ende / 1e6 - 0.5, gespart=samples < sum(lang(X)), ohne_zusatz=b["ohne_zusatz"] and len(reihe) > 1)
-        F = mp8song.datei(s, D, b["ticks"], Y, system)
+        F = mp8song.datei(b["song_von"], D, b["ticks"], Y, system)
+        b.update(system=system, samples=samples, seiten=b["song"] + samples, alle=mp8song.platz(system))
+        b.update(gekuerzt=b["ende"] < s.ende / 1e6 - 0.5, gespart=0 < samples < alles, ohne_samples=alles > 0 and not Y, ohne_zusatz=b["ohne_zusatz"] and any(i.x for i in s.instr.values()))
+        b["stimmen"] = len(b.pop("song_von").stereo)
         b["laeuft"] = mp8song.lies(F).system  # smallest computer that has room for it
         return F, b
 
@@ -522,18 +574,13 @@ class Song:
         """Name of the song on a disk"""
         return mw.songname(mk.sauber(s.titel)[:21].strip() or "OHNE TITEL", system)
 
-    def exportiere(s, ordner, systeme=(64,)):
-        """Write files that VMM Disk Studio and mc16werkzeug.py take. Returns (names, reports)"""
-        N, R = [], []
-        for z in sorted(systeme, reverse=True):
-            F, r = s.packe(z)
-            R.append(r)
-            N.append(os.path.join(ordner, mw.dateiname(s.dateiname(r["laeuft"])) + ".bin"))
-            with open(N[-1], "wb") as f:
-                f.write(F)
-            if r["laeuft"] < z:
-                break  # runs on the smaller computers, too
-        return N, R
+    def exportiere(s, ordner):
+        """Write a file that VMM Disk Studio and mc16werkzeug.py take. Nothing is shortened. Returns (name, report)"""
+        F, r = s.packe_ganz()
+        n = os.path.join(ordner, mw.dateiname(s.dateiname(r["laeuft"])) + ".bin")
+        with open(n, "wb") as f:
+            f.write(F)
+        return n, r
 
     # ---- import ----
     @classmethod
