@@ -1,4 +1,4 @@
-VMM Disk Studio 4.2 und VMM Editor 2.1       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 4.3 und VMM Editor 2.1       (2026) VMM - Vintage Micro Music
 ==========
 Frühere Namen: MC16 Disk Studio, VMM Studio.
 Für macOS, Windows und Linux.
@@ -177,7 +177,9 @@ Fassung.
 4. Gut zu wissen
 ----------------
 - "Speicher 80 von 177": So viele Speicherseiten braucht der Song auf dem
-  Apple II. Zu lange Songs kürzt das Programm und zeigt es an.
+  Apple II. Der Konverter liest immer das ganze Stück, höchstens eine Stunde.
+  Passt es nicht in den Speicher, kürzt er es am Ende: In der Liste steht
+  dann "⚠︎" vor der Dauer und in der Mitte zum Beispiel "8:02 von 10:15".
 - Es gibt zwei Player: MP8.MC spielt Songs mit Samples, AMP
   spielt originale ALF-Songs. Auf eine neue Diskette kommen von selbst die,
   die deine Songs brauchen. Über der Dateiliste kannst du sie an- und

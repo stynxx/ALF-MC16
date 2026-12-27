@@ -88,6 +88,23 @@ assert not x.ohne and x.instr == {i: "ton"}, "the choice of the sound is lost"
 convert()
 assert x.vorgabe[i] == "Ton" and len(widths) == 1, widths
 
+# ---- a module of 16 minutes, and one that does not fit into the memory ----
+with open(os.path.join(ROOT, "Binaries", "Examples", "sternenflug.mod"), "rb") as f:
+    m = bytearray(f.read())
+m[952:1080] = bytes((list(m[952 : 952 + m[950]]) * 128)[:128])
+m[950] = 128
+with open(os.path.join(tmp, "long.mod"), "wb") as f:
+    f.write(m)
+w.nimm_musik([os.path.join(tmp, "long.mod")])
+kurz, x = x, w.stuecke[1]
+convert()
+assert x.dauer > 960 and x.kurz() == main.zeit(x.dauer), x.kurz()
+x.fassungen[-1].ganz = "20:00"
+assert x.kurz().startswith("⚠︎") and "20:00" in x.text()
+w.entferne()
+w.liste.topLevelItem(0).setSelected(True)
+x = kurz
+
 # ---- songs in the list of the disk, long texts ----
 w.auf_disk()
 assert w.inhalt.topLevelItem(0).text(1) in ("MP8  48K", "MP8  64K"), w.inhalt.topLevelItem(0).text(1)

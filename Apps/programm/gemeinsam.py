@@ -256,7 +256,7 @@ class Zeitfeld(QDoubleSpinBox):
     """Time in the piece as minutes:seconds"""
 
     def __init__(s):
-        super().__init__(maximum=600, singleStep=1, decimals=1, keyboardTracking=False)
+        super().__init__(maximum=3600, singleStep=1, decimals=1, keyboardTracking=False)
 
     def textFromValue(s, v):
         z = round(v * 10)
