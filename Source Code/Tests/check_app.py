@@ -37,7 +37,8 @@ def content(folder):
 def check():
     tmp = tempfile.mkdtemp()
     for test in ("check_window.py", "check_editor.py"):
-        subprocess.run([PYTHON, os.path.join(HERE, test)], check=True, timeout=300)
+        # PYTHONUTF8: the windows show characters that the output of Windows does not know
+        subprocess.run([PYTHON, os.path.join(HERE, test)], check=True, timeout=300, env={**os.environ, "PYTHONUTF8": "1"})
     for i, name in enumerate(("sternenflug.mod", "ode to joy.mid", "ode example.alf")):
         source = os.path.join(ROOT, "Binaries", "Examples", name)
         args = [source, "--titel=WHAT? " + str(i), *(["--alf"] if name.endswith(".alf") else [])]  # ? is not allowed in names of Windows
