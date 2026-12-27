@@ -89,7 +89,7 @@ def make(lang):
             [L("Volume steps", "Lautstärkestufen"), L("as fine as the memory allows: every 11 to 80 ms", "so fein, wie der Speicher erlaubt: alle 11 bis 80 ms"), L("every 8 ms, always", "immer alle 8 ms")],
             [L("Sample channels", "Sample-Kanäle"), L("3 with 13,790 Hz, next to 6 voices", "3 mit 13.790 Hz, dazu 6 Stimmen"), L("2 with 15,945 Hz, next to 7 voices", "2 mit 15.945 Hz, dazu 7 Stimmen")],
             [L("Samples", "Samples"), L("up to 16, in the song or in files of their own", "bis zu 16, im Song oder in eigenen Dateien"), L("up to 16, always in the song", "bis zu 16, immer im Song")],
-            [L("Memory", "Speicher"), L("48, 64 or 128 KB; the third kind has a layout of its own", "48, 64 oder 128 KB; die dritte Art mit eigenem Aufbau"), L("48 or 64 KB; more is not needed", "48 oder 64 KB; mehr ist nicht nötig")],
+            [L("Memory", "Speicher"), L("48, 64 or 128 KB; the third kind has a layout of its own", "48, 64 oder 128 KB; die dritte Art mit eigenem Aufbau"), L("48, 64 or 128 KB, always the same layout", "48, 64 oder 128 KB, immer derselbe Aufbau")],
             [L("Fewer cards than planned", "Weniger Karten als geplant"), L("voices share the channels, important ones first", "Stimmen teilen sich die Kanäle, wichtige zuerst"), L("the last voices are left out", "die letzten Stimmen entfallen")],
             [L("Back to notes", "Zurück zu Noten"), L("only estimated", "nur geschätzt"), L("exact; VMM Editor reads finished songs", "genau; der VMM Editor liest fertige Songs")],
         ],
@@ -112,7 +112,7 @@ def make(lang):
     UL(
         ("<b>Much less memory.</b> The song data shrink to about a fifth. The space goes to longer pieces, longer samples and more voices.", "<b>Viel weniger Speicher.</b> Die Songdaten schrumpfen auf etwa ein Fünftel. Der Platz kommt längeren Stücken, längeren Samples und mehr Stimmen zugute."),
         ("<b>Smooth fades in every song.</b> Coarse steps to save memory are a thing of the past.", "<b>Gleichmäßiges Ausklingen in jedem Song.</b> Grobe Stufen, um Speicher zu sparen, gibt es nicht mehr."),
-        ("<b>Most songs run with 48 KB,</b> so one file is enough for all computers. The special case of 128 KB is gone.", "<b>Die meisten Songs laufen mit 48 KB.</b> Eine Datei reicht für alle Rechner, der Sonderfall mit 128 KB entfällt."),
+        ("<b>Most songs run with 48 KB,</b> so one file is enough for all computers. Songs with long samples can use 128 KB.", "<b>Die meisten Songs laufen mit 48 KB.</b> Eine Datei reicht dann für alle Rechner. Songs mit langen Samples können 128 KB nutzen."),
         ("<b>Clearer samples and one more voice.</b> The higher sample rate and the seventh voice come from giving up the third sample channel (section 6 and Document 6).", "<b>Klarere Samples und eine Stimme mehr.</b> Die höhere Abtastrate und die siebte Stimme sind möglich, weil der dritte Sample-Kanal entfällt (Abschnitt 6 und Dokument 6)."),
         ("<b>Shorter files</b> load faster.", "<b>Kürzere Dateien</b> laden schneller."),
         ("<b>A song can be edited again,</b> because notes and instruments are really in the file.", "<b>Ein Song lässt sich wieder bearbeiten,</b> weil Noten und Instrumente wirklich in der Datei stehen."),
@@ -131,8 +131,8 @@ def make(lang):
     # ---------- 3 ----------
     H("The song file", "Die Song-Datei")
     P(
-        "A song is one file with everything it needs. On a DOS 3.3 disk it has the type B and a name that begins with <code>SONG</code> (from 64 KB on) or <code>SONG48</code> (from 48 KB on) and a space. DOS puts 4 bytes in front, address and length; the player ignores the address. On a ProDOS volume the file has the type BIN and begins directly with the header.",
-        "Ein Song ist eine einzige Datei mit allem, was er braucht. Auf einer DOS-3.3-Diskette hat sie den Typ B und einen Namen, der mit <code>SONG</code> (ab 64 KB) oder <code>SONG48</code> (ab 48 KB) und einem Leerzeichen beginnt. DOS stellt 4 Bytes voran, Adresse und Länge; die Adresse beachtet der Player nicht. Unter ProDOS hat die Datei den Typ BIN und beginnt direkt mit dem Kopf.",
+        "A song is one file with everything it needs. On a DOS 3.3 disk it has the type B and a name that begins with <code>SONG</code> (from 64 KB on), <code>SONG48</code> (from 48 KB on) or <code>SONG128</code> (128 KB) and a space. DOS puts 4 bytes in front, address and length; the player ignores the address. On a ProDOS volume the file has the type BIN and begins directly with the header.",
+        "Ein Song ist eine einzige Datei mit allem, was er braucht. Auf einer DOS-3.3-Diskette hat sie den Typ B und einen Namen, der mit <code>SONG</code> (ab 64 KB), <code>SONG48</code> (ab 48 KB) oder <code>SONG128</code> (128 KB) und einem Leerzeichen beginnt. DOS stellt 4 Bytes voran, Adresse und Länge; die Adresse beachtet der Player nicht. Unter ProDOS hat die Datei den Typ BIN und beginnt direkt mit dem Kopf.",
     )
     g = Svg(640, 96)
     x = 4
@@ -144,7 +144,7 @@ def make(lang):
         ["Offset", L("Bytes", "Bytes"), L("Content", "Inhalt")],
         [
             ["0", "9", L("the text <code>MC16SONG8</code>", "der Text <code>MC16SONG8</code>")],
-            ["9", "1", L("smallest computer that has room for the song: 0 = 48 KB, 1 = 64 KB", "kleinster Rechner, in den der Song passt: 0 = 48 KB, 1 = 64 KB")],
+            ["9", "1", L("smallest computer that has room for the song: 0 = 48 KB, 1 = 64 KB, 2 = 128 KB", "kleinster Rechner, in den der Song passt: 0 = 48 KB, 1 = 64 KB, 2 = 128 KB")],
             ["10", "1", L("number of voices, 0 to 9", "Zahl der Stimmen, 0 bis 9")],
             ["11", "1", L("number of sample tracks, 0 to 2", "Zahl der Sample-Spuren, 0 bis 2")],
             ["12", "9", L("side of each voice, the most important voice first: 0 left, 1 middle, 2 right", "Seite jeder Stimme, die wichtigste zuerst: 0 links, 1 Mitte, 2 rechts")],

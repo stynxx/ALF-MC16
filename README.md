@@ -68,6 +68,7 @@ From version 2.1 on, the player works in a new way:
 - **Two DACs play samples at 15,945 Hz**, instead of three at 13,790 Hz. The third one is a seventh square-wave voice. The converter distributes the
   drums to both channels.
 - The envelopes have 125 steps per second, and notes start more precisely.
+- From version 2.2 on, songs can use **128 KB**: 80.5 KB for notes and samples instead of 44.25 KB with 64 KB. 48 KB and 64 KB work as before.
 
 Why it was decided this way, and which other ways were examined, is explained in Document 6.
 
@@ -89,7 +90,7 @@ The sources refer to these documents by number and section.
 
 ## State of testing
 
-**MP8.MC 2.1, AMP 1.2, VMM Disk Studio 4.3 and VMM Editor 2.1 have been checked in the emulator, but not yet on a real Apple II.** The emulator
+**MP8.MC 2.2, AMP 1.3, VMM Disk Studio 4.4 and VMM Editor 2.2 have been checked in the emulator, but not yet on a real Apple II.** The emulator
 models the head of a real disk drive and logs every write to the cards. All songs of the disks were played with 48, 64 and 128 KB and with one, two and three
 cards: the spacing of the sample values, all tones, envelopes and samples were as predicted. Test disks with note lists, but still
 with three sample channels, have been compared with the previous version on a real Apple IIe with three MC16 cards and sounded nearly the same.

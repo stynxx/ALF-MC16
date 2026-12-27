@@ -57,7 +57,12 @@ MCL2   INX
        STX ZMEM+1
        STY ZMEM+2
        LDA SEITE
-       BEQ MLI
+       BNE MOPT
+       LDA #<TKOPF
+       LDX #>TKOPF
+       JSR PRINT
+       JMP MLI
+MOPT
 ; ---- Second page: options, in the area of the list ----
        LDA #<TOPT
        LDX #>TOPT
@@ -329,7 +334,7 @@ ZG4    STA (SCR),Y
        STA CNT
        LDY #3
        SED
-ZL1    LDA (PTR),Y
+ZL1    LDA (PTR),Y        ; the bits above 1 KB: 7 with sectors, 8 with blocks
        EOR #$80
        ASL A
        LDA TMP
@@ -339,12 +344,23 @@ ZL1    LDA (PTR),Y
        ADC CNT
        STA CNT
        INY
-       CPY #12
+;#IF PRODOS
+       CPY #11
+;#ELSE
+       CPY #10
+;#END
        BNE ZL1
+       LDA (PTR),Y        ; the next bit rounds
+       EOR #$80
+       ASL A
+       LDA TMP
+       ADC #0
+       STA TMP
+       LDA CNT
+       ADC #0
        CLD
        LDX #0
-       LDY #1             ; columns 1-3
-       LDA CNT
+       LDY #0             ; columns 0-2
        JSR ZIFFER
        LDA TMP
        LSR A
@@ -355,6 +371,8 @@ ZL1    LDA (PTR),Y
        LDA TMP
        AND #15
        JSR ZIFFER
+       LDA #$CB           ; K
+       STA (SCR),Y
        LDY #2
        LDA (PTR),Y
        LDX #0
@@ -535,7 +553,13 @@ SP1    LDA GESAMT,X
        STA ZGES,X
        DEX
        BPL SP1
-       LDA ST
+       CMP #$BA           ; first character: minutes, from 10 on in ASCII behind the 9
+       BCC SP2
+       SBC #10
+       STA ZGES
+       LDA #$B1
+       STA ZGES-1
+SP2    LDA ST
        STA EST
        JSR INITK
        JSR KONF           ; assign cards, channels and DACs
@@ -696,12 +720,21 @@ FA3    INC CNT2
 FA9    INC DN
        RTS
 CNT2   DB 0
-; Rank of kind A (0 = 64K, $10 = 48K) on this computer
-RANG   LDX MEM
-       BNE RA1
-       EOR #$10           ; 48K: the other way round
-RA1    EOR #$10
+; Rank of kind A (0 = 64K, $10 = 48K, $20 = 128K) on this computer: the largest one that fits
+RANG   LSR A
+       LSR A
+       LSR A
+       LSR A
+       TAX
+       LDA TKB,X
+       LDX MEM
+       CMP TRANG,X
+       BCC RA1
+       LDA #0
        RTS
+RA1    ADC #1
+       RTS
+TRANG  DB 1,4,7
 ;#END
 ; Entry BUF+X: KN = kind, KRT = length of the prefix; carry = not a song
 ;#IF AMP
@@ -730,7 +763,16 @@ ARTVON LDA BUF+3,X
        LDA BUF+7,X
        CMP #$A0           ; SONG_
        BEQ AR1
-       CMP #$B4           ; SONG48_
+       CMP #$B1           ; SONG128_
+       BNE AR2
+       LDA BUF+10,X
+       CMP #$A0
+       BNE ARN
+       LDA #$20
+       STA KN
+       LDY #8
+       BNE AR1
+AR2    CMP #$B4           ; SONG48_
        BNE ARN
        LDA BUF+9,X
        CMP #$A0
@@ -876,7 +918,7 @@ TART   DB "MP8  DIR  "
 ;#ELSE
 TART   DB "MP8  ALF  "
 ;#END
-TKB    DB 3,0             ; places of 64 and 48 in KBZ
+TKB    DB 3,0,6           ; places of 64, 48 and 128 in KBZ; also the order of the versions of a song
 ; Places of the values: cards, 3 slots, controller, drive, 4 characters for repeat; first for line 1
 WPL    DB <ZKART,<ZSLOTS,<ZSLOTS+1,<ZSLOTS+2,<ZCONT,<ZLAUF,<ZWDH,<ZWDH+1,<ZWDH+2,<ZWDH+3
 WPL2   DB $28+OPX,$A8+OPX,$AA+OPX,$AC+OPX,$A8+OPX,$28+OPX,$28+OPX,$29+OPX,$2A+OPX,$2B+OPX

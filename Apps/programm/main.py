@@ -32,19 +32,20 @@ import tracker
 from gemeinsam import Ablage, Spieler, Textfeld, Zeitfeld, anwendung, Zeile, frage, starte, zeit
 from texte import meldung, tr
 
-VERSION = "4.3"
+VERSION = "4.4"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
 # the first three can be chosen; the others need converters and players of their own
 KARTEN = ("1 × ALF MC16", "2 × ALF MC16", "3 × ALF MC16", "ALF MC1", "AE Super Music Synthesizer", "1 × Mockingboard", "2 × Mockingboard")
+ZIELE = (48, 64, 128)  # memory of the computers
 FERTIG = (".bin", ".alf")  # files that go on the disk without a conversion
 ABBILD = (".dsk", ".do", ".po", ".hdv", ".2mg")
 
 
-VOR = re.compile(r"^(SONG(48)? |M:)")  # first word of the names of songs on the disk
+VOR = re.compile(r"^(SONG(48|128)? |M:)")  # first word of the names of songs on the disk
 
 
 def titel_von(name):
-    return re.sub(r"^(SONG(48)? |M:)", "", name)
+    return re.sub(r"^(SONG(48|128)? |M:)", "", name)
 
 
 class Fassung:
@@ -54,8 +55,8 @@ class Fassung:
         """kopf: headline of the converter, NAME: duration, ..."""
         s.song = kopf[: kopf.rindex(": ") if kopf.startswith("M:") else re.search(r": \d+ s, ", kopf).start()]
         s.system = int(VOR.match(kopf)[2] or 64)
-        m = re.search(r"Speicher (\d+) von (\d+)", kopf)
-        s.seiten, s.alle = (int(m[1]), int(m[2])) if m else (0, 0)
+        m = re.search(r"Speicher ([\d,]+) von ([\d,]+) K", kopf)
+        s.belegt, s.alle = (float(x.replace(",", ".")) * 1024 for x in m.groups()) if m else (0, 0)  # bytes
         s.datei = dk.mw.dateiname(titel_von(s.song))
         s.daten, s.wav, s.dauer = b"", None, 0
         s.ganz = ""  # length of the piece as text, if the end had to be left out
@@ -88,7 +89,8 @@ class Stueck:
         s.stumm = set()  # channels to leave out
         s.notiz = None  # description changed by the user; None: from the file
         s.beschreibung = ""  # the description in the result
-        s.ziele = {64}  # memory of the computer: 48 or 64; the same for all pieces, like the number of cards
+        s.gewicht = "mitte"  # what matters most if the memory is too small: "klang", "mitte" or "laenge"
+        s.ziele = {64}  # memory of the computer: 48, 64 or 128; the same for all pieces, like the number of cards
         s.karten = 3
         s.huelle = "auto"  # loudness curve of the tones of a module: "auto", "sample" or "adsr"
         s.namen = {}
@@ -127,8 +129,8 @@ class Stueck:
         s.song = None  # name on the disk
         s.daten = b""
         s.wav = None
-        s.seiten = 0
-        s.alle = 0  # pages of memory the player has
+        s.belegt = 0
+        s.alle = 0  # memory the player has, in bytes
         s.dauer = 0
 
     def argumente(s):
@@ -153,6 +155,8 @@ class Stueck:
             a += ["--karten", str(s.karten)]
         if s.klang != "alf":
             a += ["--ziel", ",".join(map(str, sorted(s.ziele)))]
+            if s.gewicht != "mitte":
+                a += ["--gewicht", s.gewicht]
         if s.notiz is not None:
             a += ["--text", "|".join(s.notiz.split("\n"))]
         if s.stumm:
@@ -202,7 +206,7 @@ class Stueck:
             s.fehler = s.roh_fehler = log.strip()[-300:] or tr("e_unklar")
             return False
         f = s.fassungen[-1]
-        s.song, s.daten, s.wav, s.dauer, s.seiten, s.alle = f.song, f.daten, f.wav, f.dauer, f.seiten, f.alle
+        s.song, s.daten, s.wav, s.dauer, s.belegt, s.alle = f.song, f.daten, f.wav, f.dauer, f.belegt, f.alle
         for i, (f, L) in enumerate(zip(s.fassungen, info)):
             for z in L:
                 k = re.match(r"zu lang fuer \d+K: auf [\d:]+ von ([\d:]+) ", z)
@@ -232,8 +236,8 @@ class Stueck:
             return " · ".join(f"{f.system}K {zeit(f.dauer)}" for f in s.fassungen)
         if s.song.startswith("SONG"):
             g = s.fassungen[-1].ganz
-            return tr("erg_song", dauer=tr("erg_kurz", dauer=zeit(s.dauer), ganz=g) if g else zeit(s.dauer), seiten=s.seiten, max=s.alle)
-        return tr("erg_alf", dauer=zeit(s.dauer), kb=f"{len(s.daten) / 1024:.1f}".replace(".", "." if texte.sprache == "en" else ","))
+            return tr("erg_song", dauer=tr("erg_kurz", dauer=zeit(s.dauer), ganz=g) if g else zeit(s.dauer), seiten=texte.kb(s.belegt), max=texte.kb(s.alle))
+        return tr("erg_alf", dauer=zeit(s.dauer), kb=texte.kb(len(s.daten)))
 
 
 class Fenster(QMainWindow):
@@ -302,7 +306,10 @@ class Fenster(QMainWindow):
         s.f_huelle = QComboBox()
         s.f_huelle.activated.connect(s.einstellung)
         s.f_huelle.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-        s.l_oktave, s.l_fuelle, s.l_kanaele, s.l_huelle = QLabel(), QLabel(), QLabel(), QLabel()
+        s.l_oktave, s.l_fuelle, s.l_kanaele, s.l_huelle, s.l_gewicht = QLabel(), QLabel(), QLabel(), QLabel(), QLabel()
+        s.f_gewicht = QComboBox()
+        s.f_gewicht.activated.connect(s.einstellung)
+        s.f_gewicht.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         s.f_karten = QComboBox()  # general settings, for all pieces: sound cards and memory
         for n, k in enumerate(KARTEN):
             s.f_karten.addItem(k, n + 1 if n < 3 else None)
@@ -316,10 +323,10 @@ class Fenster(QMainWindow):
             s.zielwahl, s.kartenwahl = int(s.merk.value("ziel") or 64), int(s.merk.value("karten") or 3)
         except ValueError:
             s.zielwahl, s.kartenwahl = 64, 3
-        s.zielwahl, s.kartenwahl = s.zielwahl if s.zielwahl in (48, 64) else 64, min(3, max(1, s.kartenwahl))
+        s.zielwahl, s.kartenwahl = s.zielwahl if s.zielwahl in ZIELE else 64, min(3, max(1, s.kartenwahl))
         s.f_karten.setCurrentIndex(s.kartenwahl - 1)
         s.f_karten.activated.connect(lambda i: s.allgemein(karten=i + 1))
-        for n in (48, 64):
+        for n in ZIELE:
             c = s.zielknoepfe[n] = QRadioButton()
             c.setChecked(n == s.zielwahl)
             c.clicked.connect(lambda an, n=n: an and s.allgemein(ziel=n))
@@ -361,6 +368,7 @@ class Fenster(QMainWindow):
         f.addRow(s.l_oktave, s.f_oktave)
         f.addRow(s.l_fuelle, s.f_fuelle)
         f.addRow(s.l_huelle, s.f_huelle)
+        f.addRow(s.l_gewicht, s.f_gewicht)
         f.addRow(s.l_kanaele, s.f_kanaele)
         k.addWidget(s.l_instr)
         k.addWidget(s.instr, 3)  # the list and the messages share the free height
@@ -559,7 +567,7 @@ class Fenster(QMainWindow):
         s.setWindowTitle(tr("titel") + "[*]")
         for w, k in (
             (s.l_sprache, "sprache"), (s.kopf1, "kopf_musik"), (s.kopf2, "kopf_disk"), (s.kopf3, "kopf_bearb"), (s.l_leer, "leer"), (s.b_orig, "original"), (s.l_teil, "f_teil"), (s.l_bis, "bis"), (s.b_von, "hier"), (s.b_bis, "hier"), (s.b_wahl, "waehlen"), (s.b_weg, "entfernen"),
-            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_huelle, "f_huelle"), (s.l_karten, "f_karten"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"), (s.b_wandel, "wandeln"), (s.b_alle, "alle_wandeln"),
+            (s.l_titel, "f_titel"), (s.l_klang, "f_klang"), (s.l_text, "f_text"), (s.l_oktave, "f_oktave"), (s.l_fuelle, "f_fuelle"), (s.l_huelle, "f_huelle"), (s.l_gewicht, "f_gewicht"), (s.l_karten, "f_karten"), (s.l_kanaele, "f_kanaele"), (s.l_ziel, "f_ziel"), (s.l_instr, "instr"), (s.b_hoer1, "hoeren"), (s.b_wandel, "wandeln"), (s.b_alle, "alle_wandeln"),
             (s.b_auf, "auf_disk"), (s.b_neu, "neu"), (s.b_oeffnen, "oeffnen"), (s.b_sichern, "sichern"), (s.b_als, "sichern_als"),
             (s.l_psprache, "psprache"), (s.l_player, "l_player"), (s.alles, "samples_zeigen"), (s.b_hoer2, "hoeren"), (s.b_name, "umbenennen"),
             (s.b_export, "export"), (s.b_loesch, "loeschen"), (s.b_laden, "laden"), (s.b_versch, "verschieben"), (s.b_ordner, "neuer_ordner"), (s.spieler.halt, "stopp"), (s.ablage1.hinweis, "hierher"),
@@ -575,6 +583,7 @@ class Fenster(QMainWindow):
         for n in range(3, len(KARTEN)):
             s.f_karten.setItemText(n, f"{KARTEN[n]} – {tr('spaeter')}")
         s.f_huelle.setToolTip(tr("t_huelle"))
+        s.f_gewicht.setToolTip(tr("t_gewicht"))
         s.f_ziel.setToolTip(tr("t_ziel"))
         s.f_bis.setSpecialValueText(tr("ende"))
         s.f_bis.setValue(s.f_bis.value())
@@ -585,7 +594,7 @@ class Fenster(QMainWindow):
         s.b_alle.setToolTip(tr("t_alle_wandeln"))
         s.f_text.setPlaceholderText(tr("text_leer"))
         s.liste.setHeaderLabels([tr("sp_titel"), tr("sp_art"), tr("sp_ergebnis")])
-        s.inhalt.setHeaderLabels([tr("sp_titel"), tr("sp_art"), tr("sp_bloecke" if s.disk and s.disk.prodos else "sp_sektoren"), tr("sp_hinweis")])
+        s.inhalt.setHeaderLabels([tr("sp_titel"), tr("sp_art"), tr("sp_groesse"), tr("sp_hinweis")])
         s.instr.setHorizontalHeaderLabels([tr("i_name"), tr("i_seite"), tr("i_klang"), tr("i_stumm")])
         s.instr.horizontalHeaderItem(0).setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         s.instr.horizontalHeaderItem(1).setToolTip(tr("t_i_seite"))
@@ -742,7 +751,11 @@ class Fenster(QMainWindow):
             for k in ("auto", "sample", "adsr"):
                 s.f_huelle.addItem(tr("hu_" + k), k)
             s.f_huelle.setCurrentIndex(s.f_huelle.findData(x.huelle))
-            for w in (s.f_oktave, s.l_oktave):
+            s.f_gewicht.clear()
+            for k in ("klang", "mitte", "laenge"):
+                s.f_gewicht.addItem(tr("ge_" + k), k)
+            s.f_gewicht.setCurrentIndex(s.f_gewicht.findData(x.gewicht))
+            for w in (s.f_oktave, s.l_oktave, s.f_gewicht, s.l_gewicht):
                 w.setVisible(x.klang != "alf")
             for w in (s.f_kanaele, s.l_kanaele):
                 w.setVisible(bool(x.kanaele))
@@ -869,9 +882,9 @@ class Fenster(QMainWindow):
         von, bis = round(s.f_von.value(), 1), round(s.f_bis.value(), 1)
         if bis and bis <= von:
             bis = 0.0  # to the end
-        neu = (s.f_titel.text().strip(), s.f_klang.currentData(), von, bis, s.f_oktave.currentData(), s.f_fuelle.currentData(), s.f_huelle.currentData())
-        if neu != (x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle):
-            x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle = neu
+        neu = (s.f_titel.text().strip(), s.f_klang.currentData(), von, bis, s.f_oktave.currentData(), s.f_fuelle.currentData(), s.f_huelle.currentData(), s.f_gewicht.currentData())
+        if neu != (x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle, x.gewicht):
+            x.titel, x.klang, x.von, x.bis, x.oktave, x.fuelle, x.huelle, x.gewicht = neu
             s.nochmal(x)
 
     def veraltet(s, x):
@@ -1218,7 +1231,6 @@ class Fenster(QMainWindow):
 
     def zeige_disk(s, *_):
         d = s.disk
-        s.inhalt.headerItem().setText(2, tr("sp_bloecke" if d and d.prodos else "sp_sektoren"))
         gewaehlt = {i.data(0, Qt.ItemDataRole.UserRole) for i in s.inhalt.selectedItems()}
         s.inhalt.blockSignals(True)
         s.inhalt.clear()
@@ -1251,11 +1263,11 @@ class Fenster(QMainWindow):
                 if not s.alles.isChecked() and f.art not in ("song", "alf", "ordner"):
                     continue
                 h = [tr("gesperrt")] if f.gesperrt else []
-                marke = "MP8  " + (f.vor[4:6].strip() or "64") + "K" if f.art == "song" else tr("a_" + f.art)
+                marke = "MP8  " + (f.vor[4:].strip() or "64") + "K" if f.art == "song" else tr("a_" + f.art)
                 if f.name in alt:
                     marke = "MP8"
                     h.insert(0, "⚠︎ " + tr("altes_kurz"))
-                i = QTreeWidgetItem([f.titel, marke, str(f.sektoren), ", ".join(h)])
+                i = QTreeWidgetItem([f.titel, marke, texte.kb(f.groesse) + " K", ", ".join(h)])
                 i.setTextAlignment(2, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 i.setToolTip(3, f"{tr('altes_format')}: {tr('t_altes_format')}" if f.name in alt else ", ".join(h))
                 i.setData(0, Qt.ItemDataRole.UserRole, f.name)
@@ -1268,9 +1280,9 @@ class Fenster(QMainWindow):
                 s.l_start.setText(tr("start_prodos", v=v) if v else tr("start_prodos_ohne"))
             else:
                 s.l_start.setText(tr("start_mit_dos" if d.mit_dos() else "start_version", v=v) if v else tr({"aktuell": "start_aktuell", "alt": "start_anders", "anders": "start_anders", "dos": "start_dos"}[art]))
-            s.platz.setMaximum(max(1, d.alle()))
-            s.platz.setValue(d.alle() - d.frei())
-            s.l_platz.setText(tr("frei_p" if d.prodos else "frei", frei=d.frei(), alle=d.alle(), kb=d.frei() // 2))
+            s.platz.setMaximum(max(1, d.alle() // 256))
+            s.platz.setValue((d.alle() - d.frei()) // 256)
+            s.l_platz.setText(tr("frei", frei=texte.kb(d.frei()), alle=texte.kb(d.alle())))
         else:
             s.l_disk.setText(tr("keine_disk"))
             s.l_start.clear()

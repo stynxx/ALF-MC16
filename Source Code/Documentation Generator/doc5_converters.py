@@ -103,9 +103,10 @@ d.table(
         ["<code>--wav</code>", "also write an audio preview"],
         ["<code>--titel TEXT</code>", "title and file name"],
         [
-            "<code>--ziel 48,64</code>",
-            "memory of the computer in KB, 64 (also for more) without this option. Both versions differ only if the song does not fit into 48 KB; the player then selects the right one (Document 4, section 2)",
+            "<code>--ziel 48,64,128</code>",
+            "memory of the computer in KB, 64 without this option; the song also runs with more. The versions differ only if the song does not fit into the smaller memory; the player then selects the right one (Document 4, section 2)",
         ],
+        ["<code>--gewicht mitte</code>", "what matters most if the song does not fit into the memory: <code>klang</code> (sound), <code>laenge</code> (length) or <code>mitte</code> (balanced); see section 7"],
         [
             "<code>--karten 3</code>",
             "number of MC16 cards the song is made for, 1 to 3: tones and drums are arranged for 3, 6 or 9 channels",
@@ -269,7 +270,7 @@ python3 mc16konv.py songs.1.po --song toccata --alf --disk MYDISK.dsk   unchange
 d.p("The second form copies a song without any change, for example from a ProDOS image to a DOS 3.3 disk.")
 d.h2("Fitting into memory")
 d.p(
-    f"Song data and samples share {sum(mp8song.SPEICHER[48])} pages of 256 bytes (31 KB) in a computer with 48 KB and {sum(mp8song.SPEICHER[64])} pages (44 KB) from 64 KB on. The song data are small, because a note needs only two bytes and the player calculates the envelopes. Most of the space belongs to the samples. If a song does not fit, the converter tries these measures in turn and stops at the first success:"
+    "Song data and samples share 31 KB in a computer with 48 KB, 44.25 KB with 64 KB and 80.5 KB with 128 KB, there with at most 36 KB of song data. The song data are small, because a note needs only two bytes and the player calculates the envelopes. Most of the space belongs to the samples. If a song does not fit, the converter tries these measures in turn and stops at the first success:"
 )
 d.ul(
     "Shorten the samples step by step and leave out the least important ones.",
@@ -278,22 +279,25 @@ d.ul(
     ol=True,
 )
 d.p(
+    "With <code>--gewicht klang</code> the samples stay as long as possible, and up to a third of the song may be missing at the end. With <code>--gewicht laenge</code> the whole song stays if possible: the samples become shorter still, then they are left out, and at last the least important voices. The end is cut only if that is not enough. If everything fits, all three give the same song."
+)
+d.p(
     "Equal sections are stored once in every case. The converter tries several lengths of sections for every voice, for MOD files 64, 32 and 16 rows, for MIDI 1, 2, 4 and 8 bars, and takes the one that needs least memory."
 )
 d.table(
     ["Song", "Song data", "Samples", "File"],
     [
-        ["Ode to Joy (example, MIDI, 60 s)", "13 pages", "73 pages", "18,103 bytes"],
-        ["Sternenflug (example, MOD, 77 s)", "17 pages", "17 pages", "5,396 bytes"],
-        ["module with 4 channels, 192 s", "33 pages", "48 pages", "15,580 bytes"],
-        ["module with 8 channels, 185 s", "40 pages", "64 pages", "20,255 bytes"],
-        ["module with 16 channels, 269 s; samples shortened", "64 pages", "111 pages", "34,037 bytes"],
+        ["Ode to Joy (example, MIDI, 60 s)", "3.25 KB", "18.25 KB", "18,103 bytes"],
+        ["Sternenflug (example, MOD, 77 s)", "4.25 KB", "4.25 KB", "5,396 bytes"],
+        ["module with 4 channels, 192 s", "8.25 KB", "12 KB", "15,580 bytes"],
+        ["module with 8 channels, 185 s", "10 KB", "16 KB", "20,255 bytes"],
+        ["module with 16 channels, 269 s; samples shortened", "16 KB", "27.75 KB", "34,037 bytes"],
     ],
     "Converted songs for 64 KB. All are complete.",
     widths=[46, 18, 18, 18],
 )
 d.p(
-    "The converter reports the result, for example <code>Speicher 34 von 177 Seiten, laeuft ab 48K</code> (memory: 34 of 177 pages, runs with 48 KB and more). A line with <code>gekuerzt</code> means that something was shortened. <code>Text:</code> shows the description."
+    "The converter reports the result, for example <code>Speicher 8,5 von 44,25 K, laeuft ab 48K</code> (memory: 8.5 of 44.25 KB, runs with 48 KB and more). A line with <code>gekuerzt</code> means that something was shortened. <code>Text:</code> shows the description."
 )
 d.h2("The tool mc16werkzeug.py")
 d.table(
@@ -433,7 +437,7 @@ d.table(
 
 d.h2("The VMM Editor and files .VME")
 d.p(
-    "VMM Editor in the folder <code>Apps</code> shows a song as notes. The converter first makes timelines of tones and volumes for every voice, independent of the memory (section 7). The editor takes them at this point, so that all notes and envelopes are still there. <code>PC Tools/vme.py</code> turns them into notes and back. The import shortens nothing: samples have their full length, and all extra voices are there. Only the export fits the song into the memory of 48 or 64 KB. The converter uses the same functions, so both give the same result (section 7)."
+    "VMM Editor in the folder <code>Apps</code> shows a song as notes. The converter first makes timelines of tones and volumes for every voice, independent of the memory (section 7). The editor takes them at this point, so that all notes and envelopes are still there. <code>PC Tools/vme.py</code> turns them into notes and back. The import shortens nothing: samples have their full length, and all extra voices are there. The export shortens nothing either. The editor shows how much memory the song needs with 48, 64 and 128 KB, and which computer it runs on. If it is too large, you decide what to shorten. The converter fits a song into the memory by itself (section 7)."
 )
 d.p(
     "<b>Instruments.</b> Every instrument has one envelope. An imported source becomes one instrument; if some of its notes have a clearly different course, they get instruments of their own (B, C, D). Extra voices are marked with +. The import smooths the envelope: it takes the median of all notes, lets the curve rise once and fall once, and keeps at most five corner points if possible. Beats and tremolo of a sample disappear, because they sound restless as square waves and need much memory. A note then contains only its instrument and its loudness."

@@ -175,7 +175,7 @@ class Diskette:
         F = s.freie(schritt)
         if len(F) < ns + nl:
             s.d[:] = alt
-            raise Fehler(f"Diskette voll: {ns+nl} Sektoren noetig, {len(F)} frei")
+            raise Fehler(f"Diskette voll: {(ns + nl) / 4:g} K noetig, {len(F) / 4:g} K frei")
         platz = next((e for e in s._alle() if e[0] in (0, 255)), None)
         if platz is None:
             s.d[:] = alt

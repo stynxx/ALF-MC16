@@ -12,7 +12,7 @@ import prodisk
 import texte
 from mc16werkzeug import Fehler
 
-ARTEN = (("SONG ", "song"), ("SONG48 ", "song"), ("M:", "alf"), ("BILD ", "bild"))
+ARTEN = (("SONG ", "song"), ("SONG48 ", "song"), ("SONG128 ", "song"), ("M:", "alf"), ("BILD ", "bild"))
 SYSTEM = ("HELLO", *mw.SPIELER, mw.ALT, "INTRO", "INTRO DATA")  # start menu, players, title of the demo disks
 
 
@@ -21,7 +21,7 @@ class Datei:
         s.name = mw.Diskette.name(e)
         s.typ = e[2] & 127
         s.gesperrt = bool(e[2] & 128)
-        s.sektoren = e[33] | e[34] << 8
+        s.groesse = 256 * (e[33] | e[34] << 8)  # bytes on the disk
         s.vor, s.art = next(((v, a) for v, a in ARTEN if s.name.startswith(v)), ("", "andere"))
         s.titel = s.name[len(s.vor) :].strip()
 
@@ -30,7 +30,7 @@ class DateiP(Datei):
     """File or directory of a ProDOS volume"""
 
     def __init__(s, e):
-        s.name, s.typ, s.gesperrt, s.sektoren = e.name, e.typ, e.gesperrt, e.bloecke
+        s.name, s.typ, s.gesperrt, s.groesse = e.name, e.typ, e.gesperrt, 512 * e.bloecke
         s.vor, s.art = next(((v, a) for v, a in ARTEN if s.name.startswith(v)), ("", "ordner" if e.ist_ordner else "andere"))
         s.titel = s.name[len(s.vor) :].strip()
         s.pfad = e.eintrag.pfad
@@ -105,11 +105,12 @@ class Disk:
         return [Datei(e) for e in s.D.dateien()]
 
     def frei(s):
-        return len(s.D.freie())
+        """bytes"""
+        return 256 * len(s.D.freie())
 
     def alle(s):
-        """sectors for music and other files, without the start menu and the player"""
-        return s.frei() + sum(f.sektoren for f in s.dateien() if f.name not in SYSTEM)
+        """bytes for music and other files, without the start menu and the player"""
+        return s.frei() + sum(f.groesse for f in s.dateien() if f.name not in SYSTEM)
 
     def lies(s, name):
         return s.D.lies(name)
@@ -241,11 +242,11 @@ class Disk:
     def lege_ab(s, song, daten):
         """song: name on the disk; daten: content of the file"""
         with s.aenderung(True):
-            alt = next((f.sektoren for f in s.dateien() if f.name == song), 0)
+            alt = next((f.groesse for f in s.dateien() if f.name == song), 0)
             n = -(-len(daten) // 256)
-            noetig, frei = n + -(-n // 122), s.frei() + alt
+            noetig, frei = 256 * (n + -(-n // 122)), s.frei() + alt
             if noetig > frei:
-                raise Fehler(texte.tr("voll", noetig=noetig, frei=frei))
+                raise Fehler(texte.tr("voll", noetig=texte.kb(noetig), frei=texte.kb(frei)))
             alf = song.startswith("M:")
             s.D.schreibe(song, daten, 1 if alf else 4, None if alf else mw.SCHRITT)
 
@@ -266,7 +267,7 @@ class Disk:
                 name, b = "M:" + mc16konv.sauber(n)[:25].strip(), struct.pack("<H", len(b)) + b
             else:
                 k = mp8song.lies(b)
-                m = re.match(r"SONG(48)? (.+)", n.upper())  # exported by this program
+                m = re.match(r"SONG(48|128)? (.+)", n.upper())  # exported by this program
                 name = mw.songname((mc16konv.sauber(m[2]) if m else k.titel)[:21].strip(), k.system)
                 if b[:4] == b"MC16":  # copied from a ProDOS volume with another program
                     b = mw.dos(b)
@@ -359,9 +360,12 @@ class DiskP(Disk):
     def dateien(s):
         return [DateiP(e) for e in s.D.dateien()]
 
+    def frei(s):
+        return 512 * len(s.D.freie())
+
     def alle(s):
-        """blocks for music and other files, without ProDOS, start menu and player"""
-        return s.frei() + sum(e.bloecke for e in s.D.v.alle() if e.pfad not in prodisk.SYSTEM)
+        """bytes for music and other files, without ProDOS, start menu and player"""
+        return s.frei() + 512 * sum(e.bloecke for e in s.D.v.alle() if e.pfad not in prodisk.SYSTEM)
 
     def rohdaten(s, name):
         return s.lies(name)

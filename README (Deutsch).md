@@ -50,6 +50,7 @@ python3 mc16werkzeug.py neu MEINE.po                        800 KB mit ProDOS
 - **Zwei DACs spielen Samples mit 15.945 Hz** statt drei mit 13.790 Hz. Der dritte ist eine siebte Rechteckstimme. Der Konverter verteilt das
   Schlagzeug auf beide Kanäle.
 - Die Hüllkurven haben 125 Schritte pro Sekunde, und Noten setzen genauer ein.
+- Ab Version 2.2 können Songs **128 KB** nutzen: 80,5 KB für Noten und Samples statt 44,25 KB bei 64 KB. 48 KB und 64 KB funktionieren wie bisher.
 
 Warum so entschieden wurde und welche anderen Wege geprüft wurden, erklärt
 [Dokument 6](Dokumentation/6%20Die%20neue%20Architektur%20von%20MP8%20%28Deutsch%29.pdf).
@@ -68,7 +69,7 @@ Version 1.2. Der vollständige frühere Stand liegt in [`Archiv`](Archiv). Origi
 
 ## Stand der Tests
 
-**MP8.MC 2.1, AMP 1.2, VMM Disk Studio 4.3 und VMM Editor 2.1 sind im Emulator geprüft, aber noch nicht auf einem echten Apple II.** Der Emulator
+**MP8.MC 2.2, AMP 1.3, VMM Disk Studio 4.4 und VMM Editor 2.2 sind im Emulator geprüft, aber noch nicht auf einem echten Apple II.** Der Emulator
 bildet den Kopf eines echten Laufwerks nach und protokolliert jeden Schreibzugriff auf die Karten. Alle Songs der Disketten liefen mit 48, 64 und
 128 KB und mit einer, zwei und drei Karten wie geplant. Die vorigen Versionen (MP8.MC 1.7, AMP 1.1) sind auf einem Apple IIe mit 128 KB und drei Karten
 und auf einem Apple II+ mit 64 KB bestätigt. Auf echter Hardware nicht getestet: 48 KB, OctaMED-Dateien und der Start von einem Controller in einem

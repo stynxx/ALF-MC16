@@ -59,7 +59,7 @@ ZN = {
 ORDL, PTL, CNT, INS = 0x36, 0x4C, 0x62, 0x63  # pointers to section list and notes; ticks to wait; instrument
 POS, LOUD = 0x78, 0x79  # voices: position in the envelope tables, loudness
 ZP = set(ZN) | {n + "+1" for n in ZN}  # names that are zero page addresses
-STATES = "W0 WK K1 K3 K5 Q0 Q1 FA FB FC F1 CI CL CP L1 N1 N2 N3 DW V2 V3 V4 V5 OA OB O4 O5 TX T2".split()
+STATES = "W0 WK K1 K3 K5 K6 Q0 Q1 FA F2 FB F4 F5 FC CL CP L1 N1 N2 N3 DW V2 V3 V4 V5 OA O2 OB O4 OC TX T2".split()
 NEU = {"DW": "N3", "V5": "V4"}  # restart with this state after a pointer change
 LDX_TR = f"DB $AE,{ZN['TR']},0"  # LDX TR with 4 cycles, where one cycle would be left
 LUECKE = "; gap"  # place between two groups of slots where lege() may insert unused bytes
@@ -71,7 +71,7 @@ def cyc(line):
     op = f[0]
     a = f[1].strip() if len(f) > 1 else ""
     if op == "DB":  # instructions with an absolute address in the zero page, or whose index always crosses a page
-        return {"$AE": 4, "$BD": 5}[a.split(",")[0]]
+        return {"$AD": 4, "$AE": 4, "$BD": 5}[a.split(",")[0]]
     if op == "JMP":
         return 3
     if op[0] == "B" and op != "BIT":
@@ -194,11 +194,7 @@ def engine(N, smp, uhr=(0x2F8,) * 3):
             if sw:
                 m += [f" BMI X{lab}{cp}"]
                 t += 2
-                st += (
-                    [f"X{lab}{cp}"]
-                    + [" " + x for x in ["LDY #0", f"LDA #{3*STATES.index(NEU.get(lab,lab))}", f"STA R{other}"] + pad(N - t - 1 - 7 - 3)]
-                    + [f" JMP HA0{other}"]
-                )
+                st += [f"X{lab}{cp}", f" LDA #{3*STATES.index(NEU.get(lab,lab))}", f" JMP XC{cp}"]
             # The step of work. A branch taken leads to a stub (Z...) that is padded to the same length.
             for n, b in enumerate(items):
                 if b[0] == "?":
@@ -223,22 +219,36 @@ def engine(N, smp, uhr=(0x2F8,) * 3):
                 code.extend(m)
                 hold.extend(st)
 
+        # Rest of a slot whose 128th value was sent, for all slots: note where to go on, then change the pointer set
+        code += [f"XC{cp} LDY #0", f" STA R{other}"] + [" " + z for z in pad(N - 19 * K - 18)] + [f" JMP HA0{other}", LUECKE]
         # ---- A new tick: stop key, clock on the screen, then all tracks one after the other
         slot("W0", ["LDA TI", "?BEQ W0", "DEC TI", "LDA #0", "STA TR"], "WK")
         slot("WK", ["LDA $C000", "?BMI EX", "DEC CK", "?BEQ K1"], "Q0")
         slot("K1", ["LDX Z1", f"DB $BD,{(SEK-0xB0) & 255},{(SEK-0xB0) >> 8}", "STA CK", "INC Z1"])  # a second has 125 or 124 ticks
-        slot("K3", ["LDA Z1", "CMP #$BA", "?BCC Q0", "LDA #$B0", "STA Z1", "INC Z2"])
-        slot("K5", ["LDA Z2", "CMP #$B6", "?BCC Q0", "LDA #$B0", "STA Z2", "INC Z3"], "Q0")
+        slot("K3", ["LDA Z1", "CMP #$BA", "?BCC Q0", "LDA #$B0", "STA Z1", "INC Z2"], "K5")
+        slot("K5", ["LDA Z2", "CMP #$B6", "?BCC Q0", "LDA #$B0", "STA Z2", "INC Z3"])
+        slot("K6", [f"DB $AE,{ZN['Z3']},0", "CPX #$BA", "?BCC Q0", "LDA #$B0", "STA Z3", "LDA #$B1", f"STA ${uhr[2]-1:04X}"], "Q0")  # 10 minutes
         slot("Q0", ["LDX TR", f"DEC ${CNT:02X},X", "?BEQ FA"])
         slot("Q1", ["LDX TR", "INX", "INX", "STX TR", f"QN{cp}|CPX #22", "?BNE Q0"], "W0")
-        # ---- Next entry of a note list, two bytes. Entries begin at even addresses, so only the second step can reach a new page:
-        # FC adds the carry without a branch. F1 end of the section, command or note?
-        slot("FA", [LDX_TR, f"LDA (${PTL:02X},X)", "STA BY", f"INC ${PTL:02X},X"], "FB")
-        slot("FB", ["LDX TR", f"LDA (${PTL:02X},X)", "STA VV", f"INC ${PTL:02X},X"])
-        slot("FC", ["LDX TR", "LDA #0", f"CMP ${PTL:02X},X", f"LDA ${PTL+1:02X},X", "ADC #0", f"STA ${PTL+1:02X},X"])
-        slot("F1", ["LDA BY", "?BEQ OA", "CMP #8", "?BCS L1", "CMP #3", "?BEQ CL", "?BCS CP"], "CI")
-        # commands: CI instrument, CL loudness, CP position in the envelope tables (release)
-        slot("CI", ["LDX TR", "LDA VV", f"STA ${INS:02X},X"], "FA")
+        # ---- Next entry of a note list, two bytes; F2 end of the section? The lists are always in the main memory. With 128 KB everything
+        # else, also this program, is read from the auxiliary memory: only here it changes to the main memory, where the same
+        # instructions are at the same place, and back. The loader patches the way back (SW...) for songs without auxiliary memory
+        def liest(z, sw):
+            return ["LDX TR", "STA $C002", f"LDA (${z:02X},X)", f"SW{sw}{cp}|STA $C002"]
+        # ---- Next section of the track; address 0 = end of the song. O4 goes on with FA
+        slot("OA", liest(ORDL, 2) + ["STA AL"])
+        slot("O2", ["LDX TR", f"INC ${ORDL:02X},X", "LDA AL", f"STA ${PTL:02X},X"], "OB")
+        slot("OC", ["LDX TR", f"INC ${ORDL+1:02X},X", f"DB $AD,{ZN['HI']},0", "?BEQ EX", f"STA ${PTL+1:02X},X"], "FA")
+        slot("OB", liest(ORDL, 3) + ["STA HI"], None, True, "vor")
+        slot("O4", ["LDX TR", f"INC ${ORDL:02X},X", "?BEQ OC", "LDA HI", "?BEQ EX", f"STA ${PTL+1:02X},X"])
+        slot("FA", liest(PTL, 0) + ["STA BY"])
+        slot("F2", ["LDX TR", f"INC ${PTL:02X},X", "LDA BY", "?BEQ OA"], "FB")
+        slot("FB", liest(PTL, 1) + ["STA VV"])
+        # Entries begin at even addresses, so only the second step can reach a new page (FC). Command or note?
+        slot("F4", ["LDX TR", f"INC ${PTL:02X},X", "?BEQ FC", "LDA BY", "CMP #8", "?BCS L1"])
+        # commands: instrument, CL loudness, CP position in the envelope tables (release)
+        slot("F5", ["LDA BY", "CMP #3", "?BEQ CL", "?BCS CP", "LDX TR", "LDA VV", f"STA ${INS:02X},X"], "FA")
+        slot("FC", ["LDX TR", f"INC ${PTL+1:02X},X", "LDA BY", "CMP #8", "?BCS L1"], "F5")
         slot("CL", ["LDX TR", "LDA VV", f"STA ${LOUD-2*K:02X},X"], "FA")
         slot("CP", ["LDX TR", "LDA VV", f"STA ${POS-2*K:02X},X", "LDA #1", f"STA TIM-{2*K},X"], "FA")
         # L1 duration; bit 7 = tie: new tone, but the envelope goes on. N1 rest, sample or tone
@@ -254,11 +264,6 @@ def engine(N, smp, uhr=(0x2F8,) * 3):
         slot("V3", [LDX_TR, f"LDA ${LOUD-2*K:02X},X", "CLC", "ADC HI", "TAX", "LDA MAP,X", "STA HI"])
         slot("V4", ["LDX BY", "LDA DUR,X", "LDX TR", f"STA TIM-{2*K},X", "LDA BY", f"STA ${POS-2*K:02X},X"])
         slot("V5", [LDX_TR, f"LDA PRV-{2*K},X", f"STA VP{cp}+1", "LDA HI", f"VP{cp}|STA $C0D0"], "Q1")
-        # ---- Next section of the track; address 0 = end of the song
-        slot("OA", [LDX_TR, f"LDA (${ORDL:02X},X)", "STA AL", f"INC ${ORDL:02X},X"], "OB")
-        slot("OB", ["LDX TR", f"LDA (${ORDL:02X},X)", "STA HI", f"INC ${ORDL:02X},X"])
-        slot("O4", ["LDA HI", "?BEQ EX", "LDX TR", "LDA AL", f"STA ${PTL:02X},X", "LDA HI", f"STA ${PTL+1:02X},X"])
-        slot("O5", ["LDX TR", "LDA #0", f"CMP ${ORDL:02X},X", f"LDA ${ORDL+1:02X},X", "ADC #0", f"STA ${ORDL+1:02X},X"], "FA")
         # ---- Sample: TX its DAC and its first page, T2 puts the address into the next pointer set
         slot("TX", ["LDX TR", "LDA DACT,X", "STA TK", "LDX BY", "LDA NXT,X", "STA AL"])
         slot("T2", ["LDX TK", "LDA ZO", f"STA ${ZN[q+'0']:02X},X", "LDA AL", f"STA ${ZN[q+'0']+1:02X},X"], "Q1")

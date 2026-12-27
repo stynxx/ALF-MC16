@@ -36,9 +36,9 @@ from spuren import Spuren, farbe
 from texte import meldung, tr
 from vme import Fehler, Instrument, Note, Schlag
 
-VERSION = "2.1"
+VERSION = "2.2"
 MUSIK = (".mid", ".midi", ".alf", *tracker.ENDUNGEN)
-SYSTEME = (48, 64)
+SYSTEME = vme.mp8song.KLASSEN
 MAX_ALT = 200  # steps of undo
 FELDER = ("noten", "schlaege", "stereo", "spuren", "samples", "titel", "text", "instr", "kenn")  # what an edit can change in a song
 
@@ -58,7 +58,8 @@ class Fenster(QMainWindow):
         s.ablage = []  # copied notes and samples
         s.klang = None  # (state, mute, file) of the calculated preview
         s.lauft = None  # process
-        s.passt = {}
+        s.passt = {}  # memory size -> report, see vme.Song.bedarf
+        s.passt_stand = None  # state of the song it belongs to
         s.zeigt = False  # fields are being filled
         s.setAcceptDrops(True)
         s.baue()
@@ -561,41 +562,27 @@ class Fenster(QMainWindow):
         return True
 
     def exportiere(s):
+        """one file; nothing is shortened. If the song is too large, say by how much"""
         if not s.song or s.lauft:
             return
         s.nimm_felder()
-        d = QDialog(s, windowTitle=tr("titel"))
-        l = QVBoxLayout(d)
-        l.addWidget(QLabel(tr("exp_titel"), styleSheet="font-weight:600;"))
-        l.addWidget(QLabel(tr("exp_fuer")))
-        Z = {}
-        for z in SYSTEME:
-            Z[z] = QCheckBox(s.speicher[z].text(), checked=z == (s.system() or 64))
-            l.addWidget(Z[z])
-        b = QDialogButtonBox()
-        ok = b.addButton(tr("exportieren"), QDialogButtonBox.ButtonRole.AcceptRole)
-        ok.clicked.connect(d.accept)
-        b.addButton(tr("abbrechen"), QDialogButtonBox.ButtonRole.RejectRole).clicked.connect(d.reject)
-        for w in Z.values():
-            w.toggled.connect(lambda _: ok.setEnabled(any(x.isChecked() for x in Z.values())))
-        l.addWidget(b)
-        if not d.exec():
-            return
+        r = s.passt.get(SYSTEME[-1]) if s.passt_stand == s.stand else None
+        if r and r["fehlt"]:
+            return s.hinweis(meldung(f"Der Song ist zu gross: {vme.mw.kb(256 * r['seiten'])} K noetig, {vme.mw.kb(256 * r['alle'])} K moeglich"), s.speicher[SYSTEME[-1]].toolTip())
         o = QFileDialog.getExistingDirectory(s, tr("exportieren"), s.ordner("export"))
         if o:
             s.merk.setValue("export", o)
-            s.exportiere_nach(o, [z for z, w in Z.items() if w.isChecked()])
+            s.exportiere_nach(o)
 
-    def exportiere_nach(s, o, systeme):
+    def exportiere_nach(s, o):
         aus = os.path.join(s.tmp.name, "export.vme")
         s.song.sichere(aus)
 
         def fertig(log):
-            N, R = json.loads(next(z for z in log.splitlines() if z.startswith("EXPORT "))[7:])
-            L = [tr("exp_kurz", z=r["system"], t=zeit(r["ende"])) for r in R if r["gekuerzt"]] + [tr("exp_spart", z=r["system"]) for r in R if r["gespart"]] + [tr("exp_ohne", z=r["system"]) for r in R if r["ohne_zusatz"]]
-            s.hinweis(tr("exportiert", pfad=o), "\n".join([tr("exp_fertig"), *(os.path.basename(n) for n in N), *([""] + L if L else [])]))
+            n, r = json.loads(next(z for z in log.splitlines() if z.startswith("EXPORT "))[7:])
+            s.hinweis(tr("exportiert", pfad=o), tr("exp_fertig", z=r["laeuft"]) + "\n" + os.path.basename(n))
 
-        s.arbeite(["export", aus, o, ",".join(map(str, systeme))], tr("exp_laeuft"), fertig)
+        s.arbeite(["export", aus, o], tr("exp_laeuft"), fertig)
 
     # ---------------- memory ----------------
     def stoppe_speicher(s):
@@ -607,54 +594,51 @@ class Fenster(QMainWindow):
             p.waitForFinished(2000)
         s.rechner = None
 
-    def rechne_speicher(s, offen=None):
-        """one computer after the other"""
+    def rechne_speicher(s):
         if s.lauft:
             return
-        if offen is None:
-            s.stoppe_speicher()
-            if not s.song:
-                return
-            s.passt = {}
-            s.song.sichere(os.path.join(s.tmp.name, "passt.vme"))
-            offen = [64, 48]
+        s.stoppe_speicher()
+        s.passt = {}
         s.zeige_speicher()
-        if not offen:
+        if not s.song:
             return
-        z, aus = offen[0], os.path.join(s.tmp.name, "passt.json")
+        s.song.sichere(os.path.join(s.tmp.name, "passt.vme"))
+        aus, stand = os.path.join(s.tmp.name, "passt.json"), s.stand
 
         def fertig(ok, log):
             s.rechner = None
             try:
                 with open(aus) as f:
-                    s.passt[z] = json.load(f)
+                    s.passt = {int(z): r for z, r in json.load(f).items()}
                 os.remove(aus)
             except (OSError, ValueError):
-                s.passt[z] = None
-            s.rechne_speicher(offen[1:])
+                s.passt = dict.fromkeys(SYSTEME)
+            s.passt_stand = stand
+            s.zeige_speicher()
 
-        s.rechner = starte(s, ["passt", os.path.join(s.tmp.name, "passt.vme"), str(z), aus], fertig)
+        s.rechner = starte(s, ["passt", os.path.join(s.tmp.name, "passt.vme"), aus], fertig)
 
     def system(s):
-        """the smallest computer that plays the whole song"""
-        return next((z for z in SYSTEME if s.passt.get(z) and not s.passt[z]["gekuerzt"]), None)
+        """the smallest computer that plays the song"""
+        return next((z for z in SYSTEME if s.passt.get(z) and not s.passt[z]["fehlt"]), None)
 
     def zeige_speicher(s):
-        fertig = len(s.passt) == len(SYSTEME)
         z = s.system()
-        s.l_system.setText("" if not s.song or not fertig else tr("ab_system", z=z) if z else tr("ab_keins"))
+        s.l_system.setText("" if not s.song or not s.passt else tr("ab_system", z=z) if z else tr("ab_keins"))
+        kb = lambda n: texte.kb(256 * n)
         for z, l in s.speicher.items():
             l.setVisible(s.song is not None)
             r = s.passt.get(z)
             l.setToolTip("")
-            l.setStyleSheet("")
-            if z not in s.passt:
+            if not s.passt:
                 l.setText(tr("sp_rechnet", z=z))
             elif r is None:
-                l.setText("⚠︎ " + tr("sp_nicht", z=z))
+                l.setText("⚠︎ " + tr("sp_fehler", z=z))
             else:
-                l.setText("⚠︎ " + tr("sp_kurz", z=z, t=zeit(r["ende"])) if r["gekuerzt"] else ("⚠︎ " if r["gespart"] else "✓ ") + tr("sp_passt", z=z, seiten=r["seiten"], alle=r["alle"]))
-                l.setToolTip(tr("t_passt", seiten=r["seiten"], alle=r["alle"], samples=r["samples"]) + ("\n" + tr("t_gespart") if r["gespart"] else "") + ("\n" + tr("t_ohne") if r["ohne_zusatz"] else ""))
+                l.setText("⚠︎ " + tr("sp_nicht", z=z, fehlt=kb(r["fehlt"])) if r["fehlt"] else "✓ " + tr("sp_passt", z=z, belegt=kb(r["seiten"]), alle=kb(r["alle"])))
+                T = [tr("t_passt", z=z, belegt=kb(r["seiten"]), alle=kb(r["alle"]), noten=kb(r["song"]), samples=kb(r["samples"]))]
+                T += [tr("t_128", noten=kb(vme.mp8song.SPEICHER[z][0]))] if z == 128 else []
+                l.setToolTip("\n".join(T + ([tr("t_zuviel")] if r["fehlt"] else []) + ([tr("t_stueck", karte=kb(vme.mp8song.SPEICHER[z][1]))] if r["fehlt"] and r["song"] <= vme.mp8song.SPEICHER[z][0] and r["seiten"] <= r["alle"] else [])))
 
     # ---------------- sound ----------------
     def halte_an(s):

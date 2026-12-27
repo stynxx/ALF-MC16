@@ -81,7 +81,8 @@ S1     = $A6
 T1     = $A8
 NLW    = $92              ; drive and
 NCS    = $93              ; controller (slot * 16) to change to
-BED    = $94              ; memory class a song needs: 0 = 48K, 1 = 64K
+BED    = $94              ; memory class a song needs: 0 = 48K, 1 = 64K, 2 = 128K
+AXP    = $CD              ; next free page in the auxiliary memory
 BLEIB  = $AF              ; <>0: started by the other player (set by setup.s)
 MEM    = $98              ; memory class of the computer: 0 = 48K, 1 = 64K, 2 = 128K (set by setup.s)
 INF    = $97              ; <>0: four lines of text follow the song data
@@ -127,7 +128,7 @@ KSPL   = HDR+KO+60        ; pages of each sample
 KLANG  = 76               ; length of the header
 DIRMAX = 64
 ; Directory DIR: track, sector, kind, 21 characters (bit 7 of the first nine: length of the file, see GROESS). Kinds: 0 song, $10 song for 48K,
-; 1 ALF song. A song must stay below page DIRG-1.
+; $20 song for 128K, 1 ALF song. A song must stay below page DIRG-1.
 ; ==================== Part 1 ====================
        ORG PROG
 ; setup.s has copied all parts to their places
@@ -178,9 +179,62 @@ BANK2  BIT BNKB
        RTS
 ;#IF MP8
 ; Play a song with samples: the engine needs bank 2 (samples)
+; With 128K the engine, its tables and the five tables of the song are copied to the same place in the auxiliary memory and
+; run there. The clock stays on the screen because of 80STORE
 SPIELS JSR BANK2
-       JSR GO
-       JMP BANK1
+       LDX #7             ; way back after each access to the note lists: $C002 main, $C003 auxiliary memory
+       LDA BED
+       LSR A
+       ORA #2
+       STA TMP
+SP5    LDA SWL,X
+       STA PTR
+       LDA SWH,X
+       STA PTR+1
+       LDY #1
+       LDA TMP
+       STA (PTR),Y
+       DEX
+       BPL SP5
+       LDA BED
+       CMP #2
+       BNE SP6
+       LDX #$09
+       TXA
+       LDY #>DATEN+$500
+       JSR INAUX
+       STA $C001
+       STA $C005
+       STA $C003
+SP6    JSR GO
+       LDA BED
+       CMP #2
+       BNE SP7
+       STA $C002
+       STA $C004
+       STA $C000
+SP7    JMP BANK1
+SWL    DB <SW0A,<SW1A,<SW2A,<SW3A,<SW0B,<SW1B,<SW2B,<SW3B
+SWH    DB >SW0A,>SW1A,>SW2A,>SW3A,>SW0B,>SW1B,>SW2B,>SW3B
+; Copy pages of the main memory from A on to the auxiliary memory, pages X to Y-1
+INAUX  STA PTR+1
+       STX ZIEL+1
+       STY TMP
+       LDY #0
+       STY PTR
+       STY ZIEL
+       STA $C005
+IA1    LDA (PTR),Y
+       STA (ZIEL),Y
+       INY
+       BNE IA1
+       INC PTR+1
+       INC ZIEL+1
+       LDA ZIEL+1
+       CMP TMP
+       BNE IA1
+       STA $C004
+       RTS
 ;#END
 PRINTB JSR BANK1          ; Show a message from bank 1, then return to bank 2
        JSR PRINT
@@ -482,11 +536,15 @@ EP4    AND #127
        ADC ZIEL+1
        STA PTR+1
        LDY #0
+EPW    STA $C004          ; or auxiliary memory, see SLX. This program is in the language card
+EPR    STA $C002
 EP5    LDA (PTR),Y
        STA (ZIEL),Y
        INY
        CPY CNT
        BNE EP5
+       STA $C004
+       STA $C002
        TYA
        JSR KO2
        JMP ENTP
@@ -526,12 +584,18 @@ GESAMT DB 0,0,0,0         ; length of the song, m:ss
 KOPIE  STA CNT
        LDX BO
        LDY #0
+;#IF MP8
+KOW    STA $C004
+;#END
 KO1    LDA BUF,X
        STA (ZIEL),Y
        INX
        INY
        CPY CNT
        BNE KO1
+;#IF MP8
+       STA $C004
+;#END
        TYA
        BNE KO2
        INC ZIEL+1
@@ -568,10 +632,9 @@ HO2    LDA BUF,X
        BNE HO2
        LDA KKLASS
        STA BED
-       CMP #1
-       BCC HO3
        LDA MEM
-       BEQ HOK
+       CMP BED
+       BCC HOK
 HO3    LDA KTEXT
        STA INF
        LDA KVN
@@ -609,6 +672,8 @@ HO5    LDA KZEIT,X
        JSR TEXT
        LDA #LCANF
        STA LCP
+       LDA #>DATEN+$500
+       STA AXP
        LDA #0
        STA SN
 HO6    LDX SN             ; the samples follow in the same file
@@ -668,7 +733,10 @@ SLAD   LDA KSPL,X
        LDX LCP
        STA LCP
        BNE SL2
-SL1    LDA NP
+SL1    LDY BED
+       CPY #2
+       BEQ SLX
+       LDA NP
        CLC
        ADC MP
        BCS HOG
@@ -676,10 +744,10 @@ SL1    LDA NP
        BCS HOG
        LDX MP
        STA MP
-SL2    TXA
+SL2    STX ZIEL+1
+       TXA
        LDY SN
        STA NXT+9,Y        ; first page, see slot TX of the engine
-       STA ZIEL+1
        LDA #0
        STA ZIEL
        STA LEN
@@ -696,6 +764,26 @@ SL4    STA NXT,X
        CPY #0
        BNE SL3
        JMP ENTP
+SLX    LDA NP             ; 128K: into the auxiliary memory
+       CLC
+       ADC AXP
+       BCS HOG
+       CMP #$C1
+       BCS HOG
+       LDY AXP
+       STA AXP
+       LDX #5             ; $C005, $C003
+       JSR SLX1
+       TYA
+       TAX
+       JSR SL2
+       LDX #4             ; $C004, $C002
+SLX1   STX KOW+1
+       STX EPW+1
+       DEX
+       DEX
+       STX EPR+1
+       RTS
 ;#END
 ;#IF AMP
 ; Is there room for LEN bytes from page ORD? Sets ZIEL and MP

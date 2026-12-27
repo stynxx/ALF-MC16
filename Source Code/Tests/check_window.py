@@ -88,6 +88,15 @@ assert not x.ohne and x.instr == {i: "ton"}, "the choice of the sound is lost"
 convert()
 assert x.vorgabe[i] == "Ton" and len(widths) == 1, widths
 
+# ---- priority and memory: options of the converter ----
+w.f_gewicht.setCurrentIndex(w.f_gewicht.findData("laenge"))
+w.einstellung()
+w.allgemein(ziel=128)
+assert x.stand == "alt" and {"--gewicht", "laenge", "128"} <= set(x.argumente()), x.argumente()
+convert()
+print(x.text())
+assert " K" in x.text()
+
 # ---- a module of 16 minutes, and one that does not fit into the memory ----
 with open(os.path.join(ROOT, "Binaries", "Examples", "sternenflug.mod"), "rb") as f:
     m = bytearray(f.read())

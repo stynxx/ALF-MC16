@@ -1,4 +1,4 @@
-VMM Disk Studio 4.3 and VMM Editor 2.1       (2026) VMM - Vintage Micro Music
+VMM Disk Studio 4.4 and VMM Editor 2.2       (2026) VMM - Vintage Micro Music
 ==========
 Earlier names: MC16 Disk Studio, VMM Studio.
 For macOS, Windows and Linux.
@@ -60,8 +60,10 @@ A click into the bar at the bottom jumps to another position.
 General settings, for all pieces; the program remembers them:
   Cards        1, 2 or 3 ALF MC16. The converter arranges the piece for 3, 6 or 9
                channels. Other cards are listed, but not available yet.
-  Computer     memory of the Apple: 48K (II+) or 64K and more. Most songs also
-               fit into 48K; then this setting makes no difference.
+  Computer     memory of the Apple: 48K (II+), 64K or 128K. The song also runs
+               on every larger one. Most songs fit into 48K; then this setting
+               makes no difference. Songs with long samples sound much better
+               in the version for 128K.
 
 Settings for the selected file:
   Title        name in the menu of the player (at most 21 characters)
@@ -78,6 +80,11 @@ Settings for the selected file:
                octave or chord tone if there is room. "Simple" leaves them out.
   Envelope     for modules: "accented start" gives samples of even loudness a
                classic envelope, so that repeated notes do not merge
+  Priority     what matters if the song does not fit into the memory. More
+               complex: long samples, but up to a third may be missing at the
+               end. Longer: the whole song if possible, with short samples or
+               none, and with fewer voices if necessary. Balanced: in between.
+               If everything fits, all sound the same.
   Channels     for modules and MIDI: channels without a tick are left out
   Instruments  for modules: each instrument as a sample or as a tone. A tick at
                "Mute" leaves it out. "Position" shows after the conversion where
@@ -89,8 +96,8 @@ An ALF disk (.dsk, .do, .po) dropped on the import field: select songs from it a
 use them unchanged.
 
 Song and samples are always one compressed file. The list shows the kind of
-each file as the player does: MP8 with 48K or 64K (the smallest memory that is
-enough), or ALF for original ALF songs. Songs marked "old" are from
+each file as the player does: MP8 with 48K, 64K or 128K (the smallest memory
+that is enough), or ALF for original ALF songs. Songs marked "old" are from
 versions before MP8.MC 2.1. The present player does not play them: convert the
 music file again. The earlier player and programs are in the folder "Archiv"
 of the project.
@@ -148,21 +155,21 @@ it. The dotted line is 100 %, the top 150 %. All curves are linear.
 A voice plays only one note at a time: a note ends at the latest where the
 next one starts.
 
-"Memory" shows how many pages the song needs with 48K and with 64K, and which
-computer can play the whole song. The value is calculated in the background
-after each change. Only the export fits the song into the memory: shorter
-samples, then no extra voices, and as the last means a shorter song.
-"Export" writes songs for MP8.MC. If a song fits into 48K, one file is enough
-for all computers. VMM Disk Studio puts them on a
-disk with "Load files".
+"Memory" shows for 48K, 64K and 128K how many kilobytes the song needs or how
+many are too much, and which computers it runs on. The tool tip divides the
+value into notes and samples. It is calculated in the background after each
+change. The editor shortens nothing by itself, neither the song nor the
+samples: if a song is too large, you decide what to leave out. "Export" writes
+the song for MP8.MC as it is, to one file for the smallest computer that has
+room for it and all larger ones. VMM Disk Studio puts it on a disk with "Load
+files".
 
 Loading your own WAV files and editing samples will come in a later version.
 
 
 4. Good to know
 ---------------
-- "memory 80 of 177" is the number of memory pages the song needs on the
-  Apple II. The converter always reads the whole piece, one hour at most. If
+- "memory 20 of 44.25 K" is the memory the song needs on the Apple II. The converter always reads the whole piece, one hour at most. If
   it does not fit into the memory, the end is left out: the list then shows
   "⚠︎" in front of the length, and the middle for example "8:02 of 10:15".
 - There are two players: MP8.MC plays songs with samples, AMP
@@ -172,7 +179,7 @@ Loading your own WAV files and editing samples will come in a later version.
 - New disks contain DOS 3.3, a start menu (HELLO), the players as files
   and your songs. Common programs can copy them. Older disks that start
   MP8 without DOS are converted with "Edit > Convert to a DOS 3.3 disk";
-  this needs 44 more sectors.
+  this needs 11 K more.
 - The player on a new disk uses the language of the program. You can change
   it above the list of files ("Player language").
 - If the program reports an earlier player, "Update player" puts the current

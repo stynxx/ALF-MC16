@@ -104,7 +104,7 @@ class Volume:
     def _nimm(s, n):
         F = s.freie()
         if len(F) < n:
-            raise Fehler(f"Volume voll: {n} Bloecke noetig, {len(F)} frei")
+            raise Fehler(f"Volume voll: {n / 2:g} K noetig, {len(F) / 2:g} K frei")
         for b in F[:n]:
             s.d[s.karte * 512 + b // 8] &= ~(0x80 >> b % 8)
             s.d[b * 512 : b * 512 + 512] = bytes(512)

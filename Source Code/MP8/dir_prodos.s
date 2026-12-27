@@ -98,12 +98,13 @@ PR12   LDA BUF,X
        DEX
        BPL PR12
        LDY #2
-       LDA BUF+9          ; memory class: 0 = 48K
-       BNE PR13
-       LDA #$10
+       LDX BUF+9          ; memory class: 0 = 48K, 1 = 64K, 2 = 128K
+       CPX #3
+       BCS PR18
+       LDA PRKL,X
        ORA (PTR),Y
        STA (PTR),Y
-PR13   INY
+       INY
 PR15   LDA BUF+KTITEL-3,Y ; title; bit 7 stays, see GROESS
        ASL A
        STA TMP
@@ -134,6 +135,7 @@ PR18   INC DI
 PR19   LDA LN
        STA DN
        RTS
+PRKL   DB $10,0,$20
 ;#ELSE
 PRUEFE LDA DN
        STA LN
