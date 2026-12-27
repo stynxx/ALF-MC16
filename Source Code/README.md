@@ -1,6 +1,6 @@
 # Source Code
 
-"Document 1" to "Document 5" are the PDF files in the folder `Dokumentation`. Every source file names the sections
+"Document 1" to "Document 6" are the PDF files in the folder `Dokumentation`. Every source file names the sections
 that belong to it.
 
 ## Build
@@ -30,7 +30,7 @@ exactly the files in `Binaries` and `Demos`.
 | `wechsel_dos.s`, `wechsel_prodos.s` | change to the other player without a restart | 4, section 3 |
 | `alf_player.s` | player for original ALF songs (AMP) | 1, sections 3 to 8; 4, section 3 |
 | `build_player.py` | assembles the players MP8.MC and AMP into `PC Tools/mp8mc_*.bin` and `amp_*.bin` | 4, sections 6 and 7 |
-| **`../PC Tools/`** | **the only copy of the programs for the PC**, also used by the Mac app, the tests and the build scripts | |
+| **`../PC Tools/`** | **the only copy of the programs for the PC**, also used by the apps, the tests and the build scripts | |
 | `mc16konv.py` | converter: MIDI, tracker modules (MOD, S3M, XM, OctaMED), ALF to songs with samples | 5, sections 3 to 7 |
 | `mp8song.py` | song format: writes and reads song files | 2, sections 3 to 5 |
 | `vme.py` | songs as notes, files of VMM Editor | 5, section 13 |
@@ -51,7 +51,7 @@ exactly the files in `Binaries` and `Demos`.
 | **`Tests/`** | emulator and checks, see the README there | 4, section 8; 5, section 11 |
 | **`Common/`** | `asm6502.py`, the assembler | |
 | **`Samples/`** | program that renders the drum samples from the SoundFont TimGM6mb | 2, section 7 |
-| **`Documentation Generator/`** | text and figures of the PDF files in `Dokumentation` and `HOW-TO`; `*.de.txt`: German texts | |
+| **`Documentation Generator/`** | text and figures of the PDF files in `Dokumentation`, `HOW-TO` and `TODO`; `*.de.txt`: German texts | |
 
 ## Names
 

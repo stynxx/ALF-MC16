@@ -647,7 +647,7 @@ def adsr(x, h, rate, dauer):
     return min(an, 0.03), 0.07, sus, mittel * (1 + 0.35 * k), aus
 
 
-def umrechnen(pcm, rate, start, sek, schleife=None):
+def umrechnen(pcm, rate, start, sek):
     """Convert PCM at `rate` to the rate of the player (average over one step against image frequencies)"""
     q = rate / RATE
     n = int(min(sek * RATE, (len(pcm) - start) / q))

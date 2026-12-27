@@ -1,13 +1,11 @@
 # (2026) VMM - Vintage Micro Music
 """Text and figures of the step-by-step guide in English and German. build_docs.py turns it into two PDF files in HOW-TO."""
 
-import re
-
 from layout import *
 
 def make(lang):
     de=lang=='de'; L=lambda e,d_: d_ if de else e
-    d=Doc(L('MIDI and MOD to the ALF MC16 - Step by Step (English)','MIDI und MOD auf der ALF MC16 - Schritt fuer Schritt (Deutsch)'),L('From MIDI and MOD Files to the ALF MC16','Von MIDI- und MOD-Dateien zur ALF MC16'),L('Step by step on an Apple IIe with three MC16 cards, using AXEL_F.MID and 6BEAT.MOD as examples','Schritt für Schritt auf einem Apple IIe mit drei MC16-Karten, am Beispiel von AXEL_F.MID und 6BEAT.MOD'),0)
+    d=Doc(L('MIDI and MOD to the ALF MC16 - Step by Step (English)','MIDI und MOD auf der ALF MC16 - Schritt fuer Schritt (Deutsch)'),L('From MIDI and MOD Files to the ALF MC16','Von MIDI- und MOD-Dateien zur ALF MC16'),L('Step by step on an Apple IIe with three MC16 cards, using AXEL_F.MID and 6BEAT.MOD as examples','Schritt für Schritt auf einem Apple IIe mit drei MC16-Karten, am Beispiel von AXEL_F.MID und 6BEAT.MOD'),L('Guide','Anleitung'))
     P=lambda e,g:d.p(L(e,g)); H=lambda e,g,**k:d.h2(L(e,g),**k); H3=lambda e,g:d.h3(L(e,g))
     def cmd(t): d.pre(t)
     P(
@@ -20,7 +18,7 @@ def make(lang):
     g.box(308,48,104,56,['MYSONGS.dsk',L('disk image','Disketten-Abbild')],T3); g.arrow((270,76),(306,76))
     g.box(442,48,88,56,[L('disk in','Diskette in'),L('drive 1','Laufwerk 1')],T3,bold=False); g.arrow((412,76),(440,76))
     g.box(556,48,78,56,['MP8','3 × MC16'],T1); g.arrow((530,76),(554,76))
-    g.box(442,128,192,40,[L('MIDI2ALF: convert MIDI','MIDI2ALF: MIDI direkt'),L('on the Apple itself (section 6)','auf dem Apple (Abschnitt 6)')],T1,size=11.5); g.line([(60,124),(60,148),(130,148)],SUB,1.2,dash='4 3') if False else None
+    g.box(442,128,192,40,[L('MIDI2ALF: convert MIDI','MIDI2ALF: MIDI direkt'),L('on the Apple itself (section 6)','auf dem Apple (Abschnitt 6)')],T1,size=11.5)
     g.line([(60,68),(60,84)],'none'); g.arrow((4,48),(4,148),(440,148),dash='4 3'); g.line([(8,48),(4,48)],SUB,1.4); g.text(230,142,L('only for MIDI','nur für MIDI'),11,'middle',SUB)
     d.fig(g,L('The two ways. The upper way is the main subject: it works for both file types and uses recorded drums.','Die beiden Wege. Der obere ist das Hauptthema: Er funktioniert für beide Dateiarten und nutzt aufgenommenes Schlagzeug.'))
     d.note(L('<b>With a window instead of commands.</b> On a Mac, with Windows or Linux, <b>VMM Disk Studio</b> (folder <code>Apps</code>) does steps 1 to 7 by drag and drop and plays the result before you copy the disk.','<b>Mit Fenster statt Befehlen.</b> Auf dem Mac, unter Windows oder Linux erledigt <b>VMM Disk Studio</b> (Ordner <code>Apps</code>) die Schritte 1 bis 7 mit Ziehen und Ablegen und spielt das Ergebnis vor, bevor du die Diskette kopierst.'))
@@ -153,9 +151,7 @@ def make(lang):
      [L('Music too fast or with noise','Musik zu schnell oder mit Störungen'),L('Switch off the accelerator. The player needs exactly 1 MHz.','Beschleuniger ausschalten. Der Player braucht genau 1 MHz.')],
      [L('<code>NEEDS 64K</code>','<code>BRAUCHT 64K</code>'),L('There is only a version for more memory on the disk. Convert again with <code>--ziel 48</code>.','Auf der Diskette ist nur eine Fassung für mehr Speicher. Mit <code>--ziel 48</code> erneut umwandeln.')],
      ['<code>UNKNOWN FORMAT</code>'+(' / <code>UNBEKANNTES FORMAT</code>' if de else ''),L('The song was converted before MP8.MC 2.1. Convert the music file again.','Der Song wurde vor MP8.MC 2.1 umgewandelt. Die Musikdatei erneut umwandeln.')]],None,widths=[36,64])
-    d.note(L('<b>State of testing (December 2026).</b> All steps on the PC were carried out under Linux with these two files. The disks were then played in an emulator of the Apple IIe with three MC16 cards, and all tones, envelopes and samples were as planned. MP8.MC 2.2 has not been tested on real hardware yet; an earlier step with note lists and three sample channels sounded right on an Apple IIe with three MC16 cards (Document 6). More details: Documents 4 (MP8) and 5 (converters).','<b>Stand der Tests (Dezember 2026).</b> Alle Schritte am PC wurden unter Linux mit diesen beiden Dateien ausgeführt. Die Disketten liefen danach in einem Emulator des Apple IIe mit drei MC16-Karten, dort kamen alle Töne, Hüllkurven und Samples wie geplant. MP8.MC 2.2 ist noch nicht auf echter Hardware getestet; ein früherer Schritt mit Notenlisten und drei Sample-Kanälen klang auf einem Apple IIe mit drei MC16-Karten richtig (Dokument 6). Weitere Einzelheiten: Dokumente 4 (MP8) und 5 (Konverter).'))
-    h=d.html().replace(' &nbsp;·&nbsp; Document 0 of 6',L(' &nbsp;·&nbsp; Guide',' &nbsp;·&nbsp; Anleitung')).replace('ALF MC16 on the Apple II',L('ALF MC16 on the Apple II','ALF MC16 am Apple II'))
+    d.note(L('<b>State of testing (December 2026).</b> All steps on the PC were carried out under Linux with these two files. The disks were then played in an emulator of the Apple IIe with three MC16 cards, and all tones, envelopes and samples were as planned. MP8.MC 2.2 runs as expected on a real Apple IIe with 128 KB, with songs converted in the same way. More details: Documents 4 (MP8) and 5 (converters).','<b>Stand der Tests (Dezember 2026).</b> Alle Schritte am PC wurden unter Linux mit diesen beiden Dateien ausgeführt. Die Disketten liefen danach in einem Emulator des Apple IIe mit drei MC16-Karten, dort kamen alle Töne, Hüllkurven und Samples wie geplant. Auf einem echten Apple IIe mit 128 KB läuft MP8.MC 2.2 wie erwartet, mit ebenso umgewandelten Songs. Weitere Einzelheiten: Dokumente 4 (MP8) und 5 (Konverter).'))
+    h=d.html(lang)
     h=h.replace('</style>','p:has(+pre),p:has(+.tab),p:has(+figure),pre:has(+pre){break-after:avoid}.tab{break-inside:avoid}td code{white-space:nowrap}</style>')
-    if de:
-        h=h.replace('<html lang="en">','<html lang="de">').replace('<b>Figure ','<b>Abbildung ').replace('<b>Table ','<b>Tabelle ').replace('content: "Page "','content: "Seite "').replace('" of "','" von "').replace('content:"Page "','content:"Seite "')
     return d.fn,h

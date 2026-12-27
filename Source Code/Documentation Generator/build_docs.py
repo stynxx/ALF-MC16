@@ -1,5 +1,5 @@
 # (2026) VMM - Vintage Micro Music
-"""Creates the PDF files in "Dokumentation", six documents in English and German, and the step-by-step guides in "HOW-TO".
+"""Creates the PDF files in "Dokumentation", six documents in English and German, the step-by-step guides in "HOW-TO" and the next goals in "TODO".
 
     python3 build_docs.py
 
@@ -33,6 +33,7 @@ def main():
             pages.append(("Dokumentation", *translate.deutsch(n, m.d)))
     for lang in ("en", "de"):
         pages.append(("HOW-TO", *importlib.import_module("howto_midi_mod").make(lang)))
+        pages.append(("TODO", *importlib.import_module("todo").make(lang)))
     pages = [x for x in pages if not sys.argv[1:] or x[1].startswith(tuple(sys.argv[1:]))]
     with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"))

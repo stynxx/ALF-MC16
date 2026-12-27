@@ -354,7 +354,7 @@ d.table(
     widths=[56, 44],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> <b>MP8.MC 2.2 with its songs for 128 KB and AMP 1.3 have been checked in the emulator, but not yet on real hardware.</b> Test disks with note lists, but still with three sample DACs and 13,790 Hz, were compared with version 1.7 on an Apple IIe with three MC16 cards and sounded nearly the same. The versions before (MP8.MC 1.7, AMP 1.1) have been confirmed on an Apple IIe with 128 KB and three cards in slots 2, 3 and 4 and on an Apple II+ with 64 KB, including the start menu, “continue”, stopping with a key, the change between the players, ProDOS and the demo disks. Not tested on real hardware: 48 KB, and the start from a controller in a slot other than 6."
+    "<b>State of testing (December 2026).</b> <b>MP8.MC 2.2 runs as expected on a real Apple IIe with 128 KB, including a song for 128 KB.</b> The start of this version from DOS 3.3 and ProDOS, AMP 1.3, the Apple II+ and one or two cards have not been reported separately yet. The versions before (MP8.MC 1.7, AMP 1.1) have been confirmed on an Apple IIe with 128 KB and three cards in slots 2, 3 and 4 and on an Apple II+ with 64 KB, including the start menu, “continue”, stopping with a key, the change between the players, ProDOS and the demo disks. Not tested on real hardware: 48 KB, and the start from a controller in a slot other than 6."
 )
 
 d.h2("Files in the repository")

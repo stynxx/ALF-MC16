@@ -22,8 +22,8 @@ def line(s):
         if data:
             if c == ":":
                 data = False
-            if c != " " or 1:
-                out += c.encode() if c != " " else b""
+            if c != " ":
+                out += c.encode()
             i += 1
             continue
         if c == " ":
@@ -33,8 +33,6 @@ def line(s):
             # spaces inside keywords do not occur here
             if s.startswith(t, i):
                 if t == "AT" and s[i : i + 3] in ("ATN",):
-                    continue
-                if t == "TO" and False:
                     continue
                 out.append(0x80 + k)
                 i += len(t)
@@ -50,7 +48,7 @@ def line(s):
     return bytes(out)
 
 
-def tokenize(src, start=0x801, keep_rem=True):
+def tokenize(src, start=0x801):
     a = start
     res = b""
     for l in src.strip().split("\n"):

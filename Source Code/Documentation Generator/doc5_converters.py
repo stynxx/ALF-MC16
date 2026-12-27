@@ -1,13 +1,8 @@
 # (2026) VMM - Vintage Micro Music
 """Text and figures of Document 5. build_docs.py turns it into a PDF."""
 
-import os
-import sys
 
 from layout import *
-
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "PC Tools"))
-import mp8song
 
 d = Doc(
     "5 Converters and Tools",
@@ -54,7 +49,6 @@ A((402, 38), (490, 38))
 A((402, 62), (464, 62), (464, 122), (490, 122))
 A((402, 132), (490, 132))
 A((402, 146), (446, 146), (446, 199), (490, 199))
-A((402, 204), (430, 204), (430, 146 + 0), (430, 146)) if 0 else None
 g.line([(402, 212), (476, 212), (476, 146)], SUB)
 g.arrow((476, 146), (490, 146))
 A((402, 294), (490, 294))
@@ -406,7 +400,7 @@ d.table(
     widths=[52, 48],
 )
 d.note(
-    "<b>State of testing (December 2026).</b> The checks above were made in simulations and in the emulator. In the earlier format, converted songs also played correctly on a real Apple IIe with 128 KB and three MC16 cards; songs with note lists sounded nearly the same there with test disks. The present format with two sample DACs has been checked only in the emulator. MED files have so far been played only in the emulator."
+    "<b>State of testing (December 2026).</b> The checks above were made in simulations and in the emulator. Converted songs also play correctly on a real Apple IIe with 128 KB, in the present format with MP8.MC 2.2 as in the earlier one. MED files have so far been played only in the emulator."
 )
 
 d.h2("Files in the repository")

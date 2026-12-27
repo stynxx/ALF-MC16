@@ -245,7 +245,7 @@ a7d8305d|Umgewandelte Songs, gespielt von MP8.MC 2.1 im Emulator
 ee58e160|dieselben Töne, Samples und Hüllkurven
 a76d7cc4|Nachgebildeter Player für ALF-Songs
 fb4ece01|30 Songs innerhalb von 39 ms zum Originalprogramm
-12c604bd|<b>Stand der Tests (Dezember 2026).</b> Diese Prüfungen geschahen in Nachbildungen und im Emulator. Im früheren Format spielten umgewandelte Songs auch auf einem echten Apple IIe mit 128 KB und drei MC16-Karten richtig; Songs mit Notenlisten klangen dort mit Testdisketten fast genauso. Das jetzige Format mit zwei Sample-DACs ist nur im Emulator geprüft. MED-Dateien liefen bisher nur im Emulator.
+806f7866|<b>Stand der Tests (Dezember 2026).</b> Diese Prüfungen geschahen in Nachbildungen und im Emulator. Umgewandelte Songs spielen auch auf einem echten Apple IIe mit 128 KB richtig, im jetzigen Format mit MP8.MC 2.2 wie zuvor im früheren. MED-Dateien liefen bisher nur im Emulator.
 0d176efb|Dateien im Repository
 31780935|Inhalt
 0d1d28d6|Konverter und Werkzeuge mit den Schlagzeug-Samples, sofort benutzbar
